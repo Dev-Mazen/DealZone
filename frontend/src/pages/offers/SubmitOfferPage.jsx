@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useForm, useFieldArray } from 'react-hook-form'
@@ -21,8 +20,6 @@ import { offerSchema } from '../../shared/validation/contracts.js'
 export default function SubmitOfferPage() {
   const { rfqId } = useParams()
   const navigate = useNavigate()
-  const { language } = useTranslation()
-  const toast = useToast()
   const { canSubmitOffers } = usePermissions()
 
   const { data: rfq, isLoading: rfqLoading } = useQuery({
@@ -31,62 +28,10 @@ export default function SubmitOfferPage() {
     enabled: !!rfqId,
   })
 
-  const { data: units } = useQuery({
+  const { data: units, isLoading: unitsLoading } = useQuery({
     queryKey: ['catalog', 'units'],
     queryFn: catalogService.getUnits,
   })
-
-  const {
-    register,
-    control,
-    handleSubmit,
-    watch,
-    reset,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(offerSchema),
-    defaultValues: {
-      deliveryLeadTimeDays: 7,
-      shippingIncluded: false,
-      paymentTerms: '',
-      validityDateUtc: '',
-      notes: '',
-      items: [],
-    },
-  })
-
-  useEffect(() => {
-    if (rfq?.items?.length) {
-      reset({
-        deliveryLeadTimeDays: 7,
-        shippingIncluded: false,
-        paymentTerms: '',
-        validityDateUtc: '',
-        notes: '',
-        items: rfq.items.map((item) => ({
-          rfqItemId: item.id,
-          unitPrice: item.targetPricePerUnit || '',
-          offeredQuantity: item.quantity,
-          notes: '',
-        })),
-      })
-    }
-  }, [rfq, reset])
-
-  const { fields } = useFieldArray({ control, name: 'items' })
-
-  const submitMutation = useMutation({
-    mutationFn: (data) => offerService.create(rfqId, data),
-    onSuccess: () => {
-      toast.success('Offer submitted successfully!')
-      navigate(`/rfqs/${rfqId}`)
-    },
-    onError: (err) => {
-      toast.error(err?.problem?.detail || 'Failed to submit offer')
-    },
-  })
-
-  const watchedItems = watch('items')
 
   if (!canSubmitOffers) {
     return (
@@ -96,7 +41,7 @@ export default function SubmitOfferPage() {
     )
   }
 
-  if (rfqLoading) return <PageSpinner />
+  if (rfqLoading || unitsLoading) return <PageSpinner />
 
   if (!rfq) {
     return <div className="text-center py-16 text-[#64748B]">RFQ not found.</div>
@@ -112,6 +57,52 @@ export default function SubmitOfferPage() {
       </div>
     )
   }
+
+  return <OfferForm key={rfqId} rfqId={rfqId} rfq={rfq} units={units} />
+}
+
+function OfferForm({ rfqId, rfq, units }) {
+  const navigate = useNavigate()
+  const { language } = useTranslation()
+  const toast = useToast()
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(offerSchema),
+    defaultValues: {
+      deliveryLeadTimeDays: 7,
+      shippingIncluded: false,
+      paymentTerms: '',
+      validityDateUtc: '',
+      notes: '',
+      items: rfq.items?.map((item) => ({
+        rfqItemId: item.id,
+        unitPrice: item.targetPricePerUnit || '',
+        offeredQuantity: item.quantity,
+        notes: '',
+      })) || [],
+    },
+  })
+
+  const { fields } = useFieldArray({ control, name: 'items' })
+
+  const submitMutation = useMutation({
+    mutationFn: (data) => offerService.create(rfqId, data),
+    onSuccess: () => {
+      toast.success('Offer submitted successfully!')
+      navigate(`/rfqs/${rfqId}`)
+    },
+    onError: (err) => {
+      toast.error(err?.problem?.detail || 'Failed to submit offer')
+    },
+  })
+
+  const watchedItems = watch('items')
 
   const unitMap = {}
   units?.forEach((u) => { unitMap[u.id] = u })

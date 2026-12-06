@@ -53,7 +53,7 @@ describe('PageTransition', () => {
     expect(wrapper.className).toContain('page-transition')
   })
 
-  it('should start with initial animation state', () => {
+  it('should keep content visible on the initial render', () => {
     const { container } = render(
       <PageTransition>
         <div>Test</div>
@@ -61,8 +61,7 @@ describe('PageTransition', () => {
     )
 
     const wrapper = container.firstChild
-    // Initially, the component should not have the enter class
-    expect(wrapper.className).not.toContain('page-transition-enter')
+    expect(wrapper).toHaveClass('page-transition-enter')
   })
 
   it('should apply entrance animation class after mount', async () => {

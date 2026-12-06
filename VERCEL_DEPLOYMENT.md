@@ -27,7 +27,7 @@ DealZone is organized as a clean monorepo containing `backend/` and `frontend/`.
 4. **Build & Development Settings:**
    - **Build Command:** `npm run build` (default)
    - **Output Directory:** `dist` (default)
-   - **Install Command:** `npm install` (default)
+   - **Install Command:** `npm ci` (uses the repository lockfile)
 
 ---
 

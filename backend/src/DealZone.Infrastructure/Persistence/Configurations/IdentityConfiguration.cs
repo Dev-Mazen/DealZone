@@ -4,6 +4,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DealZone.Infrastructure.Persistence.Configurations;
 
+public sealed class UserAvatarConfiguration : IEntityTypeConfiguration<UserAvatar>
+{
+    public void Configure(EntityTypeBuilder<UserAvatar> builder)
+    {
+        builder.ToTable("UserAvatars");
+        builder.HasKey(a => a.UserId);
+        builder.HasOne<User>().WithOne().HasForeignKey<UserAvatar>(a => a.UserId);
+    }
+}
+
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
@@ -11,6 +21,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable("Users");
 
         builder.HasKey(u => u.Id);
+        builder.Property(u => u.AvatarKey).IsConcurrencyToken();
+        builder.HasIndex(u => u.AvatarKey).IsUnique();
 
         builder.Property(u => u.Email)
             .HasMaxLength(256)

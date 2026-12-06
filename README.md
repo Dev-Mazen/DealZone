@@ -11,9 +11,9 @@ DealZone is an enterprise-grade digital procurement platform and marketplace tai
 |                                  DEALZONE PLATFORM                                |
 +-----------------------------------------------------------------------------------+
 |  FRONTEND (Vercel)                                                                |
-|  - React 19, Vite 8, Tailwind CSS 4, shadcn/ui, Motion, Lucide Icons              |
+|  - React 19, Vite 8, Tailwind CSS 4, custom UI components, Lucide Icons          |
 |  - Zustand, TanStack Query v5, Axios with Token Auto-Refresh Interceptor          |
-|  - Full Arabic (RTL) & English (LTR) Localization with i18next                    |
+|  - Arabic (RTL) & English (LTR), custom dictionaries and Zustand                |
 +-----------------------------------------------------------------------------------+
                                          |
                                          | RESTful JSON APIs (HTTPS)
@@ -31,7 +31,7 @@ DealZone is an enterprise-grade digital procurement platform and marketplace tai
                                          v
 +-----------------------------------------------------------------------------------+
 |  DATABASE (Microsoft SQL Server)                                                  |
-|  - 17 Versioned EF Core Migrations (Idempotent Deployments)                      |
+|  - 23 canonical EF Core migrations in source (2026-11-28 inventory)             |
 |  - Restricted to 3 Major Industrial Sectors: Textiles, Food, Metals              |
 +-----------------------------------------------------------------------------------+
 ```
@@ -67,8 +67,8 @@ DealZone/
 │   │   ├── DealZone.Infrastructure/  # EF Core DbContext, migrations, services, background jobs
 │   │   └── DealZone.Api/             # Controllers, middleware, rate-limiting, web.config
 │   └── tests/
-│       ├── DealZone.UnitTests/       # 226 xUnit unit test suites
-│       └── DealZone.IntegrationTests/# 108 Testcontainers SQL Server integration test suites
+│       ├── DealZone.UnitTests/       # Domain/Application xUnit tests
+│       └── DealZone.IntegrationTests/# SQL Server tests with an explicit isolated-target guard
 ├── frontend/
 │   ├── src/                          # React components, pages, hooks, state stores
 │   ├── public/                       # Static branding assets & icons
@@ -86,11 +86,16 @@ DealZone/
 ## Getting Started Locally
 
 ### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com)
-- [Node.js 20+](https://nodejs.org)
-- [Microsoft SQL Server](https://www.microsoft.com/sql-server) or Docker
+- [.NET 10 SDK](https://dotnet.microsoft.com); locally inspected SDK: **10.0.301**.
+- [Node.js](https://nodejs.org); locally verified **22.16.0**, npm **10.9.2**. The current test dependencies require specific Node versions; the old “20+” prerequisite is insufficient.
+- [Microsoft SQL Server](https://www.microsoft.com/sql-server) for database-backed application flows. Docker is not required by the current integration fixture.
+
+See the [environment and execution baseline](docs/ENVIRONMENT_BASELINE.md) for lockfiles, configuration names, tooling gaps and test boundaries, and [frontend ownership rules](docs/FRONTEND_ARCHITECTURE.md) for current module responsibilities.
 
 ### 1. Backend Setup
+
+Configure the intended nonproduction SQL and file-storage targets before starting the API. Development startup calls admin/catalog/demo seeders, and background jobs are enabled by default; `SeedDemoData=false` only disables demo seeding. Starting the API can write to its configured database. Configuration values and production state are not supplied by this README.
+
 ```bash
 cd backend/src/DealZone.Api
 dotnet run
@@ -100,7 +105,7 @@ API runs locally on `http://localhost:5023`.
 ### 2. Frontend Setup
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Frontend runs locally on `http://localhost:5173`.
@@ -110,12 +115,13 @@ Frontend runs locally on `http://localhost:5173`.
 # Unit Tests
 dotnet test backend/tests/DealZone.UnitTests/DealZone.UnitTests.csproj
 
-# Integration Tests (Requires Docker for Testcontainers)
-dotnet test backend/tests/DealZone.IntegrationTests/DealZone.IntegrationTests.csproj
-
 # Frontend Tests
 npm --prefix frontend test
 ```
+
+SQL integration tests run separately with an explicitly approved isolated SQL Server target and the three `DEALZONE_TEST_SQL_*` settings. They create/migrate/write generated test databases. Read the [test guard and environment requirements](docs/ENVIRONMENT_BASELINE.md) and [previous isolated SQL evidence](docs/RUNTIME_SQL_REPORT.md) before a database-backed run.
+
+Latest recorded verification on **2026-11-27**: **234 unit tests**, **142 isolated SQL integration tests**, **219 frontend component tests** and **5 frontend contract groups** passed. Frontend build passed; lint reported **0 errors / 100 warnings**. Counts describe that tested worktree, not deployed coverage. See the [execution ledger](docs/REFACTORING_EXECUTION_LEDGER.md).
 
 ---
 
@@ -126,7 +132,9 @@ Detailed, project-specific deployment documentation is available in the reposito
 - [MONSTERASP_DEPLOYMENT.md](MONSTERASP_DEPLOYMENT.md) — Windows / IIS hosting on MonsterASP.NET
 - [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) — Vercel SPA frontend deployment
 - [DATABASE_DEPLOYMENT.md](DATABASE_DEPLOYMENT.md) — SQL Server idempotent schema migration guide
-- [DEPLOYMENT_READINESS_REPORT.md](DEPLOYMENT_READINESS_REPORT.md) — Deployment audit and readiness status
+- [DEPLOYMENT_READINESS_REPORT.md](DEPLOYMENT_READINESS_REPORT.md) — Historical deployment audit dated 2026-11-13
+
+Use the [current repository deployment inventory](docs/ENVIRONMENT_BASELINE.md) alongside these historical guides. The SQL script named `DealZone_Full_Idempotent_Migrations.sql` contains 22 migrations and omits the Avatar migration; idempotency does not guarantee preservation of legacy data. No current production configuration, backup recovery or release readiness is established by the older reports.
 
 ---
 

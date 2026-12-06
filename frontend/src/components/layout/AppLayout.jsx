@@ -15,7 +15,7 @@ export default function AppLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-[#F4F7FB]">
-      <Navbar onMenuClick={toggleMobile} />
+      <Navbar onMenuClick={toggleMobile} mobileOpen={mobileOpen} />
       <Sidebar mobileOpen={mobileOpen} onMobileClose={closeMobile} />
 
       <main

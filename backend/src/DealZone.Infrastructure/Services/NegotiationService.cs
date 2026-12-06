@@ -208,9 +208,10 @@ public class NegotiationService : INegotiationService
             .ToListAsync(cancellationToken);
 
         var items = new List<ProductNegotiationResponse>();
+        var avatars = await GetProposerAvatarsAsync(negotiations.SelectMany(n => n.Revisions).Select(r => r.ProposedByUserId), cancellationToken);
         foreach (var n in negotiations)
         {
-            items.Add(await MapNegotiationAsync(n, cancellationToken));
+            items.Add(MapNegotiation(n, avatars));
         }
 
         return PagedResult<ProductNegotiationResponse>.Create(items, pageNumber, pageSize, totalCount);
@@ -720,7 +721,18 @@ public class NegotiationService : INegotiationService
         return ownerMember?.UserId ?? Guid.Empty;
     }
 
-    private static Task<ProductNegotiationResponse> MapNegotiationAsync(ProductNegotiation n, CancellationToken _)
+    private Task<Dictionary<Guid, Guid?>> GetProposerAvatarsAsync(IEnumerable<Guid> userIds, CancellationToken ct)
+    {
+        var ids = userIds.Distinct().ToArray();
+        return ids.Length == 0 ? Task.FromResult(new Dictionary<Guid, Guid?>()) :
+            _context.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && u.IsActive)
+                .Select(u => new { u.Id, u.AvatarKey }).ToDictionaryAsync(u => u.Id, u => u.AvatarKey, ct);
+    }
+
+    private async Task<ProductNegotiationResponse> MapNegotiationAsync(ProductNegotiation n, CancellationToken ct) =>
+        MapNegotiation(n, await GetProposerAvatarsAsync(n.Revisions.Select(r => r.ProposedByUserId), ct));
+
+    private static ProductNegotiationResponse MapNegotiation(ProductNegotiation n, Dictionary<Guid, Guid?> avatars)
     {
         var categoryCode = n.CatalogProduct?.Category?.Code ?? string.Empty;
         var categoryNameAr = n.CatalogProduct?.Category?.NameAr ?? string.Empty;
@@ -738,7 +750,8 @@ public class NegotiationService : INegotiationService
                 r.TotalPrice,
                 r.DeliveryLeadTimeDays,
                 r.Notes,
-                r.CreatedAtUtc))
+                r.CreatedAtUtc,
+                DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(avatars.GetValueOrDefault(r.ProposedByUserId))))
             .ToList();
 
         var response = new ProductNegotiationResponse(
@@ -773,7 +786,7 @@ public class NegotiationService : INegotiationService
             n.RespondedAtUtc,
             revisions);
 
-        return Task.FromResult(response);
+        return response;
     }
 }
 

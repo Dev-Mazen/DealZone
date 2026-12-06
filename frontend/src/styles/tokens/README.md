@@ -1,6 +1,6 @@
 # DealZone Design Tokens
 
-This directory contains the official DealZone design system tokens - the foundational design values that ensure consistent visual identity across the entire application.
+**Runtime status — 2026-11-28:** these TypeScript files are retained design scaffolding and are not imported by the current JS/JSX application. Active values and overrides live in `../globals.css` and component classes. See the [theme/RTL inventory](../../../../docs/UI_THEME_INVENTORY.md) before choosing a token or changing this scaffolding. The examples below document the older exports; they do not establish runtime use or authorize a TypeScript migration.
 
 ## 📁 File Structure
 

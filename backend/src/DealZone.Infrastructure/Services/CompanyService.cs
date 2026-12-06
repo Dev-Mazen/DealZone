@@ -274,7 +274,8 @@ public class CompanyService : ICompanyService
             m.Role.ToString(),
             m.IsPrimary,
             m.IsActive,
-            m.JoinedAtUtc)).ToList();
+            m.JoinedAtUtc,
+            DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(m.User.AvatarKey))).ToList();
     }
 
     public async Task<CompanyMemberResponse> AddCompanyMemberAsync(AddCompanyMemberRequest request, CancellationToken cancellationToken = default)
@@ -359,7 +360,8 @@ public class CompanyService : ICompanyService
             memberRecord.Role.ToString(),
             memberRecord.IsPrimary,
             memberRecord.IsActive,
-            memberRecord.JoinedAtUtc);
+            memberRecord.JoinedAtUtc,
+            DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(targetUser.AvatarKey));
     }
 
     public async Task<CompanyMemberResponse> UpdateCompanyMemberRoleAsync(Guid targetUserId, UpdateCompanyMemberRoleRequest request, CancellationToken cancellationToken = default)
@@ -427,7 +429,8 @@ public class CompanyService : ICompanyService
             targetMember.Role.ToString(),
             targetMember.IsPrimary,
             targetMember.IsActive,
-            targetMember.JoinedAtUtc);
+            targetMember.JoinedAtUtc,
+            DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(targetMember.User.AvatarKey));
     }
 
     public async Task RemoveCompanyMemberAsync(Guid targetUserId, CancellationToken cancellationToken = default)

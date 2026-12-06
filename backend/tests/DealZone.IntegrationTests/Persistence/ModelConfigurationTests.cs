@@ -19,7 +19,7 @@ public class ModelConfigurationTests
     public ModelConfigurationTests()
     {
         var options = new DbContextOptionsBuilder<DealZoneDbContext>()
-            .UseSqlServer("Server=localhost;Database=DealZoneTestDb;Trusted_Connection=True;TrustServerCertificate=True;")
+            .UseSqlServer()
             .Options;
 
         _context = new DealZoneDbContext(options);

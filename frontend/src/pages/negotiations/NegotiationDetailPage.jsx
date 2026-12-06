@@ -307,6 +307,7 @@ export default function NegotiationDetailPage() {
                       {t(`الجولة ${rev.revisionNumber}`, `Round ${rev.revisionNumber}`)}
                     </span>
                     <span className="font-semibold text-slate-700">{byBuyer ? t('المشتري', 'Buyer') : t('المورد', 'Supplier')}</span>
+                    <Avatar userId={rev.proposedByUserId} src={rev.proposedByAvatarUrl} size="xs" />
                   </div>
                   <span className="text-slate-400 font-mono">{formatDateTime(rev.createdAtUtc)}</span>
                 </div>
@@ -419,3 +420,4 @@ export default function NegotiationDetailPage() {
     </div>
   )
 }
+import Avatar from '../../components/ui/Avatar'

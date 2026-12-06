@@ -1,0 +1,594 @@
+{
+  "date": "2026-11-28",
+  "method": "Pillow RGB ImageChops.difference; exact pixels, no tolerance or ignored regions",
+  "pairs": [
+    {
+      "route": "login",
+      "language": "en",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1012
+      ],
+      "afterSize": [
+        320,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1557
+      ],
+      "afterSize": [
+        320,
+        1557
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1796
+      ],
+      "afterSize": [
+        320,
+        1796
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1012
+      ],
+      "afterSize": [
+        320,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1525
+      ],
+      "afterSize": [
+        320,
+        1525
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 320,
+      "identical": true,
+      "beforeSize": [
+        320,
+        1780
+      ],
+      "afterSize": [
+        320,
+        1780
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1012
+      ],
+      "afterSize": [
+        390,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1469
+      ],
+      "afterSize": [
+        390,
+        1469
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1780
+      ],
+      "afterSize": [
+        390,
+        1780
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1012
+      ],
+      "afterSize": [
+        390,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1469
+      ],
+      "afterSize": [
+        390,
+        1469
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 390,
+      "identical": true,
+      "beforeSize": [
+        390,
+        1720
+      ],
+      "afterSize": [
+        390,
+        1720
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1012
+      ],
+      "afterSize": [
+        640,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1373
+      ],
+      "afterSize": [
+        640,
+        1373
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1700
+      ],
+      "afterSize": [
+        640,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1012
+      ],
+      "afterSize": [
+        640,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1337
+      ],
+      "afterSize": [
+        640,
+        1337
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 640,
+      "identical": true,
+      "beforeSize": [
+        640,
+        1700
+      ],
+      "afterSize": [
+        640,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1012
+      ],
+      "afterSize": [
+        768,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1053
+      ],
+      "afterSize": [
+        768,
+        1053
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1700
+      ],
+      "afterSize": [
+        768,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1012
+      ],
+      "afterSize": [
+        768,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1017
+      ],
+      "afterSize": [
+        768,
+        1017
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 768,
+      "identical": true,
+      "beforeSize": [
+        768,
+        1700
+      ],
+      "afterSize": [
+        768,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        1012
+      ],
+      "afterSize": [
+        1024,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        941
+      ],
+      "afterSize": [
+        1024,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        1700
+      ],
+      "afterSize": [
+        1024,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        1012
+      ],
+      "afterSize": [
+        1024,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        941
+      ],
+      "afterSize": [
+        1024,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 1024,
+      "identical": true,
+      "beforeSize": [
+        1024,
+        1700
+      ],
+      "afterSize": [
+        1024,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        1012
+      ],
+      "afterSize": [
+        1280,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        941
+      ],
+      "afterSize": [
+        1280,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        1700
+      ],
+      "afterSize": [
+        1280,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        1012
+      ],
+      "afterSize": [
+        1280,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        941
+      ],
+      "afterSize": [
+        1280,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 1280,
+      "identical": true,
+      "beforeSize": [
+        1280,
+        1700
+      ],
+      "afterSize": [
+        1280,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "en",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        1012
+      ],
+      "afterSize": [
+        1536,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "en",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        941
+      ],
+      "afterSize": [
+        1536,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "en",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        1700
+      ],
+      "afterSize": [
+        1536,
+        1700
+      ]
+    },
+    {
+      "route": "login",
+      "language": "ar",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        1012
+      ],
+      "afterSize": [
+        1536,
+        1012
+      ]
+    },
+    {
+      "route": "catalog",
+      "language": "ar",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        941
+      ],
+      "afterSize": [
+        1536,
+        941
+      ]
+    },
+    {
+      "route": "offer",
+      "language": "ar",
+      "width": 1536,
+      "identical": true,
+      "beforeSize": [
+        1536,
+        1700
+      ],
+      "afterSize": [
+        1536,
+        1700
+      ]
+    }
+  ]
+}

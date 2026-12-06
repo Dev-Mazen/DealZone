@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react'
+import { forwardRef, useId, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
 /**
@@ -23,13 +23,15 @@ const Input = forwardRef(
       disabled,
       className = '',
       id,
+      'aria-describedby': describedBy,
       showPasswordToggle = true,
       step,
       ...props
     },
     ref
   ) => {
-    const inputId = id || `input-${Math.random().toString(36).slice(2, 8)}`
+    const generatedId = useId()
+    const inputId = id || `input-${generatedId}`
     const [isPasswordVisible, setIsPasswordVisible] = useState(false)
 
     const isPasswordType = type === 'password'
@@ -41,18 +43,24 @@ const Input = forwardRef(
     const displayLeftIcon = leftIcon || startIcon
     let displayRightIcon = rightIcon || endIcon
     const displayHelperText = helperText || hint
+    const descriptionIds = [
+      describedBy,
+      error ? `${inputId}-error` : displayHelperText ? `${inputId}-hint` : null,
+    ]
+      .filter(Boolean)
+      .join(' ')
 
     // Built-in show/hide password toggle button
     if (isPasswordType && showPasswordToggle && !displayRightIcon) {
       displayRightIcon = (
         <button
           type="button"
-          tabIndex={-1}
+          disabled={disabled}
           onClick={(e) => {
             e.preventDefault()
             setIsPasswordVisible((prev) => !prev)
           }}
-          className="text-[#64748B] hover:text-[#06245B] focus:outline-none transition-colors p-1 rounded-md"
+          className="text-[#64748B] hover:text-[#06245B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00D9F5] disabled:cursor-not-allowed transition-colors p-1 rounded-md"
           aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
         >
           {isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -95,13 +103,7 @@ const Input = forwardRef(
             disabled={disabled}
             step={effectiveStep}
             aria-invalid={!!error}
-            aria-describedby={
-              error
-                ? `${inputId}-error`
-                : displayHelperText
-                ? `${inputId}-hint`
-                : undefined
-            }
+            aria-describedby={descriptionIds || undefined}
             className={[
               // Base styles
               'w-full h-10 rounded-lg border bg-white text-[#1E293B] text-sm transition-all duration-150',

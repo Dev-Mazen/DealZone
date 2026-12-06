@@ -553,12 +553,18 @@ public class AuthService : IAuthService
             user.IsEmailConfirmed,
             user.IsSystemAdmin,
             companyDto,
-            user.PreferredLanguage ?? "ar");
+            user.PreferredLanguage ?? "ar",
+            AvatarUrl.FromKey(user.AvatarKey));
     }
 
-    public async Task<UserProfileResponse> UpdateUserProfileAsync(
+    public Task<UserProfileResponse> UpdateUserProfileAsync(
         UpdateProfileRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UpdateProfileAvatarAsync(request, null, false, cancellationToken);
+
+    public async Task<UserProfileResponse> UpdateProfileAvatarAsync(
+        UpdateProfileRequest request, Stream? image, bool removeAvatar,
+        CancellationToken cancellationToken)
     {
         var userId = _currentUser.Id;
         if (!userId.HasValue)
@@ -566,10 +572,32 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("User is not authenticated.");
         }
 
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, cancellationToken);
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId.Value && u.IsActive, cancellationToken);
         if (user == null)
         {
             throw new NotFoundException("User not found.");
+        }
+
+        if (image != null && removeAvatar)
+            throw new DealZone.Application.Common.Exceptions.ValidationException("avatar", "Choose either upload or removal.");
+
+        if (image != null || removeAvatar)
+        {
+            var bytes = image == null ? null : await AvatarImage.NormalizeAsync(image, cancellationToken);
+            var avatar = await _context.UserAvatars.SingleOrDefaultAsync(a => a.UserId == user.Id, cancellationToken);
+            if (bytes != null)
+            {
+                if (avatar == null)
+                    _context.UserAvatars.Add(new UserAvatar { UserId = user.Id, Image = bytes });
+                else
+                    avatar.Image = bytes;
+                user.AvatarKey = Guid.NewGuid();
+            }
+            else
+            {
+                if (avatar != null) _context.UserAvatars.Remove(avatar);
+                user.AvatarKey = null;
+            }
         }
 
         user.FullName = request.FullName.Trim();

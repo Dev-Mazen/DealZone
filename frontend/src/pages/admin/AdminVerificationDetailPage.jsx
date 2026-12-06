@@ -313,7 +313,8 @@ export default function AdminVerificationDetailPage() {
                     <Badge variant={statusVariants[item.decision] ?? 'gray'} size="sm">
                       {item.decision}
                     </Badge>
-                    <span className="text-xs text-[#64748B]">{item.reviewedByUserEmail}</span>
+                    <Avatar userId={item.reviewedByUserId} src={item.reviewedByAvatarUrl} name={item.reviewedByUserEmail} size="xs" />
+                    <span className="text-xs text-[#64748B] break-all">{item.reviewedByUserEmail}</span>
                   </div>
                   {item.reason && (
                     <p className="text-sm text-[#1E293B] mt-2 font-medium">
@@ -436,3 +437,4 @@ export default function AdminVerificationDetailPage() {
     </div>
   )
 }
+import Avatar from '../../components/ui/Avatar'

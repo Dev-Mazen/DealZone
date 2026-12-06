@@ -286,8 +286,11 @@ export default function DashboardPage() {
                 {isBuyer ? t('حساب مشتري', 'Buyer account') : t('حساب مورد', 'Supplier account')}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">
+            <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">
+              <Avatar src={user?.avatarUrl} name={user?.fullName} size="sm" />
+              <span className="min-w-0 break-words">
               {t(`مرحبًا، ${user?.fullName ?? ''}`, `Welcome back, ${user?.fullName ?? ''}`)}
+              </span>
             </h1>
             <p className="text-slate-200 text-sm truncate">
               {company?.tradeName || company?.legalName}
@@ -406,3 +409,4 @@ export default function DashboardPage() {
     </div>
   )
 }
+import Avatar from '../../components/ui/Avatar'

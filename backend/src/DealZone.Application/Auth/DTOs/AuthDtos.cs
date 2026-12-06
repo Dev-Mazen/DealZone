@@ -67,7 +67,8 @@ public record UserProfileResponse(
     bool IsEmailConfirmed,
     bool IsSystemAdmin,
     UserCompanyDto? Company,
-    string PreferredLanguage = "ar");
+    string PreferredLanguage = "ar",
+    string? AvatarUrl = null);
 
 public record UpdateProfileRequest(
     string FullName,

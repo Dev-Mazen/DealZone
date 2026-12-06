@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useUIStore } from '../../store/uiStore'
+import { useAuthStore } from '../../store/authStore'
+import Avatar from '../ui/Avatar'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import { getNavSections, getRoleKey, getRoleLabel, isPathActive } from './navConfig'
@@ -10,6 +12,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
   const { pathname } = useLocation()
   const { language } = useTranslation()
   const isAr = language === 'ar'
+  const user = useAuthStore((s) => s.user)
 
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
@@ -23,14 +26,6 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
     onMobileClose()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
-
-  // Escape يقفل على الموبايل
-  useEffect(() => {
-    if (!mobileOpen) return
-    const onKey = (e) => e.key === 'Escape' && onMobileClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [mobileOpen, onMobileClose])
 
   const CollapseIcon = collapsed
     ? isAr ? ChevronLeft : ChevronRight
@@ -47,13 +42,16 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
       )}
 
       <aside
+        id="app-sidebar"
+        role={mobileOpen ? 'dialog' : undefined}
+        aria-modal={mobileOpen ? 'true' : undefined}
         aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}
         className={[
           'fixed start-0 top-16 bottom-0 z-[1025] w-64 bg-white border-e border-[rgba(6,36,91,0.06)]',
           'transition-all duration-300',
           collapsed ? 'md:w-20' : 'md:w-64',
-          mobileOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full rtl:translate-x-full',
-          'md:translate-x-0 md:rtl:translate-x-0 md:shadow-none',
+          mobileOpen ? 'translate-x-0 shadow-xl' : 'hidden -translate-x-full rtl:translate-x-full',
+          'md:block md:translate-x-0 md:rtl:translate-x-0 md:shadow-none',
         ].join(' ')}
       >
         <nav className="flex flex-col h-full p-3">
@@ -129,6 +127,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
           </div>
 
           <div className="pt-2">
+            {user && <Link to="/profile" title={user.fullName}
+              className={`mb-2 flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[#EAF4FF] ${collapsed ? 'md:justify-center' : ''}`}>
+              <Avatar src={user.avatarUrl} name={user.fullName} size="sm" />
+              <span className={`truncate text-sm font-semibold text-[#06245B] ${collapsed ? 'md:sr-only' : ''}`}>{user.fullName}</span>
+            </Link>}
             <button
               onClick={toggleSidebar}
               className="hidden md:flex items-center justify-center w-full h-10 rounded-xl border border-[rgba(6,36,91,0.1)] hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"

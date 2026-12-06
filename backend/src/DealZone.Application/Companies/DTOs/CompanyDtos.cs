@@ -61,7 +61,8 @@ public record CompanyMemberResponse(
     string Role,
     bool IsPrimary,
     bool IsActive,
-    DateTimeOffset JoinedAtUtc);
+    DateTimeOffset JoinedAtUtc,
+    string? AvatarUrl = null);
 
 public record AddCompanyMemberRequest(
     string Email,

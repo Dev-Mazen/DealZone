@@ -26,7 +26,8 @@ public record ProductNegotiationRevisionDto(
     decimal TotalPrice,
     int DeliveryLeadTimeDays,
     string? Notes,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string? ProposedByAvatarUrl = null);
 
 public record ProductNegotiationResponse(
     Guid Id,

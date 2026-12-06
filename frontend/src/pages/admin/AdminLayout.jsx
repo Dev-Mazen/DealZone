@@ -1,4 +1,6 @@
-import { NavLink, Outlet, Navigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, Navigate } from 'react-router-dom'
+import Avatar from '../../components/ui/Avatar'
+import { useAuthStore } from '../../store/authStore'
 import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3 } from 'lucide-react'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -7,6 +9,7 @@ export default function AdminLayout() {
   const { isSystemAdmin } = usePermissions()
   const { language } = useTranslation()
   const isAr = language === 'ar'
+  const user = useAuthStore((s) => s.user)
 
   if (!isSystemAdmin) {
     return <Navigate to="/dashboard" replace />
@@ -23,7 +26,7 @@ export default function AdminLayout() {
   return (
     <div className="space-y-6">
       {/* Admin header */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-[#06245B] flex items-center justify-center">
           <ShieldCheck size={20} className="text-[#00D9F5]" />
         </div>
@@ -35,6 +38,10 @@ export default function AdminLayout() {
             {isAr ? 'الإشراف على العمليات وتوثيق الشركات وتقارير الصفقات' : 'System administration, corporate verification & transaction intelligence'}
           </p>
         </div>
+        {user && <Link to="/profile" className="ms-auto flex max-w-full items-center gap-2 text-sm font-semibold text-[#06245B]">
+          <Avatar src={user.avatarUrl} name={user.fullName} size="sm" />
+          <span className="truncate">{user.fullName}</span>
+        </Link>}
       </div>
 
       {/* Admin nav tabs */}

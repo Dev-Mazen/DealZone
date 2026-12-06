@@ -36,5 +36,16 @@ export const authService = {
 
   updateProfile: (data) =>
     api.put('/auth/profile', data).then((r) => r.data),
+
+  updateProfileAvatar: (data, file, remove) => {
+    const form = new FormData()
+    form.append('fullName', data.fullName)
+    if (data.phoneNumber) form.append('phoneNumber', data.phoneNumber)
+    form.append('removeAvatar', String(remove))
+    if (file) form.append('avatar', file)
+    return api.put('/auth/profile/avatar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data)
+  },
 }
 

@@ -108,7 +108,9 @@ public class AdminService : IAdminService
                 d.Decision.ToString(),
                 d.Reason,
                 d.ReviewedByUser.Email,
-                d.DecidedAtUtc))
+                d.DecidedAtUtc,
+                DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(d.ReviewedByUser.AvatarKey),
+                d.ReviewedByUserId))
             .ToList();
 
         return new CompanyVerificationDetailDto(

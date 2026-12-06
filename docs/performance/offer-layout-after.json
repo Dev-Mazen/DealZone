@@ -1,0 +1,1848 @@
+{
+  "startedDateUtc": "2026-11-27T21:50:28.491Z",
+  "finishedDateUtc": "2026-11-27T21:51:39.834Z",
+  "browser": "158.0.8127.38",
+  "playwright": "1.65.1",
+  "node": "v22.16.0",
+  "repetitions": 3,
+  "language": "en",
+  "profiles": [
+    {
+      "key": "desktop",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
+      "deviceScaleFactor": 1,
+      "isMobile": false,
+      "hasTouch": false,
+      "cpu": 1,
+      "latencyMs": 20,
+      "downKbps": 20000,
+      "upKbps": 10000
+    },
+    {
+      "key": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "deviceScaleFactor": 2,
+      "isMobile": true,
+      "hasTouch": true,
+      "cpu": 4,
+      "latencyMs": 80,
+      "downKbps": 4000,
+      "upKbps": 1500
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "offer",
+      "role": "Supplier",
+      "path": "/rfqs/00000000-0000-4000-8000-000000004001/submit-offer"
+    }
+  ],
+  "buildFingerprint": "00ba0d5df371f3f3702055a5dc32be56cd8b615bbe77648b8764eafd598bf86c",
+  "assets": [
+    {
+      "path": "/assets/AboutPage-ByFBGmEm.js",
+      "rawBytes": 25692,
+      "gzipBytes": 7686,
+      "sha256": "8b69e469ccb9acf5527619a1b8d672ede848355bce0c763d8332576fcf8d1722"
+    },
+    {
+      "path": "/assets/AdminAnalyticsPage-B25RtOoW.js",
+      "rawBytes": 16817,
+      "gzipBytes": 4533,
+      "sha256": "504ffd7413521e1e7b7fdd7b8aa86a2f090881d8bf11e535bacfc0c93c0ffc50"
+    },
+    {
+      "path": "/assets/AdminCatalogPage-BFiMr90j.js",
+      "rawBytes": 17210,
+      "gzipBytes": 4160,
+      "sha256": "7c219ca9704eff63b0829816a5027794b6e3e175e1a7440aa6a69552a83c1dfc"
+    },
+    {
+      "path": "/assets/AdminDisputesPage-Dw1VUIAU.js",
+      "rawBytes": 4940,
+      "gzipBytes": 1812,
+      "sha256": "64991175d9467d7faeb7a89753772c00a6b4e55ec8bc336931b82f010ed06299"
+    },
+    {
+      "path": "/assets/AdminLayout-CIEN3HKL.js",
+      "rawBytes": 2423,
+      "gzipBytes": 1209,
+      "sha256": "63c8333caaff6f5e918645abe3d552f4a9e780b60b58db741ba25626f0e62aa6"
+    },
+    {
+      "path": "/assets/adminService-Di-8ikmK.js",
+      "rawBytes": 2097,
+      "gzipBytes": 585,
+      "sha256": "dffde280be0b23b4726895813e710370b0cd8135add9af578070a97008bc5425"
+    },
+    {
+      "path": "/assets/AdminShippingPage-3sYC7YzC.js",
+      "rawBytes": 8685,
+      "gzipBytes": 2818,
+      "sha256": "cad1bebe770e2330ad7ac3d30674cdb9b81b66f6a47ae1e47fd7ebde6feea53e"
+    },
+    {
+      "path": "/assets/AdminVerificationDetailPage-DzfzFPFD.js",
+      "rawBytes": 11615,
+      "gzipBytes": 3909,
+      "sha256": "76beb6887474a9fa8941759b945388479c4683e67bda8b1c070cc75f33745965"
+    },
+    {
+      "path": "/assets/AdminVerificationPage-HCKuUmxR.js",
+      "rawBytes": 3762,
+      "gzipBytes": 1682,
+      "sha256": "813423aa6d49b1a40f66cc8dfa9becd5596628bcaef9ca1a670a70b4b2c0a2e7"
+    },
+    {
+      "path": "/assets/Alert-DTWZ1QHC.js",
+      "rawBytes": 1156,
+      "gzipBytes": 622,
+      "sha256": "3bdc6dba77c7d06f506a376937b9b707f1a53aed7af0a01a60baf0249370ec05"
+    },
+    {
+      "path": "/assets/axios-DxihWQEG.js",
+      "rawBytes": 59569,
+      "gzipBytes": 21810,
+      "sha256": "3316dcff88b0a24720aa9daacc298e974ad044ea7b9b1998304bbc282b9ac1f0"
+    },
+    {
+      "path": "/assets/Badge-ccMHOEeX.js",
+      "rawBytes": 1043,
+      "gzipBytes": 606,
+      "sha256": "f1cc201564a1b8877277734b3ed04bc6b9dec9e814637690c2fe35f35f8e38a6"
+    },
+    {
+      "path": "/assets/BarChart-BSSbYGTz.js",
+      "rawBytes": 2242,
+      "gzipBytes": 1028,
+      "sha256": "0070a67a117bae4b0df57e904040421d427fef3d0e04ca518777b39bf95b15ea"
+    },
+    {
+      "path": "/assets/ButtonTestPage-CW8gOzQq.js",
+      "rawBytes": 13326,
+      "gzipBytes": 2325,
+      "sha256": "fa3c93530c0b0401f9dd7ada4262dfae8ff52059c7533ab11bad320752bca314"
+    },
+    {
+      "path": "/assets/Card-Bo0m0L6g.js",
+      "rawBytes": 1267,
+      "gzipBytes": 650,
+      "sha256": "ec4ee8ad7d2cd56e1ed205bd6e074be6b92e850c9c63b84865526e3c743b91ac"
+    },
+    {
+      "path": "/assets/CatalogPage-CoMEooSr.js",
+      "rawBytes": 13834,
+      "gzipBytes": 4567,
+      "sha256": "bd17b0903674f18a6407ec55646348c145165ffefaf336036b46998878339bda"
+    },
+    {
+      "path": "/assets/catalogService-CPJlnznV.js",
+      "rawBytes": 1499,
+      "gzipBytes": 347,
+      "sha256": "297acece3c0d400ebadf7cd53adc8b72d68d6489f6675d8b1e835701f6fd0506"
+    },
+    {
+      "path": "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+      "rawBytes": 39085,
+      "gzipBytes": 13877,
+      "sha256": "b88cd0e0005025b29d8ae84221dd253857a2cac5ed7172cc3099d684cc4a6f99"
+    },
+    {
+      "path": "/assets/coerce-B39oux6o.js",
+      "rawBytes": 87,
+      "gzipBytes": 102,
+      "sha256": "aaa9a83eeeda89b171ca795fb1acf2b7d5f4235251f61e29b37b358dc38819b4"
+    },
+    {
+      "path": "/assets/CompanyOnboardingPage-D9Cp6hXX.js",
+      "rawBytes": 13810,
+      "gzipBytes": 4674,
+      "sha256": "0bdbfee1f4565c94058789b04df6d230348f4485d809124ca3f760a39f150e4a"
+    },
+    {
+      "path": "/assets/CompanyProfilePage-DQ886yz2.js",
+      "rawBytes": 17544,
+      "gzipBytes": 4975,
+      "sha256": "1dcc0bef757aedefe540230ee38745d6f1e759a9e125bb953e1b3349ffe3d5e9"
+    },
+    {
+      "path": "/assets/companyService-BxL3blpQ.js",
+      "rawBytes": 1359,
+      "gzipBytes": 470,
+      "sha256": "41ec2a5c573f1108445bada4a2a5890c24e2a76a40fda19fb7bc87a982cf311e"
+    },
+    {
+      "path": "/assets/CompanySettingsPage-C-a0D1Lr.js",
+      "rawBytes": 27644,
+      "gzipBytes": 7770,
+      "sha256": "41704f792926eb2d95fd0bebd900b36c59d6593ca0f428cdecf22b7bd4b96c82"
+    },
+    {
+      "path": "/assets/ConfirmEmailPage-DPEQ-gDo.js",
+      "rawBytes": 9568,
+      "gzipBytes": 3504,
+      "sha256": "ce3c50dfea84f3a8b4a02625eddfc9e316cf135468c708e32c5d0fa85d04802c"
+    },
+    {
+      "path": "/assets/contracts-BK8LKqnP.js",
+      "rawBytes": 1168,
+      "gzipBytes": 436,
+      "sha256": "a7ec1e01653dbb6e20e22edde725c93eeb0b7c08d9515b1abaab2579931939c3"
+    },
+    {
+      "path": "/assets/CreateRfqPage-LDN5HNDY.js",
+      "rawBytes": 17921,
+      "gzipBytes": 6356,
+      "sha256": "2df00175ee978b9dbae587bc56e1babc663d6b58a1c2e3e3b9808665c1bbc501"
+    },
+    {
+      "path": "/assets/DashboardPage-Bp6XRNy3.js",
+      "rawBytes": 16841,
+      "gzipBytes": 5234,
+      "sha256": "a841cac109f06c03677f9b62e2211d77f1223816088e64cccdde5d702bf4e541"
+    },
+    {
+      "path": "/assets/DealDetailPage-DxGxoaTf.js",
+      "rawBytes": 23740,
+      "gzipBytes": 6730,
+      "sha256": "36aeb483f0c326b27ca6c0c401a3443500f91b1f63c8afce9d694d5dc03a79f3"
+    },
+    {
+      "path": "/assets/dealService-CJ4vDe3a.js",
+      "rawBytes": 1312,
+      "gzipBytes": 423,
+      "sha256": "6be0bf39f6c34e20451b6897ab5ed57e67d7685deaa91b065b69b5a255c000f7"
+    },
+    {
+      "path": "/assets/DealsListPage-DlbGHz2v.js",
+      "rawBytes": 15763,
+      "gzipBytes": 5106,
+      "sha256": "af0cb98cfcd99bdb72caa573a40228902055e823a4e0f0a5746aa22bcb6935e9"
+    },
+    {
+      "path": "/assets/DonutChart-tkY1OUyD.js",
+      "rawBytes": 2323,
+      "gzipBytes": 1023,
+      "sha256": "260b43b777fa8eab2cf89e0a9b98e5e29c21f87a457c38fabfefb959cdf25826"
+    },
+    {
+      "path": "/assets/EmptyState-a1rt8lJa.js",
+      "rawBytes": 886,
+      "gzipBytes": 511,
+      "sha256": "0a8597ef52d87b44dec74b6190fcb9a40fa82b1e69bc6ad3c7e6f2fa4fb03c2e"
+    },
+    {
+      "path": "/assets/Footer-DwnXLkG-.js",
+      "rawBytes": 4757,
+      "gzipBytes": 1837,
+      "sha256": "39c2b08568341f0d56416e614b6a7a8414c4bb5a60f6269ef791816476b7c4b4"
+    },
+    {
+      "path": "/assets/ForgotPasswordPage-B4VZE-b7.js",
+      "rawBytes": 3268,
+      "gzipBytes": 1481,
+      "sha256": "2ae2b08cd6bdbeb6267bbf5c0f08fbd9751ebf07845bfa92d14a5e86d6ebf327"
+    },
+    {
+      "path": "/assets/format--RZznvy1.js",
+      "rawBytes": 1767,
+      "gzipBytes": 793,
+      "sha256": "6558faa75bb8a2dd67e7477b60f24127763e826a26be720a154afbf0b2b87910"
+    },
+    {
+      "path": "/assets/FormControls-Msy_YmWm.js",
+      "rawBytes": 4333,
+      "gzipBytes": 1866,
+      "sha256": "1f785626c4f82d1a12788ee61b97077fe2eed31d25edf0c91f10dd2964b7e1f0"
+    },
+    {
+      "path": "/assets/formSchemas-CzIW2fDw.js",
+      "rawBytes": 2922,
+      "gzipBytes": 1028,
+      "sha256": "873224214b902ddcbff7b9d472155649d1235b5b90466864484ab421d4d1f148"
+    },
+    {
+      "path": "/assets/governorates-C-qCQXGB.js",
+      "rawBytes": 1532,
+      "gzipBytes": 646,
+      "sha256": "8acc3dcd2c463c41688fddde7a0496dd55d02cb258750ea394aa4de262f2ecc5"
+    },
+    {
+      "path": "/assets/icons-oLvjPU3P.js",
+      "rawBytes": 30209,
+      "gzipBytes": 10762,
+      "sha256": "82ab1c7bdc50d3ecd5c25075bc6bb12c57669c8b533fdc790bd7e21283846ef0"
+    },
+    {
+      "path": "/assets/index-Ci8RCQfC.js",
+      "rawBytes": 46876,
+      "gzipBytes": 13876,
+      "sha256": "bafe73dc6a3834e21407af0aac40725473aca53b9ecfd69632458ae14db36001"
+    },
+    {
+      "path": "/assets/index-EWhovESa.css",
+      "rawBytes": 104310,
+      "gzipBytes": 17912,
+      "sha256": "8c631ddb7ac6394cd7106724213773e316a31f5c11db118be526859883467aab"
+    },
+    {
+      "path": "/assets/Input-uN50ZTAZ.js",
+      "rawBytes": 2271,
+      "gzipBytes": 1136,
+      "sha256": "e0c0955293b6cd7b8746e25c0bb297194fee9f2a0733aa9684ecc80830c27771"
+    },
+    {
+      "path": "/assets/LandingPage-C8hyJiCv.js",
+      "rawBytes": 18336,
+      "gzipBytes": 5737,
+      "sha256": "d9aff238089ae6e74e393a1a306800b95e707a8749098b3e4126d55f23d692b9"
+    },
+    {
+      "path": "/assets/LoginPage-BxITlmlW.js",
+      "rawBytes": 3222,
+      "gzipBytes": 1447,
+      "sha256": "ce9d36b18b7ddba104f7fab2d67994882d144f82061160f669b58db0107ee8dc"
+    },
+    {
+      "path": "/assets/logo-transparent-D2hN8UP6.png",
+      "rawBytes": 59804,
+      "gzipBytes": null,
+      "sha256": "19bb3203cc85dbf08096868c3f2adf49a567db60699273b156cd8350239aba04"
+    },
+    {
+      "path": "/assets/MarketplacePage-DMhT2tbG.js",
+      "rawBytes": 31531,
+      "gzipBytes": 9507,
+      "sha256": "63237c4d63d1e40cd9a4cc173fb3677195fcf1591ce847b9b85a196dcfb3e17f"
+    },
+    {
+      "path": "/assets/Modal-DwujfvjP.js",
+      "rawBytes": 3034,
+      "gzipBytes": 1323,
+      "sha256": "b62abce16496b0c2fd24cc54714dd8e631d44c00f01f0670f6eac23b8a190f8d"
+    },
+    {
+      "path": "/assets/MyOffersPage-Djw4Ge1n.js",
+      "rawBytes": 19814,
+      "gzipBytes": 5804,
+      "sha256": "104a8703956053d793e82c56acd7ae68c8e224f438308c927e85e4d421826e3a"
+    },
+    {
+      "path": "/assets/NegotiationDetailPage-CumGQbxU.js",
+      "rawBytes": 14503,
+      "gzipBytes": 4429,
+      "sha256": "ba9b3b848a6c59ae375a990051348145de3264f54cb5849737e8c8ad6238e3ab"
+    },
+    {
+      "path": "/assets/negotiationService-ChlZ9dsP.js",
+      "rawBytes": 493,
+      "gzipBytes": 216,
+      "sha256": "01965375410c175bd5a69a864ee5e7a392015c8ddaf1d310b125fad05713fb98"
+    },
+    {
+      "path": "/assets/NegotiationsPage-DZRjsrqz.js",
+      "rawBytes": 8595,
+      "gzipBytes": 3389,
+      "sha256": "188edddb22cf18e8908eb1030248f2c3ebd85eab55a15c80f210e55a9f949885"
+    },
+    {
+      "path": "/assets/NotificationsPage-BMA3mQz_.js",
+      "rawBytes": 3120,
+      "gzipBytes": 1381,
+      "sha256": "6be365865b4120a382adc3469549856ef4a9f0d8ed0ee17f941c0ae255b5b1b1"
+    },
+    {
+      "path": "/assets/OfferRevisionsPage-B_HZahoF.js",
+      "rawBytes": 4093,
+      "gzipBytes": 1622,
+      "sha256": "064f90db373d2c596fffe9e93a669be186a5d2f51ea947f9a91f7ac7a3bdaad4"
+    },
+    {
+      "path": "/assets/offerService-DhBTHo3-.js",
+      "rawBytes": 819,
+      "gzipBytes": 274,
+      "sha256": "5b493c43a742d3e1ffe3493d29ff604074812e77b60c73734c7b9751b4637708"
+    },
+    {
+      "path": "/assets/ProfilePage-BaadoNK1.js",
+      "rawBytes": 10606,
+      "gzipBytes": 3994,
+      "sha256": "7e0f3ac9bbc0100e02108340442d22fd3536218a9af322c93e5b150897ec4375"
+    },
+    {
+      "path": "/assets/query-BZZITqyZ.js",
+      "rawBytes": 35545,
+      "gzipBytes": 10442,
+      "sha256": "d1ca806e28b857e432adebe272ac47f7728ba48ce2d3fcb2ed8579ec54a47829"
+    },
+    {
+      "path": "/assets/react-vendor-CLfKapk1.js",
+      "rawBytes": 210538,
+      "gzipBytes": 64996,
+      "sha256": "f925ab3acc29345ba81456173bb7dc877c9a9c54cf634b56fdc55b8d2ff0f66c"
+    },
+    {
+      "path": "/assets/RegisterPage-CbRHegBe.js",
+      "rawBytes": 9298,
+      "gzipBytes": 3632,
+      "sha256": "2b5aa2d393f7bb51d89ca78d6d195a1ef685dca1b5c9f0f9059fd17a1389e470"
+    },
+    {
+      "path": "/assets/ResetPasswordPage-naaMK7QI.js",
+      "rawBytes": 5120,
+      "gzipBytes": 1993,
+      "sha256": "d297bd151dfafba81c1d171195664b36d0552fc487270247f1746a8ca9682631"
+    },
+    {
+      "path": "/assets/ReviseOfferPage-CsjvuwqJ.js",
+      "rawBytes": 7113,
+      "gzipBytes": 2487,
+      "sha256": "4af8c136db2e943ff727c90991621b69b107d0a4de90ca7bf65683a4e0ebd04a"
+    },
+    {
+      "path": "/assets/RfqDetailPage-8IgQzeEq.js",
+      "rawBytes": 20957,
+      "gzipBytes": 5572,
+      "sha256": "71e7e52d283589d0e9e27c1d16833494471075a753024783612fd865a44c91e5"
+    },
+    {
+      "path": "/assets/rfqService-D61P4RWI.js",
+      "rawBytes": 471,
+      "gzipBytes": 212,
+      "sha256": "51023f897df39522d482fbaea23db6bd31b6ba3bbde9507a63f077f835fb26a5"
+    },
+    {
+      "path": "/assets/RfqsPage-CZKVtwlc.js",
+      "rawBytes": 13299,
+      "gzipBytes": 4426,
+      "sha256": "e378f3dc0e33fc822ad20f58cbbc7c465e817f8a99238d8f8152c27a1d32acb8"
+    },
+    {
+      "path": "/assets/rolldown-runtime-XKyaHtl9.js",
+      "rawBytes": 726,
+      "gzipBytes": 429,
+      "sha256": "548d1dbf321e7d2ae804fcc158b588706a7c52f8ca175de1490c6ccb4dbe55b7"
+    },
+    {
+      "path": "/assets/routes-C_5VWeJN.js",
+      "rawBytes": 779,
+      "gzipBytes": 406,
+      "sha256": "72bea52c97f7beb9e46b4eb4094957f987de9068df5a5d7338b1dbb11d18dfd3"
+    },
+    {
+      "path": "/assets/schemas-CvuiBrZJ.js",
+      "rawBytes": 85615,
+      "gzipBytes": 24185,
+      "sha256": "8914108873d84619e1f59643fb4c0c0633c46d5b37e2e391fed82bef20efedef"
+    },
+    {
+      "path": "/assets/ShipmentDetailPage-q6wvtSss.js",
+      "rawBytes": 4466,
+      "gzipBytes": 1534,
+      "sha256": "83477c6d42719f809249dd90b2eea4322b252bcd496ab22c8d5d956c39b315c1"
+    },
+    {
+      "path": "/assets/ShipmentsListPage-Cp6Fg7e5.js",
+      "rawBytes": 13240,
+      "gzipBytes": 4270,
+      "sha256": "405e970edc28f79d1790dc02c8515af3989ee3c26b8a0980ca1e51b87f69e83b"
+    },
+    {
+      "path": "/assets/statusLabels-BtblZ3GZ.js",
+      "rawBytes": 2030,
+      "gzipBytes": 810,
+      "sha256": "e8ce818f1edb418e0fae4e80157867bf4a47047af7052e8de74f8e874bd77d38"
+    },
+    {
+      "path": "/assets/SubmitOfferPage-Cguexy4u.js",
+      "rawBytes": 6955,
+      "gzipBytes": 2629,
+      "sha256": "572418f97a5f81acdbc1a2132cf419d4fd783f56d46c7d64dc2298227ddac025"
+    },
+    {
+      "path": "/assets/SupplierDirectoryPage-wsI-qRJU.js",
+      "rawBytes": 9589,
+      "gzipBytes": 3364,
+      "sha256": "8074d841b144b012f2b362b684ccdc504f8752188856316b76298ebd10242678"
+    },
+    {
+      "path": "/assets/SupplierProductsPage-B02FPAyA.js",
+      "rawBytes": 36535,
+      "gzipBytes": 11167,
+      "sha256": "42b7a6f1571ba3b20bb15c3220b94fed259e1d5627f3fe1fd51308bcdf26374e"
+    },
+    {
+      "path": "/assets/Textarea-DOUcuUrc.js",
+      "rawBytes": 1318,
+      "gzipBytes": 754,
+      "sha256": "20d0cd57413f69327857605b123afa6587ec54cc6e336835d0fd1368caab4b4d"
+    },
+    {
+      "path": "/assets/useTranslation-DsLwf-Ud.js",
+      "rawBytes": 20273,
+      "gzipBytes": 6306,
+      "sha256": "644458c0a09ee4489ba7f0001a4d79ff41347789c2dad327f04f79e56cb1a265"
+    },
+    {
+      "path": "/assets/VerificationPage-9HjRlowr.js",
+      "rawBytes": 10335,
+      "gzipBytes": 3602,
+      "sha256": "848460187b8b81b197c1d48cb7c963d28133962199bfc50598cd1c3a091d5879"
+    },
+    {
+      "path": "/assets/zod-C7aRPPk-.js",
+      "rawBytes": 42383,
+      "gzipBytes": 14473,
+      "sha256": "423cf931b4e4402beaa68fd90b473f42a14497c20125fdd0afd994a6b710862f"
+    },
+    {
+      "path": "/brand-guidelines.jpeg",
+      "rawBytes": 427116,
+      "gzipBytes": null,
+      "sha256": "750c2e2329d094e34fc790312eca25144bde434f73acf01e284bbb9126f2891c"
+    },
+    {
+      "path": "/brand-identity.jpeg",
+      "rawBytes": 427116,
+      "gzipBytes": null,
+      "sha256": "750c2e2329d094e34fc790312eca25144bde434f73acf01e284bbb9126f2891c"
+    },
+    {
+      "path": "/brand-showcase-1.jpeg",
+      "rawBytes": 311338,
+      "gzipBytes": null,
+      "sha256": "b9962b77b51c0bfc8eabc4204432b9c1d5b52df61166f78c5f60043aa7c1e9df"
+    },
+    {
+      "path": "/brand-showcase-2.jpeg",
+      "rawBytes": 324013,
+      "gzipBytes": null,
+      "sha256": "7bb8f4a30b6c14f50afdfbfd991e47c35cbcaf8d5e948eb1d3d03181f8094ff9"
+    },
+    {
+      "path": "/favicon.ico",
+      "rawBytes": 766,
+      "gzipBytes": null,
+      "sha256": "1bd2f5f1b62abfc40af3c7decd9cc5035c01ff951bf2f09763965e2834b3d4c1"
+    },
+    {
+      "path": "/favicon.png",
+      "rawBytes": 21262,
+      "gzipBytes": null,
+      "sha256": "7345f8480b933e9cb31e498946e2aa062cd79cec4a1919f5dabf13acdfb5a01b"
+    },
+    {
+      "path": "/favicon.svg",
+      "rawBytes": 28516,
+      "gzipBytes": 21276,
+      "sha256": "95092552ae95d11ec965b13335d8c8b29d5f7bddd6104d310bd7be9b14cd7c15"
+    },
+    {
+      "path": "/icons.svg",
+      "rawBytes": 5055,
+      "gzipBytes": 2110,
+      "sha256": "7ca2d67c9c3aebf50cdc8709ee8aacf8cdb8cc7ea6325ea94939caef5da1c53d"
+    },
+    {
+      "path": "/images/about-why-choose-us.jpeg",
+      "rawBytes": 791400,
+      "gzipBytes": null,
+      "sha256": "1300e8c1ec940619d210119fec92bc431966cd65b0654269bed14ccec4de065d"
+    },
+    {
+      "path": "/images/brand-identity.jpeg",
+      "rawBytes": 427116,
+      "gzipBytes": null,
+      "sha256": "750c2e2329d094e34fc790312eca25144bde434f73acf01e284bbb9126f2891c"
+    },
+    {
+      "path": "/images/hero-landing.jpeg",
+      "rawBytes": 884699,
+      "gzipBytes": null,
+      "sha256": "22e4ef3db5ba10815291db307acadbfeb8fa6255efa1393ef4fc8509bcc16821"
+    },
+    {
+      "path": "/images/how-it-works-logistics.jpeg",
+      "rawBytes": 954476,
+      "gzipBytes": null,
+      "sha256": "f1be4591b282617510e834a248be55a38d9f8fd073ac19e3423453a12fa97a9e"
+    },
+    {
+      "path": "/images/industrial-1.jpeg",
+      "rawBytes": 873043,
+      "gzipBytes": null,
+      "sha256": "2e1ef2015292c5411500003f49f4cfdb19de8795af202efddd767ff362c6b041"
+    },
+    {
+      "path": "/images/industrial-2.jpeg",
+      "rawBytes": 863931,
+      "gzipBytes": null,
+      "sha256": "ef7ca73070c7a45f8eb28a3d6d640fa92f1e0c7cd2598c8aca869cda968eaa07"
+    },
+    {
+      "path": "/images/industrial-3.jpeg",
+      "rawBytes": 1056635,
+      "gzipBytes": null,
+      "sha256": "03ca602f46d3389cf7959d22d6e8b1d8cda4e9632e1e5d6de8864d5be5e2f4b7"
+    },
+    {
+      "path": "/images/industrial-4.jpeg",
+      "rawBytes": 926284,
+      "gzipBytes": null,
+      "sha256": "88cc8f03cf7930ccf344b53639b9f15f75b185bfeb67bd88b4459ce13c32f6dd"
+    },
+    {
+      "path": "/images/industrial-5.jpeg",
+      "rawBytes": 702460,
+      "gzipBytes": null,
+      "sha256": "788528c530fbb18db7c5d4591ba64c3bfdd645da1a4c2005699bfae59b7e25f1"
+    },
+    {
+      "path": "/images/industrial-6.jpeg",
+      "rawBytes": 603642,
+      "gzipBytes": null,
+      "sha256": "7212391aa4666f43d90f91c6412dc891fdefbd677107ca21f0f434384c5c5c74"
+    },
+    {
+      "path": "/images/industrial-7.jpeg",
+      "rawBytes": 685012,
+      "gzipBytes": null,
+      "sha256": "124d3a112153b6e2cfa5e6e644ac034ee74d0e43a18778d8dbbbe9a3bdf0001c"
+    },
+    {
+      "path": "/images/logo-transparent.png",
+      "rawBytes": 59804,
+      "gzipBytes": null,
+      "sha256": "19bb3203cc85dbf08096868c3f2adf49a567db60699273b156cd8350239aba04"
+    },
+    {
+      "path": "/images/marketplace-categories.jpeg",
+      "rawBytes": 762025,
+      "gzipBytes": null,
+      "sha256": "63a6779703bef2c25fcc92b5d85aede12c028a23912044e762fe615239512ed6"
+    },
+    {
+      "path": "/images/rfqs-competitive-pricing.jpeg",
+      "rawBytes": 800357,
+      "gzipBytes": null,
+      "sha256": "4203f280eb5bbf0cf265936be3224b371934cec5273b5906945155f948183151"
+    },
+    {
+      "path": "/images/team-1.jpeg",
+      "rawBytes": 311338,
+      "gzipBytes": null,
+      "sha256": "b9962b77b51c0bfc8eabc4204432b9c1d5b52df61166f78c5f60043aa7c1e9df"
+    },
+    {
+      "path": "/images/team-2.jpeg",
+      "rawBytes": 324013,
+      "gzipBytes": null,
+      "sha256": "7bb8f4a30b6c14f50afdfbfd991e47c35cbcaf8d5e948eb1d3d03181f8094ff9"
+    },
+    {
+      "path": "/images/tenders-reverse-bidding.jpeg",
+      "rawBytes": 800357,
+      "gzipBytes": null,
+      "sha256": "4203f280eb5bbf0cf265936be3224b371934cec5273b5906945155f948183151"
+    },
+    {
+      "path": "/index.html",
+      "rawBytes": 1726,
+      "gzipBytes": 695,
+      "sha256": "5266b279888ffbb6159bcb0f372d61d393d6ed4b12861c111b5e72eea54a2e4a"
+    },
+    {
+      "path": "/logo-mark.png",
+      "rawBytes": 59804,
+      "gzipBytes": null,
+      "sha256": "19bb3203cc85dbf08096868c3f2adf49a567db60699273b156cd8350239aba04"
+    },
+    {
+      "path": "/logo.jpeg",
+      "rawBytes": 54074,
+      "gzipBytes": null,
+      "sha256": "eeb9d19945bda3670620eb28526207277c1cfc277f8e591ece55857330a30aca"
+    }
+  ],
+  "stubResponses": [
+    {
+      "endpoint": "GET /api/v1/auth/me 200",
+      "requests": 12,
+      "rawBytes": [
+        318
+      ],
+      "gzipBytes": [
+        202
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/catalog/categories 200",
+      "requests": 2,
+      "rawBytes": [
+        697
+      ],
+      "gzipBytes": [
+        163
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/catalog/products 200",
+      "requests": 2,
+      "rawBytes": [
+        17909
+      ],
+      "gzipBytes": [
+        1080
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/catalog/units 200",
+      "requests": 12,
+      "rawBytes": [
+        469
+      ],
+      "gzipBytes": [
+        133
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/notifications/unread-count 200",
+      "requests": 12,
+      "rawBytes": [
+        17
+      ],
+      "gzipBytes": [
+        37
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/rfqs/00000000-0000-4000-8000-000000004001 200",
+      "requests": 24,
+      "rawBytes": [
+        1367
+      ],
+      "gzipBytes": [
+        430
+      ]
+    },
+    {
+      "endpoint": "GET /api/v1/rfqs/00000000-0000-4000-8000-000000004001/offers/mine 200",
+      "requests": 12,
+      "rawBytes": [
+        230
+      ],
+      "gzipBytes": [
+        176
+      ]
+    },
+    {
+      "endpoint": "POST /api/v1/rfqs/00000000-0000-4000-8000-000000004001/offers 201",
+      "requests": 12,
+      "rawBytes": [
+        230
+      ],
+      "gzipBytes": [
+        176
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "run": 1,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 1194,
+        "domContentLoadedMs": 224,
+        "fcpMs": 280,
+        "lcpMs": 412,
+        "cls": 0.00139,
+        "shifts": [
+          {
+            "value": 0.001393359043121417,
+            "at": 281.19999998807907,
+            "sources": [
+              {
+                "tag": "DIV",
+                "text": "DEALZONEIndustrial ProcurementLoading DealZone…",
+                "before": {
+                  "x": 550.578125,
+                  "y": 356,
+                  "width": 246.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 797.421875,
+                  "bottom": 530,
+                  "left": 550.578125
+                },
+                "after": {
+                  "x": 509.578125,
+                  "y": 356,
+                  "width": 328.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 838.421875,
+                  "bottom": 530,
+                  "left": 509.578125
+                }
+              }
+            ]
+          }
+        ],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 921,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 1,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 1032,
+        "domContentLoadedMs": 114,
+        "fcpMs": 184,
+        "lcpMs": 248,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1202,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 1,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 3927,
+        "domContentLoadedMs": 861,
+        "fcpMs": 1376,
+        "lcpMs": 3828,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 2134,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 1,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 3221,
+        "domContentLoadedMs": 543,
+        "fcpMs": 856,
+        "lcpMs": 3140,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1815,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 2,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 1150,
+        "domContentLoadedMs": 226,
+        "fcpMs": 284,
+        "lcpMs": 384,
+        "cls": 0.00139,
+        "shifts": [
+          {
+            "value": 0.001393359043121417,
+            "at": 281.7000000178814,
+            "sources": [
+              {
+                "tag": "DIV",
+                "text": "DEALZONEIndustrial ProcurementLoading DealZone…",
+                "before": {
+                  "x": 550.578125,
+                  "y": 356,
+                  "width": 246.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 797.421875,
+                  "bottom": 530,
+                  "left": 550.578125
+                },
+                "after": {
+                  "x": 509.578125,
+                  "y": 356,
+                  "width": 328.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 838.421875,
+                  "bottom": 530,
+                  "left": 509.578125
+                }
+              }
+            ]
+          }
+        ],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1213,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 2,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 1016,
+        "domContentLoadedMs": 112,
+        "fcpMs": 168,
+        "lcpMs": 268,
+        "cls": 0.00139,
+        "shifts": [
+          {
+            "value": 0.001393359043121417,
+            "at": 163.69999998807907,
+            "sources": [
+              {
+                "tag": "DIV",
+                "text": "DEALZONEIndustrial ProcurementLoading DealZone…",
+                "before": {
+                  "x": 550.578125,
+                  "y": 356,
+                  "width": 246.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 797.421875,
+                  "bottom": 530,
+                  "left": 550.578125
+                },
+                "after": {
+                  "x": 509.578125,
+                  "y": 356,
+                  "width": 328.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 838.421875,
+                  "bottom": 530,
+                  "left": 509.578125
+                }
+              }
+            ]
+          }
+        ],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1256,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 2,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 3705,
+        "domContentLoadedMs": 867,
+        "fcpMs": 1372,
+        "lcpMs": 3656,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1921,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 2,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 3185,
+        "domContentLoadedMs": 579,
+        "fcpMs": 920,
+        "lcpMs": 3104,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 2000,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 3,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 1115,
+        "domContentLoadedMs": 209,
+        "fcpMs": 284,
+        "lcpMs": 368,
+        "cls": 0.00139,
+        "shifts": [
+          {
+            "value": 0.001393359043121417,
+            "at": 265.5,
+            "sources": [
+              {
+                "tag": "DIV",
+                "text": "DEALZONEIndustrial ProcurementLoading DealZone…",
+                "before": {
+                  "x": 550.578125,
+                  "y": 356,
+                  "width": 246.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 797.421875,
+                  "bottom": 530,
+                  "left": 550.578125
+                },
+                "after": {
+                  "x": 509.578125,
+                  "y": 356,
+                  "width": 328.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 838.421875,
+                  "bottom": 530,
+                  "left": 509.578125
+                }
+              }
+            ]
+          }
+        ],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1208,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 3,
+      "profile": "desktop",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 995,
+        "domContentLoadedMs": 103,
+        "fcpMs": 148,
+        "lcpMs": 164,
+        "cls": 0.00139,
+        "shifts": [
+          {
+            "value": 0.001393359043121417,
+            "at": 150.60000002384186,
+            "sources": [
+              {
+                "tag": "DIV",
+                "text": "DEALZONEIndustrial ProcurementLoading DealZone…",
+                "before": {
+                  "x": 550.578125,
+                  "y": 356,
+                  "width": 246.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 797.421875,
+                  "bottom": 530,
+                  "left": 550.578125
+                },
+                "after": {
+                  "x": 509.578125,
+                  "y": 356,
+                  "width": 328.84375,
+                  "height": 174,
+                  "top": 356,
+                  "right": 838.421875,
+                  "bottom": 530,
+                  "left": 509.578125
+                }
+              }
+            ]
+          }
+        ],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1211,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 3,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "cold",
+      "initial": {
+        "readyMs": 3639,
+        "domContentLoadedMs": 907,
+        "fcpMs": 1204,
+        "lcpMs": 3572,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 0,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 194489,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 0,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 18212,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1860,
+        "js": {
+          "requests": 4,
+          "cached": 0,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 9511,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    },
+    {
+      "run": 3,
+      "profile": "mobile",
+      "scenario": "offer",
+      "cache": "warm",
+      "initial": {
+        "readyMs": 2647,
+        "domContentLoadedMs": 568,
+        "fcpMs": 916,
+        "lcpMs": 2600,
+        "cls": 0,
+        "shifts": [],
+        "js": {
+          "requests": 20,
+          "cached": 20,
+          "rawBytes": 588441,
+          "encodedBytes": 188489,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-Ci8RCQfC.js",
+            "/assets/rolldown-runtime-XKyaHtl9.js",
+            "/assets/icons-oLvjPU3P.js",
+            "/assets/react-vendor-CLfKapk1.js",
+            "/assets/chunk-6KYCQHYJ-QJhheOCz.js",
+            "/assets/query-BZZITqyZ.js",
+            "/assets/useTranslation-DsLwf-Ud.js",
+            "/assets/axios-DxihWQEG.js",
+            "/assets/SubmitOfferPage-Cguexy4u.js",
+            "/assets/zod-C7aRPPk-.js",
+            "/assets/rfqService-D61P4RWI.js",
+            "/assets/offerService-DhBTHo3-.js",
+            "/assets/catalogService-CPJlnznV.js",
+            "/assets/format--RZznvy1.js",
+            "/assets/Card-Bo0m0L6g.js",
+            "/assets/Input-uN50ZTAZ.js",
+            "/assets/Textarea-DOUcuUrc.js",
+            "/assets/contracts-BK8LKqnP.js",
+            "/assets/schemas-CvuiBrZJ.js",
+            "/assets/coerce-B39oux6o.js"
+          ]
+        },
+        "css": {
+          "requests": 1,
+          "cached": 1,
+          "rawBytes": 104310,
+          "encodedBytes": 17912,
+          "transferBytes": 0,
+          "files": [
+            "/assets/index-EWhovESa.css"
+          ]
+        }
+      },
+      "followUp": {
+        "label": "submit-to-detail",
+        "readyMs": 1711,
+        "js": {
+          "requests": 4,
+          "cached": 4,
+          "rawBytes": 27064,
+          "encodedBytes": 8311,
+          "transferBytes": 0,
+          "files": [
+            "/assets/RfqDetailPage-8IgQzeEq.js",
+            "/assets/Badge-ccMHOEeX.js",
+            "/assets/Modal-DwujfvjP.js",
+            "/assets/statusLabels-BtblZ3GZ.js"
+          ]
+        },
+        "css": {
+          "requests": 0,
+          "cached": 0,
+          "rawBytes": 0,
+          "encodedBytes": 0,
+          "transferBytes": 0,
+          "files": []
+        }
+      }
+    }
+  ]
+}

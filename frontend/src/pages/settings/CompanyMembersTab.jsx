@@ -262,9 +262,7 @@ export default function CompanyMembersTab() {
                   {/* Top: Avatar & Name & Role */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#06245B] to-[#1266D6] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-sm">
-                        {member.fullName?.charAt(0).toUpperCase() || 'U'}
-                      </div>
+                      <Avatar userId={member.userId} src={member.avatarUrl} name={member.fullName} className="shadow-sm" />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <h3 className="font-bold text-[#06245B] text-base truncate">
@@ -548,3 +546,4 @@ export default function CompanyMembersTab() {
     </div>
   )
 }
+import Avatar from '../../components/ui/Avatar'

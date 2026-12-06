@@ -147,6 +147,7 @@ public class AuthController : ApiControllerBase
 
     [Authorize]
     [HttpPut("profile")]
+    [Consumes("application/json")]
     public async Task<IActionResult> UpdateProfile(
         [FromBody] UpdateProfileRequest request,
         [FromServices] IValidator<UpdateProfileRequest> validator,
@@ -155,6 +156,27 @@ public class AuthController : ApiControllerBase
         await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
         var profile = await _authService.UpdateUserProfileAsync(request, cancellationToken);
         return Ok(profile);
+    }
+
+    /// <summary>Update your own profile and optionally replace or remove its picture.</summary>
+    [Authorize]
+    [HttpPut("profile/avatar")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [EnableRateLimiting(RateLimitPolicies.AuthPassword)]
+    [ProducesResponseType<UserProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateProfileWithAvatar(
+        [FromForm] string fullName, [FromForm] string? phoneNumber,
+        [FromForm] string? preferredLanguage, [FromForm] bool removeAvatar,
+        IFormFile? avatar,
+        [FromServices] IValidator<UpdateProfileRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        var request = new UpdateProfileRequest(fullName, phoneNumber, preferredLanguage);
+        await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
+        await using var stream = avatar?.OpenReadStream();
+        return Ok(await _authService.UpdateProfileAvatarAsync(request, stream, removeAvatar, cancellationToken));
     }
 }
 

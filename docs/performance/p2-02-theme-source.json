@@ -1,0 +1,435 @@
+{
+  "date": "2026-11-28",
+  "source": "opening globals.css snapshot; no comments counted as declarations",
+  "themeDeclarations": 82,
+  "rootDeclarations": 50,
+  "overlap": [
+    {
+      "property": "--color-navy",
+      "theme": {
+        "value": "#06245B",
+        "line": 9
+      },
+      "root": {
+        "value": "#06245B",
+        "line": 127
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-cyan",
+      "theme": {
+        "value": "#00D9F5",
+        "line": 10
+      },
+      "root": {
+        "value": "#00D9F5",
+        "line": 128
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-blue",
+      "theme": {
+        "value": "#1266D6",
+        "line": 11
+      },
+      "root": {
+        "value": "#1266D6",
+        "line": 129
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-white",
+      "theme": {
+        "value": "#FFFFFF",
+        "line": 12
+      },
+      "root": {
+        "value": "#FFFFFF",
+        "line": 130
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-ice-blue",
+      "theme": {
+        "value": "#EAF4FF",
+        "line": 15
+      },
+      "root": {
+        "value": "#EAF4FF",
+        "line": 133
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-cloud-gray",
+      "theme": {
+        "value": "#F4F7FB",
+        "line": 16
+      },
+      "root": {
+        "value": "#F4F7FB",
+        "line": 134
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-slate",
+      "theme": {
+        "value": "#64748B",
+        "line": 17
+      },
+      "root": {
+        "value": "#64748B",
+        "line": 135
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-deep-blue",
+      "theme": {
+        "value": "#123878",
+        "line": 18
+      },
+      "root": {
+        "value": "#123878",
+        "line": 136
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-success",
+      "theme": {
+        "value": "#10B981",
+        "line": 21
+      },
+      "root": {
+        "value": "#10B981",
+        "line": 139
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-warning",
+      "theme": {
+        "value": "#F59E0B",
+        "line": 22
+      },
+      "root": {
+        "value": "#F59E0B",
+        "line": 140
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-error",
+      "theme": {
+        "value": "#EF4444",
+        "line": 23
+      },
+      "root": {
+        "value": "#EF4444",
+        "line": 141
+      },
+      "identical": true
+    },
+    {
+      "property": "--color-info",
+      "theme": {
+        "value": "#3B82F6",
+        "line": 24
+      },
+      "root": {
+        "value": "#3B82F6",
+        "line": 142
+      },
+      "identical": true
+    },
+    {
+      "property": "--radius-sm",
+      "theme": {
+        "value": "0.25rem",
+        "line": 55
+      },
+      "root": {
+        "value": "0.375rem",
+        "line": 168
+      },
+      "identical": false
+    },
+    {
+      "property": "--radius-md",
+      "theme": {
+        "value": "0.5rem",
+        "line": 56
+      },
+      "root": {
+        "value": "0.5rem",
+        "line": 169
+      },
+      "identical": true
+    },
+    {
+      "property": "--radius-lg",
+      "theme": {
+        "value": "0.75rem",
+        "line": 57
+      },
+      "root": {
+        "value": "0.75rem",
+        "line": 170
+      },
+      "identical": true
+    },
+    {
+      "property": "--radius-xl",
+      "theme": {
+        "value": "1rem",
+        "line": 58
+      },
+      "root": {
+        "value": "1rem",
+        "line": 171
+      },
+      "identical": true
+    },
+    {
+      "property": "--radius-2xl",
+      "theme": {
+        "value": "1.5rem",
+        "line": 59
+      },
+      "root": {
+        "value": "1.5rem",
+        "line": 172
+      },
+      "identical": true
+    },
+    {
+      "property": "--radius-full",
+      "theme": {
+        "value": "9999px",
+        "line": 60
+      },
+      "root": {
+        "value": "9999px",
+        "line": 173
+      },
+      "identical": true
+    },
+    {
+      "property": "--shadow-sm",
+      "theme": {
+        "value": "0 1px 2px 0 rgba(6, 36, 91, 0.05)",
+        "line": 63
+      },
+      "root": {
+        "value": "0 1px 2px 0 rgb(6 36 91 / 0.05)",
+        "line": 176
+      },
+      "identical": false
+    },
+    {
+      "property": "--shadow-md",
+      "theme": {
+        "value": "0 4px 6px -1px rgba(6, 36, 91, 0.08), 0 2px 4px -2px rgba(6, 36, 91, 0.06)",
+        "line": 64
+      },
+      "root": {
+        "value": "0 4px 6px -1px rgb(6 36 91 / 0.08), 0 2px 4px -2px rgb(6 36 91 / 0.06)",
+        "line": 177
+      },
+      "identical": false
+    },
+    {
+      "property": "--shadow-lg",
+      "theme": {
+        "value": "0 10px 15px -3px rgba(6, 36, 91, 0.08), 0 4px 6px -4px rgba(6, 36, 91, 0.05)",
+        "line": 65
+      },
+      "root": {
+        "value": "0 10px 15px -3px rgb(6 36 91 / 0.08), 0 4px 6px -4px rgb(6 36 91 / 0.05)",
+        "line": 178
+      },
+      "identical": false
+    },
+    {
+      "property": "--shadow-xl",
+      "theme": {
+        "value": "0 20px 25px -5px rgba(6, 36, 91, 0.10), 0 8px 10px -6px rgba(6, 36, 91, 0.06)",
+        "line": 66
+      },
+      "root": {
+        "value": "0 20px 25px -5px rgb(6 36 91 / 0.10), 0 8px 10px -6px rgb(6 36 91 / 0.06)",
+        "line": 179
+      },
+      "identical": false
+    },
+    {
+      "property": "--shadow-brand",
+      "theme": {
+        "value": "0 4px 20px -2px rgba(6, 36, 91, 0.12)",
+        "line": 70
+      },
+      "root": {
+        "value": "0 4px 20px -2px rgb(6 36 91 / 0.12)",
+        "line": 180
+      },
+      "identical": false
+    },
+    {
+      "property": "--transition-fast",
+      "theme": {
+        "value": "150ms ease",
+        "line": 101
+      },
+      "root": {
+        "value": "150ms ease",
+        "line": 183
+      },
+      "identical": true
+    },
+    {
+      "property": "--transition-base",
+      "theme": {
+        "value": "250ms ease",
+        "line": 102
+      },
+      "root": {
+        "value": "250ms ease",
+        "line": 184
+      },
+      "identical": true
+    },
+    {
+      "property": "--transition-slow",
+      "theme": {
+        "value": "400ms ease",
+        "line": 103
+      },
+      "root": {
+        "value": "400ms ease",
+        "line": 185
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-dropdown",
+      "theme": {
+        "value": "1000",
+        "line": 113
+      },
+      "root": {
+        "value": "1000",
+        "line": 188
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-sticky",
+      "theme": {
+        "value": "1020",
+        "line": 114
+      },
+      "root": {
+        "value": "1020",
+        "line": 189
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-fixed",
+      "theme": {
+        "value": "1030",
+        "line": 115
+      },
+      "root": {
+        "value": "1030",
+        "line": 190
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-overlay",
+      "theme": {
+        "value": "1040",
+        "line": 116
+      },
+      "root": {
+        "value": "1040",
+        "line": 191
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-modal",
+      "theme": {
+        "value": "1050",
+        "line": 117
+      },
+      "root": {
+        "value": "1050",
+        "line": 192
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-popover",
+      "theme": {
+        "value": "1060",
+        "line": 118
+      },
+      "root": {
+        "value": "1060",
+        "line": 193
+      },
+      "identical": true
+    },
+    {
+      "property": "--z-toast",
+      "theme": {
+        "value": "1070",
+        "line": 119
+      },
+      "root": {
+        "value": "1070",
+        "line": 194
+      },
+      "identical": true
+    }
+  ],
+  "media": [
+    {
+      "query": "(min-width: 640px)",
+      "line": 376
+    },
+    {
+      "query": "(min-width: 1024px)",
+      "line": 380
+    },
+    {
+      "query": "(max-width: 639px)",
+      "line": 663
+    }
+  ],
+  "imports": [
+    "\"tailwindcss\""
+  ],
+  "fontAliases": [
+    {
+      "name": "--font-en",
+      "target": "--font-latin",
+      "before": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "canonical": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    },
+    {
+      "name": "--font-ar",
+      "target": "--font-arabic",
+      "before": "'Cairo', 'Tahoma', 'Arial', sans-serif",
+      "canonical": "'Cairo', 'Tahoma', 'Arial', sans-serif"
+    }
+  ]
+}

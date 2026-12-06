@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-27T20:54:58.006Z",
+  "browser": "158.0.8127.38",
+  "backendMode": "Testing; SQL provider absent; seeders and background jobs disabled",
+  "api": "http://localhost:5023/api/v1",
+  "frontend": "http://localhost:5173",
+  "externalRequests": "blocked",
+  "mockedApi": false,
+  "results": [
+    {
+      "language": "en",
+      "profile": "desktop",
+      "checks": [
+        "landing rendered",
+        "about rendered",
+        "registration form rendered",
+        "guest dashboard redirected to login",
+        "document direction correct",
+        "real API database-unavailable login error shown; no tokens stored; form usable",
+        "real API catalog failure shown with retry",
+        "no uncaught page errors"
+      ],
+      "passed": true
+    },
+    {
+      "language": "en",
+      "profile": "mobile",
+      "checks": [
+        "landing rendered",
+        "about rendered",
+        "registration form rendered",
+        "guest dashboard redirected to login",
+        "document direction correct",
+        "real API database-unavailable login error shown; no tokens stored; form usable",
+        "real API catalog failure shown with retry",
+        "no uncaught page errors"
+      ],
+      "passed": true
+    },
+    {
+      "language": "ar",
+      "profile": "desktop",
+      "checks": [
+        "landing rendered",
+        "about rendered",
+        "registration form rendered",
+        "guest dashboard redirected to login",
+        "document direction correct",
+        "real API database-unavailable login error shown; no tokens stored; form usable",
+        "real API catalog failure shown with retry",
+        "no uncaught page errors"
+      ],
+      "passed": true
+    },
+    {
+      "language": "ar",
+      "profile": "mobile",
+      "checks": [
+        "landing rendered",
+        "about rendered",
+        "registration form rendered",
+        "guest dashboard redirected to login",
+        "document direction correct",
+        "real API database-unavailable login error shown; no tokens stored; form usable",
+        "real API catalog failure shown with retry",
+        "no uncaught page errors"
+      ],
+      "passed": true
+    }
+  ]
+}

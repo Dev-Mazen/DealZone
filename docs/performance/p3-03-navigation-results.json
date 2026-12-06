@@ -1,0 +1,11 @@
+{
+  "inspectedAt": "2026-11-27T23:59:43.161Z",
+  "build": "C:\\Users\\Dell\\AppData\\Local\\Temp\\dealzone-p3-04-final-e43c173ed7824f25a05a54a79e06297b",
+  "syntheticApiRequests": 12,
+  "checks": [
+    "guest protected-route redirect; Arabic RTL and public mobile drawer keyboard open/close",
+    "authenticated buyer denied admin UI, redirected to dashboard and operated mobile sidebar",
+    "system administrator retained the requested admin route"
+  ],
+  "result": "passed"
+}

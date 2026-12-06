@@ -147,8 +147,8 @@
   --gradient-hero:    linear-gradient(135deg, #06245B 0%, #123878 60%, #1266D6 100%);
 
   /* === TYPOGRAPHY === */
-  --font-en:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-ar:  'Cairo', 'Tahoma', 'Arial', sans-serif;
+  --font-en:  var(--font-latin);
+  --font-ar:  var(--font-arabic);
 
   /* === SPACING === */
   --space-1:  0.25rem;

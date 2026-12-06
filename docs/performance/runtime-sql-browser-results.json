@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-27T21:17:10.375Z",
+  "browser": "158.0.8127.38",
+  "database": "new isolated LocalDB with synthetic seed data; existing Dev database unchanged",
+  "mockedApi": false,
+  "results": [
+    {
+      "role": "buyer",
+      "language": "en",
+      "width": 1366,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "/rfqs rendered with successful API",
+        "/negotiations rendered with successful API",
+        "/deals rendered with successful API",
+        "direct purchase wrote deal and opened detail",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    },
+    {
+      "role": "supplier",
+      "language": "en",
+      "width": 1366,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "/rfqs rendered with successful API",
+        "/negotiations rendered with successful API",
+        "/deals rendered with successful API",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "language": "en",
+      "width": 1366,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    },
+    {
+      "role": "buyer",
+      "language": "ar",
+      "width": 390,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "/rfqs rendered with successful API",
+        "/negotiations rendered with successful API",
+        "/deals rendered with successful API",
+        "direct purchase wrote deal and opened detail",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    },
+    {
+      "role": "supplier",
+      "language": "ar",
+      "width": 390,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "/rfqs rendered with successful API",
+        "/negotiations rendered with successful API",
+        "/deals rendered with successful API",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    },
+    {
+      "role": "admin",
+      "language": "ar",
+      "width": 390,
+      "checks": [
+        "real login and role destination",
+        "access token stored",
+        "no uncaught page errors or API 5xx"
+      ],
+      "passed": true
+    }
+  ]
+}

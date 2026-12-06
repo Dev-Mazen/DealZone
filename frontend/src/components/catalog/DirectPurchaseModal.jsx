@@ -15,6 +15,10 @@ const VAT_RATE = 0.14
 const inputClass =
   'w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/20 text-slate-800 text-sm transition-all disabled:bg-slate-50'
 
+function createClientRequestId() {
+  return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `req-${Date.now()}`
+}
+
 export default function DirectPurchaseModal({ isOpen, onClose, product, material, onSuccess }) {
   // Normalize all possible incoming shapes into a single consistent object.
   // Callers may pass `product=` or `material=` with varying field names.
@@ -119,8 +123,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
     setErrorMsg(null)
 
     try {
-      const clientRequestId =
-        typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `req-${Date.now()}`
+      const clientRequestId = createClientRequestId()
 
       const response = await catalogService.directPurchaseProduct({
         catalogProductId: currentProduct.id,

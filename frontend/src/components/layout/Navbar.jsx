@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   Bell,
@@ -28,7 +28,7 @@ import { getPublicLinks, getRoleKey, getRoleLabel, isPathActive } from './navCon
  * onMenuClick: تمريره من AppLayout بيخلي الـ Navbar رفيع (الـ Sidebar هو التنقل).
  * من غيره (PublicLayout) بيظهر بلينكات عامة + Drawer للموبايل.
  */
-export default function Navbar({ onMenuClick }) {
+export default function Navbar({ onMenuClick, mobileOpen = false }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { t, language } = useTranslation()
@@ -45,6 +45,10 @@ export default function Navbar({ onMenuClick }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const menuButtonRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const previousDrawerOpen = useRef(false)
+  const previousMobileOpen = useRef(false)
 
   const qc = useQueryClient()
   const hasSidebar = isAuthenticated && typeof onMenuClick === 'function'
@@ -62,20 +66,56 @@ export default function Navbar({ onMenuClick }) {
   }, [pathname])
 
   useEffect(() => {
-    if (!userMenuOpen && !drawerOpen) return
+    if (!userMenuOpen && !drawerOpen && !mobileOpen) return
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setUserMenuOpen(false)
         setDrawerOpen(false)
+        if (mobileOpen) onMenuClick()
+        return
+      }
+      if (e.key !== 'Tab' || (!drawerOpen && !mobileOpen)) return
+      const drawer = document.getElementById(drawerOpen ? 'public-mobile-nav' : 'app-sidebar')
+      const focusable = drawer
+        ? [...drawer.querySelectorAll('a[href], button:not([disabled])')]
+          .filter(element => getComputedStyle(element).display !== 'none')
+        : []
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable.at(-1)
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [userMenuOpen, drawerOpen])
+  }, [userMenuOpen, drawerOpen, mobileOpen, onMenuClick])
+
+  useEffect(() => {
+    if (drawerOpen) {
+      closeButtonRef.current?.focus()
+    } else if (previousDrawerOpen.current) {
+      menuButtonRef.current?.focus()
+    }
+    previousDrawerOpen.current = drawerOpen
+  }, [drawerOpen])
+
+  useEffect(() => {
+    if (mobileOpen) {
+      document.querySelector('#app-sidebar a[href]')?.focus()
+    } else if (previousMobileOpen.current) {
+      menuButtonRef.current?.focus()
+    }
+    previousMobileOpen.current = mobileOpen
+  }, [mobileOpen])
 
   const { data: unreadData } = useQuery({
     queryKey: ['notifications', 'unread-count'],
-    queryFn: () => notificationService.getUnreadCount(),
+    queryFn: ({ signal }) => notificationService.getUnreadCount({ signal }),
     enabled: isAuthenticated,
     refetchInterval: 30_000,
     staleTime: 20_000,
@@ -122,9 +162,12 @@ export default function Navbar({ onMenuClick }) {
           {/* Start: زرار القائمة + اللوجو */}
           <div className="flex items-center gap-3 shrink-0">
             <button
+              ref={menuButtonRef}
               onClick={hasSidebar ? onMenuClick : () => setDrawerOpen(true)}
               className={`${hasSidebar ? 'md:hidden' : 'lg:hidden'} p-2 rounded-xl text-[#06245B] hover:bg-[#EAF4FF] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1266D6]`}
-              aria-label={isAr ? 'فتح القائمة' : 'Open menu'}
+              aria-label={isAr ? (hasSidebar && mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة') : (hasSidebar && mobileOpen ? 'Close navigation' : 'Open menu')}
+              aria-expanded={hasSidebar ? mobileOpen : drawerOpen}
+              aria-controls={hasSidebar ? 'app-sidebar' : 'public-mobile-nav'}
             >
               <Menu size={22} />
             </button>
@@ -190,9 +233,7 @@ export default function Navbar({ onMenuClick }) {
                     aria-expanded={userMenuOpen}
                     className="flex items-center gap-2 ps-2 pe-3 py-1.5 rounded-xl border border-slate-200/80 hover:border-[#1266D6] hover:bg-[#EAF4FF]/50 transition-colors text-start"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#06245B] to-[#1266D6] flex items-center justify-center text-white text-xs font-bold">
-                      {user?.fullName?.charAt(0).toUpperCase() || 'U'}
-                    </div>
+                    <Avatar src={user?.avatarUrl} name={user?.fullName} size="sm" />
                     <div className="hidden sm:flex flex-col">
                       <span className="text-xs font-bold text-[#06245B] max-w-[120px] truncate leading-tight">
                         {user?.fullName}
@@ -215,7 +256,10 @@ export default function Navbar({ onMenuClick }) {
                         className="absolute end-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-100 py-2 z-50 animate-fade-in"
                       >
                         <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
-                          <p className="text-sm font-bold text-[#06245B] truncate">{user?.fullName}</p>
+                          <div className="flex items-center gap-2">
+                            <Avatar src={user?.avatarUrl} name={user?.fullName} size="xs" />
+                            <p className="text-sm font-bold text-[#06245B] truncate">{user?.fullName}</p>
+                          </div>
                           <p className="text-xs text-[#64748B] truncate mt-0.5">{user?.email}</p>
                           <p className="text-[11px] text-slate-500 mt-1">{getRoleLabel(roleKey, isAr)}</p>
                           {user?.company && (
@@ -289,7 +333,7 @@ export default function Navbar({ onMenuClick }) {
 
       {/* Drawer الموبايل: للزائر وللصفحات العامة فقط */}
       {!hasSidebar && drawerOpen && (
-        <div className="fixed inset-0 z-[1050] lg:hidden">
+        <div id="public-mobile-nav" role="dialog" aria-modal="true" aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'} className="fixed inset-0 z-[1050] lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
@@ -299,6 +343,7 @@ export default function Navbar({ onMenuClick }) {
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <Logo size="md" link={true} />
               <button
+                ref={closeButtonRef}
                 onClick={() => setDrawerOpen(false)}
                 className="p-2 rounded-xl text-slate-500 hover:text-[#06245B] hover:bg-slate-100 transition-colors"
                 aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
@@ -372,3 +417,4 @@ export default function Navbar({ onMenuClick }) {
     </>
   )
 }
+import Avatar from '../ui/Avatar'

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Input from './Input'
@@ -34,6 +34,32 @@ describe('Input Component', () => {
   })
 
   describe('Label Display', () => {
+    it('keeps distinct generated labels and descriptions stable across form rerenders', () => {
+      const fields = (error) => <>
+        <Input label="Email" helperText="Work email" error={error} />
+        <Input label="Phone" helperText="Contact phone" />
+      </>
+      const { rerender } = render(fields())
+      const email = screen.getByLabelText('Email')
+      const phone = screen.getByLabelText('Phone')
+      const emailId = email.id
+      const phoneId = phone.id
+      expect(emailId).not.toBe(phoneId)
+      expect(email).toHaveAccessibleDescription('Work email')
+
+      rerender(fields('Invalid email'))
+      expect(screen.getByLabelText('Email')).toBe(email)
+      expect(email.id).toBe(emailId)
+      expect(phone.id).toBe(phoneId)
+      expect(email).toHaveAccessibleDescription('Invalid email')
+      expect(email).toHaveAttribute('aria-invalid', 'true')
+
+      rerender(fields())
+      expect(email.id).toBe(emailId)
+      expect(email).toHaveAccessibleDescription('Work email')
+      expect(email).toHaveAttribute('aria-invalid', 'false')
+    })
+
     it('renders with label', () => {
       render(<Input label="Email Address" />)
       expect(screen.getByText('Email Address')).toBeInTheDocument()
@@ -139,6 +165,19 @@ describe('Input Component', () => {
   })
 
   describe('Error State', () => {
+    it('retains external descriptions together with the current hint or validation error', () => {
+      const field = (error) => <>
+        <p id="email-policy">Company accounts only.</p>
+        <Input id="email" label="Email" aria-describedby="email-policy" hint="Use work email." error={error} />
+      </>
+      const { rerender } = render(field())
+      const input = screen.getByLabelText('Email')
+      expect(input).toHaveAccessibleDescription('Company accounts only. Use work email.')
+      rerender(field('Invalid email.'))
+      expect(input).toHaveAccessibleDescription('Company accounts only. Invalid email.')
+      expect(screen.queryByText('Use work email.')).not.toBeInTheDocument()
+    })
+
     it('renders with error message', () => {
       render(<Input error="This field is required" />)
       expect(screen.getByText('This field is required')).toBeInTheDocument()
@@ -232,6 +271,39 @@ describe('Input Component', () => {
   })
 
   describe('User Interaction', () => {
+    it('allows keyboard password reveal without losing the input label or submitting', async () => {
+      const user = userEvent.setup()
+      const submit = vi.fn((event) => event.preventDefault())
+      render(<form onSubmit={submit}>
+        <Input type="password" label="Password" helperText="Keep it private" defaultValue="secret" />
+        <button type="submit">Continue</button>
+      </form>)
+      const input = screen.getByLabelText('Password')
+      const inputId = input.id
+      input.focus()
+      await user.tab()
+      expect(screen.getByRole('button', { name: 'Show password' })).toHaveFocus()
+      await user.keyboard('{Enter}')
+      expect(input).toHaveAttribute('type', 'text')
+      expect(input.id).toBe(inputId)
+      expect(input).toHaveAccessibleDescription('Keep it private')
+      expect(screen.getByLabelText('Password')).toBe(input)
+      expect(screen.getByRole('button', { name: 'Hide password' })).toHaveFocus()
+      await user.keyboard(' ')
+      expect(input).toHaveAttribute('type', 'password')
+      expect(input).toHaveValue('secret')
+      expect(submit).not.toHaveBeenCalled()
+    })
+
+    it('disables password reveal together with its input', async () => {
+      const user = userEvent.setup()
+      render(<Input type="password" label="Password" disabled defaultValue="secret" />)
+      const toggle = screen.getByRole('button', { name: 'Show password' })
+      expect(toggle).toBeDisabled()
+      await user.click(toggle)
+      expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    })
+
     it('accepts user input', async () => {
       const user = userEvent.setup()
       render(<Input data-testid="input" />)

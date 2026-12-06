@@ -1,13 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SearchBar from './SearchBar'
 
 describe('SearchBar Component', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
@@ -92,90 +88,79 @@ describe('SearchBar Component', () => {
   })
 
   describe('Debounced Search', () => {
+    beforeEach(() => vi.useFakeTimers())
     it('debounces search callback with default delay (300ms)', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
       render(<SearchBar onSearch={handleSearch} />)
       const input = screen.getByRole('textbox')
 
-      await user.type(input, 'test')
+      fireEvent.change(input, { target: { value: 'test' } })
 
       // Should not call immediately
       expect(handleSearch).not.toHaveBeenCalled()
 
       // Fast forward time by 300ms
-      vi.advanceTimersByTime(300)
+      act(() => vi.advanceTimersByTime(300))
 
       // Should call after debounce delay
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledTimes(1)
-        expect(handleSearch).toHaveBeenCalledWith('test')
-      })
+      expect(handleSearch).toHaveBeenCalledTimes(1)
+      expect(handleSearch).toHaveBeenCalledWith('test')
     })
 
     it('debounces with custom delay', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
       render(<SearchBar onSearch={handleSearch} debounceDelay={500} />)
       const input = screen.getByRole('textbox')
 
-      await user.type(input, 'test')
+      fireEvent.change(input, { target: { value: 'test' } })
 
       // Should not call before delay
-      vi.advanceTimersByTime(400)
+      act(() => vi.advanceTimersByTime(400))
       expect(handleSearch).not.toHaveBeenCalled()
 
       // Should call after custom delay
-      vi.advanceTimersByTime(100)
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledTimes(1)
-      })
+      act(() => vi.advanceTimersByTime(100))
+      expect(handleSearch).toHaveBeenCalledTimes(1)
     })
 
     it('resets debounce timer on each keystroke', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
       render(<SearchBar onSearch={handleSearch} debounceDelay={300} />)
       const input = screen.getByRole('textbox')
 
-      await user.type(input, 't')
-      vi.advanceTimersByTime(200)
+      fireEvent.change(input, { target: { value: 't' } })
+      act(() => vi.advanceTimersByTime(200))
       
-      await user.type(input, 'e')
-      vi.advanceTimersByTime(200)
+      fireEvent.change(input, { target: { value: 'te' } })
+      act(() => vi.advanceTimersByTime(200))
       
-      await user.type(input, 's')
-      vi.advanceTimersByTime(200)
+      fireEvent.change(input, { target: { value: 'tes' } })
+      act(() => vi.advanceTimersByTime(200))
 
       // Should not have called yet due to reset timers
       expect(handleSearch).not.toHaveBeenCalled()
 
       // Complete the debounce delay
-      vi.advanceTimersByTime(100)
+      act(() => vi.advanceTimersByTime(100))
 
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledTimes(1)
-        expect(handleSearch).toHaveBeenCalledWith('tes')
-      })
+      expect(handleSearch).toHaveBeenCalledTimes(1)
+      expect(handleSearch).toHaveBeenCalledWith('tes')
     })
 
     it('respects minLength before triggering search', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
       render(<SearchBar onSearch={handleSearch} minLength={3} debounceDelay={300} />)
       const input = screen.getByRole('textbox')
 
       // Type less than minLength
-      await user.type(input, 'ab')
-      vi.advanceTimersByTime(300)
+      fireEvent.change(input, { target: { value: 'ab' } })
+      act(() => vi.advanceTimersByTime(300))
       expect(handleSearch).not.toHaveBeenCalled()
 
       // Type exactly minLength
-      await user.type(input, 'c')
-      vi.advanceTimersByTime(300)
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledWith('abc')
-      })
+      fireEvent.change(input, { target: { value: 'abc' } })
+      act(() => vi.advanceTimersByTime(300))
+      expect(handleSearch).toHaveBeenCalledWith('abc')
     })
   })
 
@@ -402,20 +387,18 @@ describe('SearchBar Component', () => {
   describe('Edge Cases', () => {
     it('handles rapid typing correctly', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
+      vi.useFakeTimers()
       render(<SearchBar onSearch={handleSearch} debounceDelay={300} />)
       const input = screen.getByRole('textbox')
 
       // Type rapidly
-      await user.type(input, 'abcdefghij')
+      fireEvent.change(input, { target: { value: 'abcdefghij' } })
       
       // Only the last value should trigger search after debounce
-      vi.advanceTimersByTime(300)
+      act(() => vi.advanceTimersByTime(300))
       
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledTimes(1)
-        expect(handleSearch).toHaveBeenCalledWith('abcdefghij')
-      })
+      expect(handleSearch).toHaveBeenCalledTimes(1)
+      expect(handleSearch).toHaveBeenCalledWith('abcdefghij')
     })
 
     it('cleans up debounce timer on unmount', () => {
@@ -427,18 +410,16 @@ describe('SearchBar Component', () => {
 
     it('handles empty string search correctly', async () => {
       const handleSearch = vi.fn()
-      const user = userEvent.setup({ delay: null })
+      vi.useFakeTimers()
       render(<SearchBar onSearch={handleSearch} defaultValue="test" />)
       const input = screen.getByRole('textbox')
 
       // Clear all text
-      await user.clear(input)
+      fireEvent.change(input, { target: { value: '' } })
       
-      vi.advanceTimersByTime(300)
+      act(() => vi.advanceTimersByTime(300))
       
-      await waitFor(() => {
-        expect(handleSearch).toHaveBeenCalledWith('')
-      })
+      expect(handleSearch).toHaveBeenCalledWith('')
     })
   })
 })

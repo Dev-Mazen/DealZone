@@ -118,21 +118,21 @@ describe('Modal Component', () => {
 
   describe('Sizes', () => {
     it('applies sm size class', () => {
-      const { container } = render(
+      const { baseElement } = render(
         <Modal isOpen={true} onClose={vi.fn()} title="Small" size="sm">
           <p>Content</p>
         </Modal>
       )
-      expect(container.innerHTML).toContain('max-w-sm')
+      expect(baseElement.innerHTML).toContain('max-w-sm')
     })
 
     it('applies xl size class', () => {
-      const { container } = render(
+      const { baseElement } = render(
         <Modal isOpen={true} onClose={vi.fn()} title="XL" size="xl">
           <p>Content</p>
         </Modal>
       )
-      expect(container.innerHTML).toContain('max-w-2xl')
+      expect(baseElement.innerHTML).toContain('max-w-2xl')
     })
   })
 

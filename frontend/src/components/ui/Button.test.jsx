@@ -153,7 +153,7 @@ describe('Button Component', () => {
       const button = screen.getByRole('button');
       
       expect(button).toHaveClass('transition-all');
-      expect(button).toHaveClass('duration-150');
+      expect(button).toHaveClass('duration-200');
     });
 
     it('should have hover classes', () => {

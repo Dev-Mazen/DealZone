@@ -16,5 +16,6 @@ public interface IAuthService
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
     Task<UserProfileResponse> GetCurrentUserProfileAsync(CancellationToken cancellationToken = default);
     Task<UserProfileResponse> UpdateUserProfileAsync(UpdateProfileRequest request, CancellationToken cancellationToken = default);
+    Task<UserProfileResponse> UpdateProfileAvatarAsync(UpdateProfileRequest request, Stream? image, bool removeAvatar, CancellationToken cancellationToken);
 }
 

@@ -27,7 +27,9 @@ public record VerificationDecisionDto(
     string Decision,
     string? Reason,
     string ReviewedByUserEmail,
-    DateTimeOffset DecidedAtUtc);
+    DateTimeOffset DecidedAtUtc,
+    string? ReviewedByAvatarUrl = null,
+    Guid? ReviewedByUserId = null);
 
 public record RejectCompanyRequest(string Reason);
 

@@ -274,7 +274,7 @@ assert.equal(pBuyerPM.canEditCompanyProfile, false, 'Procurement Manager cannot 
 
 // Case 4: Verified Supplier Sales Manager
 const pSupplierSales = checkPermissions({
-  company: { role: 'SalesManager', canPerformCommercialActivities: true },
+  company: { role: 'SalesManager', companyType: 'Supplier', canPerformCommercialActivities: true },
 })
 assert.equal(pSupplierSales.canManageRfqs, false, 'Sales Manager cannot manage buyer RFQs')
 assert.equal(pSupplierSales.canSubmitOffers, true, 'Sales Manager can submit supplier offers')

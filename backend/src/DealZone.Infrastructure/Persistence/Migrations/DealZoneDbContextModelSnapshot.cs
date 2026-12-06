@@ -971,6 +971,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AvatarKey")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -1034,10 +1038,28 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AvatarKey")
+                        .IsUnique()
+                        .HasFilter("[AvatarKey] IS NOT NULL");
+
                     b.HasIndex("Email")
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Identity.UserAvatar", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserAvatars", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Notifications.Notification", b =>
@@ -2199,6 +2221,15 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Identity.UserAvatar", b =>
+                {
+                    b.HasOne("DealZone.Domain.Identity.User", null)
+                        .WithOne()
+                        .HasForeignKey("DealZone.Domain.Identity.UserAvatar", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DealZone.Domain.Notifications.Notification", b =>

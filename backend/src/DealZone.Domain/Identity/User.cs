@@ -6,6 +6,7 @@ public class User : BaseEntity
 {
     public string Email { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
+    public Guid? AvatarKey { get; set; }
     public string? PhoneNumber { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsSystemAdmin { get; set; }

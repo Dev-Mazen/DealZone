@@ -157,6 +157,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasherService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAvatarReader, AvatarReader>();
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddScoped<IAdminService, AdminService>();

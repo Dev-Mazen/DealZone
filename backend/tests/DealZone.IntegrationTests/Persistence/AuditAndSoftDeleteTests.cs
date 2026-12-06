@@ -29,7 +29,7 @@ public class AuditAndSoftDeleteTests
         var testTime = new DateTimeOffset(2026, 10, 30, 12, 0, 0, TimeSpan.Zero);
 
         var options = new DbContextOptionsBuilder<DealZoneDbContext>()
-            .UseSqlServer("Server=localhost;Database=DealZoneTestDb;Trusted_Connection=True;TrustServerCertificate=True;")
+            .UseSqlServer()
             .Options;
 
         var context = new DealZoneDbContext(
@@ -61,7 +61,7 @@ public class AuditAndSoftDeleteTests
         var testTime = new DateTimeOffset(2026, 10, 30, 14, 0, 0, TimeSpan.Zero);
 
         var options = new DbContextOptionsBuilder<DealZoneDbContext>()
-            .UseSqlServer("Server=localhost;Database=DealZoneTestDb;Trusted_Connection=True;TrustServerCertificate=True;")
+            .UseSqlServer()
             .Options;
 
         var context = new DealZoneDbContext(

@@ -184,8 +184,8 @@ describe('FilterPanel Component', () => {
           onClear={vi.fn()}
         />
       )
-      expect(screen.getByText('Published')).toBeInTheDocument()
-      expect(screen.getByText('Draft')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove filter: Published' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Remove filter: Draft' })).toBeInTheDocument()
     })
 
     it('calls onChange when chip X is clicked to remove', async () => {

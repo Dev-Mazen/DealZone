@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import EntranceAnimation from './EntranceAnimation';
 
 /**
@@ -209,12 +209,12 @@ describe('EntranceAnimation', () => {
     expect(element.className).toContain('opacity-0');
 
     // Fast-forward time
-    vi.advanceTimersByTime(500);
+    act(() => vi.advanceTimersByTime(499));
+    expect(element.className).toContain('opacity-0');
+    act(() => vi.advanceTimersByTime(1));
 
     // After delay, should have visible classes
-    await waitFor(() => {
-      expect(element.className).toContain('opacity-100');
-    });
+    expect(element.className).toContain('opacity-100');
 
     vi.useRealTimers();
   });

@@ -1,0 +1,723 @@
+{
+  "Date": "2026-11-27",
+  "Target": "new isolated SQL Server 2025 LocalDB instance",
+  "Instance": "DealZone_Tests_868477ea82",
+  "Results": {
+    "Total": 142,
+    "Passed": 142,
+    "Failed": 0,
+    "NotExecuted": 0
+  },
+  "Tests": [
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.AdminCatalog_SystemAdmin_CanCreateCategoryAndMaterial",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.0920790"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.TargetedRfqIntegrationTests.SelfTargeting_And_UnverifiedOrNonSupplierTarget_Rejected",
+      "Outcome": "Passed",
+      "Duration": "00:00:41.2654152"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ConfirmEmailCode_WithWrongCode_DecrementsAttemptsAndLocksAfter5",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.8492163"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ConfirmEmailCode_WithValid6DigitCode_Succeeds",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.2314559"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.UploadDocument_InvalidFileSignature_ShouldReturnBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3111056"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.Register_DispatchesDevelopmentEmailRecordWithValidLinkAndToken",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.6642397"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ConfirmEmailLink_WithValid32ByteToken_Succeeds",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.0824246"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.EmptyDatabaseMigrationTests.MigrateEmptyDatabase_ToLatest_ShouldSucceedWithZeroPendingMigrations",
+      "Outcome": "Passed",
+      "Duration": "00:00:07.9890603"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DealIntegrationTests.DealLifecycle_StartAndComplete_TransitionsProperly",
+      "Outcome": "Passed",
+      "Duration": "00:00:06.6354207"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.MarkAllAsRead_MarksOnlyCurrentUserNotifications",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.7380535"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.CompanyCreationAndPrivacySeparation_ShouldSucceed",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.1066276"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.SpoofedAdminToken_OnNonAdminUserInDb_IsRejectedWithForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4950967"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.CreateCompany_MissingOrInvalidCompanyType_ReturnsBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.8220048"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ConfirmEmail_WithInvalidToken_ReturnsBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.8403973"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.DependencyInjection_InDevelopmentEnvironment_RegistersDevelopmentEmailService",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0005578"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.UnauthorizedException_ShouldReturn401WithProblemDetails",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.5687728"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.Supplier_CreateProduct_WithUnitKgAndNoMaterial_ReturnsUnitKg",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.8996986"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_CrossCompanyIsolation_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:21.2005574"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.AdminCatalog_NonAdminUser_IsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.1360569"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.CompanyEndpoints_Unauthenticated_ShouldReturn401",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.6082973"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.GetMyShipments_AuthenticatedWithNoShipments_ShouldReturnEmptyPage",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.5738616"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.CreateNotification_WithIdempotencyKey_PreventsDuplicateCreation",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4683293"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.AuditAndSoftDeleteTests.ApplyAuditInformation_OnDeletedEntity_ShouldTransformToSoftDelete",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1740478"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetCategories_Anonymous_ReturnsCategoriesList",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.5821627"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.DealParticipants_CanReadShipment_NonParticipant_ReturnsNotFound",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.5186021"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.Review_Workflow_Guards_And_DuplicatePrevention",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.7661757"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ProfileAvatarIntegrationTests.DecoderAcceptsSupportedFormatsAndBoundsOutput(format: Png)",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0403757"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.Admin_RequestChanges_AllowsCompanyToResubmit",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.8204637"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.Marketplace_ProductWithUnverifiedSupplier_IsHiddenFromListingAndDetail",
+      "Outcome": "Passed",
+      "Duration": "00:00:24.2682654"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.Admin_CanCreateAndProgressShipment_DeliveredDoesNotCompleteDeal",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.3458589"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.MarkAsRead_WhenNotificationBelongsToAnotherUser_ReturnsNotFound",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.8398000"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetMaterials_Anonymous_ReturnsPagedMaterials",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.8083418"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.Register_WithDuplicateEmail_ShouldReturn409Conflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.7052018"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.NotFoundException_ShouldReturn404WithProblemDetails",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.6055952"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DealIntegrationTests.DisputeWorkflow_OpenDisputeAndAdminResolve_ResumesDeal",
+      "Outcome": "Passed",
+      "Duration": "00:00:10.7938335"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.Supplier_CannotOfferOnOwnRfq_ReturnsConflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.5105135"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.RateLimiting_WhenEnabled_RejectsExcessiveRequestsWith429",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.1309634"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.BuyerCompany_BlockedFromSupplierSalesEndpoints_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.5253217"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.UnverifiedSupplier_CannotSubmitOffer_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.9724246"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.AdminEndpoint_Unauthenticated_ShouldReturnUnauthorized",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0944629"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SwaggerAndOpenApiIntegrationTests.OpenApi_V1Endpoint_ShouldReturnValidJsonWithBearerAuthAndPaths",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.7446185"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.ModelConfigurationTests.Model_ShouldConfigureRequiredUniqueConstraints",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4253990"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.SmtpEmailService_WhenHostUnreachable_NonCriticalEmailsDoNotThrow",
+      "Outcome": "Passed",
+      "Duration": "00:00:04.6072293"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.TargetedRfqIntegrationTests.PublishTargetedRfq_NotifiesOnlyTargetCompanyUsers_WithIdempotency",
+      "Outcome": "Passed",
+      "Duration": "00:00:18.0187282"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.CompleteSubmissionFlow_TransitionsToUnderReview_AndLocksModifications",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3830585"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.SmtpEmailService_WhenHostUnreachable_ThrowsEmailDeliveryException",
+      "Outcome": "Passed",
+      "Duration": "00:00:04.6173737"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.AuditAndSoftDeleteTests.ApplyAuditInformation_OnAddedEntity_ShouldPopulateAuditFields",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0039999"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.Buyer_CannotViewAnotherCompanyRfqOffers_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.3887184"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.ModelConfigurationTests.Model_ShouldConfigureDecimalPrecisionsProperly",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0140705"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ProfileAvatarIntegrationTests.DecoderAcceptsSupportedFormatsAndBoundsOutput(format: Jpeg)",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0302577"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.GetCurrentUser_Unauthenticated_ShouldReturn401",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4561305"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_EndToEndFlow_CreatesDealAndUpdatesStatus",
+      "Outcome": "Passed",
+      "Duration": "00:00:15.4948957"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.Negotiation_CounterOffer_ShouldSucceedWithoutConcurrencyConflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:10.1908067"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.ModelConfigurationTests.Model_ShouldConfigureConcurrencyTokensOnCommercialEntities",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0208454"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.SubmitForReview_WithoutRequiredDocuments_ShouldReturnBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3262794"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.UnverifiedCompany_BlockedFromCommercialActivities_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.7275881"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.CreateCompany_WithDuplicateTaxIdOrCRN_ShouldReturn409Conflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.7069373"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.Admin_RejectCompany_TransitionsStatusToRejected",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.7359244"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.PlainMember_CannotConfirmDeal_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.9788935"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.UpdateProfile_InvalidFullName_ShouldReturn400(invalidName: \"\")",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.7195357"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.LegacyMaterialPurchaseEndpoint_IsDeletedAndReturnsNotFound",
+      "Outcome": "Passed",
+      "Duration": "00:00:05.1162300"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.DeactivatedUserMembership_ImmediatelyBlockedOnNextRequest_WithoutWaitingForTokenExpiry",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4548758"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.ClosedRfq_CannotReceiveOffers_ReturnsConflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.4347726"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DealIntegrationTests.OfferAcceptance_CreatesDeal_InAwaitingConfirmationStatus_WithFrozenTerms",
+      "Outcome": "Passed",
+      "Duration": "00:00:05.4423357"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ResendConfirmation_Within60Seconds_ReturnsBadRequestDueToCooldown",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.2260287"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_SelfPurchase_FailsWithConflictOrBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:03.8569163"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.RfqIntegrationTests.Supplier_CannotSeeDraftRfq_ReturnsNotFound",
+      "Outcome": "Passed",
+      "Duration": "00:00:07.7853750"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.DependencyInjection_InProductionEnvironment_WithDefaultJwtSecret_ThrowsInvalidOperationException",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0016417"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OfferWithdrawal_AfterAcceptanceAndSupersession_ReturnsConflict",
+      "Outcome": "Passed",
+      "Duration": "00:00:03.7418528"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.Admin_DownloadDocument_StreamsFileContentDirectly",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.7127702"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.UnverifiedParticipant_CannotConfirmDeal_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.3651487"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.TargetedRfqIntegrationTests.TargetedRfq_TargetImmutable_And_NotificationIdempotency",
+      "Outcome": "Passed",
+      "Duration": "00:00:13.5701383"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.StartupValidation_ThrowsWhenNonDevSecretIsMissingOrShort",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.9489336"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.HealthCheckEndpointTests.HealthEndpoint_ShouldReturnHealthyStatus(endpoint: \"/health\")",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0999819"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.Batch4Part1IntegrationTests.BuyerProfileVisibility_ShouldEnforceStrictSupplierOnlyAccess",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.0722640"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetAdminProducts_AsAnonymous_Returns401",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3074937"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.Batch4Part1IntegrationTests.SupplierCannotPerformBuyerActions_ShouldReturnForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3179211"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.AdminEndpoint_NonAdminUser_ShouldReturnForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4008469"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.Revision_PreservesPreviousValues_AndIncrementsRevisionNumber",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.8937539"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.DependencyInjection_InProductionEnvironment_RegistersSmtpEmailService",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0052298"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetProducts_AsSystemAdminWithNoCompany_ReturnsOk",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.2846571"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.GetMyShipments_TenantIsolation_BuyerCannotSeeOtherCompanyShipments",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.4061697"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.AuthEndpoints_IncludeNoStoreCacheControlHeaders",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1004691"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ProfileAvatarIntegrationTests.DecoderAcceptsSupportedFormatsAndBoundsOutput(format: Webp)",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1164467"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.RfqIntegrationTests.VerifiedBuyer_CanCreateAndPublishRfq_LifecycleWorks",
+      "Outcome": "Passed",
+      "Duration": "00:00:08.0678725"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.ConflictException_ShouldReturn409WithProblemDetails",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4691431"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Infrastructure.InfrastructureServicesIntegrationTests.CurrentUser_ShouldResolveAndDefaultToUnauthenticatedWithoutContext",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0011391"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_DoubleSubmit_IsIdempotentWithClientRequestId",
+      "Outcome": "Passed",
+      "Duration": "00:00:18.0080766"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.Supplier_CannotReviseAnotherSupplierOffer_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:03.2649956"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.UpdateProfile_Unauthenticated_ShouldReturn401",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4830759"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.UploadDocument_Unauthenticated_ShouldReturnUnauthorized",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0770010"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.UploadDocument_DisallowedExtension_ShouldReturnBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.3192958"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Infrastructure.InfrastructureServicesIntegrationTests.DateTimeProvider_ShouldResolveAndProvideUtcNow",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.2867910"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.SecurityHeaders_ArePresentOnResponses",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4996274"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.NotificationIntegrationTests.GetNotifications_ReturnsOnlyCurrentUserNotifications_WithCorrectUnreadCount",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.8427600"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.DeleteDocument_InPendingStatus_ShouldSucceed",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4218011"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.ForbiddenException_ShouldReturn403WithProblemDetails",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.6955293"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.UpdateProfile_InvalidFullName_ShouldReturn400(invalidName: \"   \")",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.0540196"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.NonParticipant_CannotConfirmDeal_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.8319555"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ResendConfirmation_GeneratesNewTokenAndDispatchesEmail",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.3005617"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthorizationPoliciesIntegrationTests.SupplierCompany_BlockedFromBuyerProcurementEndpoints_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4643499"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetUnits_Anonymous_ReturnsUnitsList",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4434721"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.UpdateMyCompany_CompanyTypeRemainsImmutable",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.0832156"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Infrastructure.SeederProofTests.Seeder_ProducesExpectedCompanyCounts_AndCompany6IsBuyer",
+      "Outcome": "Passed",
+      "Duration": "00:01:23.2858077"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OfferAcceptance_ExpiredOffer_ReturnsConflictAndDoesNotCreateDeal",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.5944149"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.StartupValidation_ThrowsWhenNonDevSecretIsDevDefaultOrTooShort",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0254811"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.RfqIntegrationTests.ConcurrentRfqCreation_GeneratesUniqueRfqNumbersWithoutCollisions",
+      "Outcome": "Passed",
+      "Duration": "00:00:06.3489850"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AdminVerificationIntegrationTests.Admin_ApproveCompany_EnablesCommercialActivities",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.1660436"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.UnhandledException_InProduction_ShouldNeverLeakSensitiveDetailsOrStackTrace",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1730290"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ErrorHandlingIntegrationTests.ValidationException_ShouldReturn400WithProblemDetailsAndErrors",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.0285074"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.ModelConfigurationTests.Model_ShouldRegisterAllCoreEntities",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1493062"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CatalogIntegrationTests.GetAdminProducts_AsSystemAdminWithNoCompany_Returns200WithPagedResult",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.6304852"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DealIntegrationTests.Confirmation_RequiresBothParties_TransitionsToConfirmed",
+      "Outcome": "Passed",
+      "Duration": "00:00:04.0245304"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.TargetedRfqIntegrationTests.TargetedRfq_VisibilityIsolation_And_OfferSubmissionGuards",
+      "Outcome": "Passed",
+      "Duration": "00:00:22.9662683"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.SmtpEmailService_WhenHostNotConfigured_ThrowsEmailDeliveryException_ForCriticalEmails",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0609982"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.RfqIntegrationTests.CrossCompany_CannotCancelAnotherCompanyRfq_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:08.1783203"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DealIntegrationTests.NonParticipant_CannotAccessDeal_ReturnsNotFound",
+      "Outcome": "Passed",
+      "Duration": "00:00:07.2329668"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.HealthCheckEndpointTests.HealthEndpoint_ShouldReturnHealthyStatus(endpoint: \"/api/v1/health\")",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.8165487"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.PasswordResetFlow_ShouldEnforceSingleUseToken",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.0265114"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Persistence.ModelConfigurationTests.Model_ShouldConfigureCascadesAndRestrictDeletesProperly",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0137314"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.EmailVerificationIntegrationTests.ConfirmEmail_WithExpiredToken_ReturnsBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.5864850"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ProfileAvatarIntegrationTests.AvatarLifecycle_ValidatesContentAndOwnershipAndRollsBackFailedWrite",
+      "Outcome": "Passed",
+      "Duration": "00:00:08.9249414"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SecurityAndProductionHardeningIntegrationTests.HealthCheck_ReportsDetailedSubsystemStatuses",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1758043"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OfferWithdrawal_LifecycleAndAuthorization_EnforcesAllInvariants",
+      "Outcome": "Passed",
+      "Duration": "00:00:08.6394935"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CorsIntegrationTests.Request_WithAllowedOrigin_ShouldReturnAllowOriginHeader",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.2070647"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.CompanyMemberManagement_FullLifecycle_EnforcesSecurityAndInvariants",
+      "Outcome": "Passed",
+      "Duration": "00:00:03.4935778"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.Batch4Part1IntegrationTests.StatusQueryFilters_ShouldValidateEnumAndNarrowResults",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.2239075"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.UpdateProfile_ValidData_ShouldUpdateFullNameAndPhone",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.5542248"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.GetMyShipments_Unauthenticated_ShouldReturn401",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0634048"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.AuthIntegrationTests.CompleteAuthenticationLifecycle_ShouldSucceedWithReplayProtection",
+      "Outcome": "Passed",
+      "Duration": "00:00:04.1045074"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OnlyOwningBuyer_CanAcceptOffer_AndCompetingOffersAreRejected",
+      "Outcome": "Passed",
+      "Duration": "00:00:04.9444641"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OfferExpiryProcessor_BatchExpiresPastValidityOffers_LeavesActiveUntouched",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.5118164"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.VerificationDocumentIntegrationTests.UploadDocument_ValidPdf_ShouldSucceedAndPersist",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.4646860"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.ShippingAndReviewIntegrationTests.BuyerAndSupplier_CannotCreateOrMutateShipment_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.1725137"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CompanyIntegrationTests.SupplierDirectoryAndPublicProfile_FilteringVisibilityAndPrivacy",
+      "Outcome": "Passed",
+      "Duration": "00:00:03.8913720"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_Anonymous_ReturnsUnauthorized",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.1121173"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.SwaggerAndOpenApiIntegrationTests.SwaggerUI_Endpoint_ShouldReturn200AndHtml",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.6489759"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_InsufficientStock_ReturnsBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:11.0659257"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.CorsIntegrationTests.Request_WithUnauthorizedOrigin_ShouldNotReturnAllowOriginHeader",
+      "Outcome": "Passed",
+      "Duration": "00:00:00.0077208"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.RfqIntegrationTests.UnverifiedCompany_CannotCreateRfq_ReturnsForbidden",
+      "Outcome": "Passed",
+      "Duration": "00:00:01.6071686"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.OfferIntegrationTests.OfferItems_MustMatchRfqItems_InvalidItemReturnsValidationError",
+      "Outcome": "Passed",
+      "Duration": "00:00:02.2064177"
+    },
+    {
+      "Name": "DealZone.IntegrationTests.Endpoints.DirectPurchaseIntegrationTests.DirectPurchase_BelowMOQ_ReturnsBadRequest",
+      "Outcome": "Passed",
+      "Duration": "00:00:10.6421914"
+    }
+  ]
+}

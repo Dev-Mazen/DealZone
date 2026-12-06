@@ -1,0 +1,114 @@
+{
+  "inspectedAt": "2026-11-27T23:58:30.986Z",
+  "build": "C:\\Users\\Dell\\AppData\\Local\\Temp\\dealzone-p3-04-final-e43c173ed7824f25a05a54a79e06297b",
+  "route": "/login",
+  "widths": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "checks": 32,
+  "samples": [
+    {
+      "language": "en",
+      "width": 320,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "ar",
+      "width": 320,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "en",
+      "width": 768,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "ar",
+      "width": 768,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "initialPasswordId": "input-_r_1_",
+      "focusStyle": {
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(0, 217, 245)"
+      },
+      "passwordRemainsHidden": true,
+      "pageErrors": []
+    }
+  ]
+}

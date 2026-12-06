@@ -18,11 +18,11 @@ export default function NotificationsPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['notifications', filter],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       notificationService.getAll({
         isRead: filter === 'unread' ? false : undefined,
         pageSize: 50,
-      }),
+      }, { signal }),
   })
 
   const markReadMutation = useMutation({

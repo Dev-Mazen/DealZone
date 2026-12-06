@@ -7,7 +7,8 @@ import {
   User,
   Edit2,
   Check,
-  X,
+  ImagePlus,
+  Trash2,
   Loader2,
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
@@ -18,6 +19,8 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import Avatar from '../../components/ui/Avatar'
+import { useQueryClient } from '@tanstack/react-query'
 import { verificationStatusVariant } from '../../utils/format'
 import { EGYPT_PHONE_REGEX } from '../../shared/validation/formSchemas'
 
@@ -25,6 +28,7 @@ export default function ProfilePage() {
   const { language } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
+  const queryClient = useQueryClient()
 
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
@@ -34,6 +38,24 @@ export default function ProfilePage() {
   const [phoneNumber, setPhoneNumber] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState({})
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [removeAvatar, setRemoveAvatar] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
+
+  useEffect(() => {
+    if (!avatarFile) return
+    const url = URL.createObjectURL(avatarFile)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [avatarFile])
+
+  const resetAvatarDraft = () => {
+    setAvatarFile(null)
+    setPreview(null)
+    setRemoveAvatar(false)
+    setAvatarError('')
+  }
 
   // Initialize form state when user changes or edit mode opens
   useEffect(() => {
@@ -83,26 +105,36 @@ export default function ProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!validate()) return
+    if (!validate() || avatarError || isSaving) return
 
     setIsSaving(true)
     try {
-      const updatedProfile = await authService.updateProfile({
+      const data = {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim() || null,
-      })
+      }
+      const updatedProfile = avatarFile || removeAvatar
+        ? await authService.updateProfileAvatar(data, avatarFile, removeAvatar)
+        : await authService.updateProfile(data)
 
       // Update local auth store user
-      setUser({
-        ...user,
-        ...updatedProfile,
-      })
+      if (useAuthStore.getState().user?.id !== user.id) return
+      setUser(updatedProfile)
+      queryClient.setQueryData(['company', 'members'], (members) => Array.isArray(members)
+        ? members.map((member) => member.userId === updatedProfile.id
+          ? { ...member, fullName: updatedProfile.fullName, phoneNumber: updatedProfile.phoneNumber, avatarUrl: updatedProfile.avatarUrl }
+          : member)
+        : members)
+      resetAvatarDraft()
 
       toast.success(
         isAr ? 'تم تحديث الملف الشخصي بنجاح' : 'Profile updated successfully'
       )
       setIsEditing(false)
     } catch (err) {
+      if (err?.validationErrors?.avatar) {
+        setAvatarError(isAr ? 'تعذر قبول الصورة. اختر صورة صالحة ضمن الحدود الموضحة.' : err.validationErrors.avatar.join(' '))
+      }
       toast.error(
         err?.problem?.detail ||
           err?.message ||
@@ -114,6 +146,7 @@ export default function ProfilePage() {
   }
 
   const handleCancel = () => {
+    resetAvatarDraft()
     setFullName(user.fullName || '')
     setPhoneNumber(user.phoneNumber || '')
     setErrors({})
@@ -149,9 +182,7 @@ export default function ProfilePage() {
         {!isEditing ? (
           <div className="space-y-4">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#06245B] flex items-center justify-center text-white text-2xl font-bold shrink-0">
-                {user.fullName?.charAt(0).toUpperCase() ?? 'U'}
-              </div>
+              <Avatar src={user.avatarUrl} name={user.fullName} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-semibold text-[#06245B] truncate">
                   {user.fullName}
@@ -211,6 +242,47 @@ export default function ProfilePage() {
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <Avatar src={removeAvatar ? null : preview || user.avatarUrl} name={fullName} size="lg" />
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-[#06245B] focus-within:ring-2 focus-within:ring-[#1266D6]">
+                    <ImagePlus size={16} aria-hidden="true" />
+                    {isAr ? 'اختيار صورة' : 'Choose picture'}
+                    <input type="file" className="sr-only" disabled={isSaving}
+                      accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-help"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        event.target.value = ''
+                        if (!file) return
+                        if (!file.size || file.size > 5 * 1024 * 1024) {
+                          setAvatarError(isAr ? 'اختر صورة بحجم لا يتجاوز ٥ ميغابايت.' : 'Choose a non-empty image up to 5 MB.')
+                          return
+                        }
+                        setAvatarFile(file)
+                        setRemoveAvatar(false)
+                        setAvatarError('')
+                      }} />
+                  </label>
+                  {(avatarFile || (user.avatarUrl && !removeAvatar) || avatarError) && (
+                    <Button type="button" variant="outline" size="sm" disabled={isSaving}
+                      icon={<Trash2 size={15} />} onClick={() => {
+                        resetAvatarDraft()
+                        if (!avatarFile && !avatarError) setRemoveAvatar(true)
+                      }}>
+                      {avatarFile || avatarError ? (isAr ? 'إلغاء الاختيار' : 'Clear selection') : (isAr ? 'إزالة الصورة' : 'Remove picture')}
+                    </Button>
+                  )}
+                  {removeAvatar && <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={resetAvatarDraft}>
+                    {isAr ? 'تراجع' : 'Undo removal'}
+                  </Button>}
+                </div>
+                <p id="avatar-help" className="text-xs text-slate-500">
+                  {isAr ? 'اختياري · JPEG أو PNG أو WebP، حتى ٥ ميغابايت' : 'Optional · JPEG, PNG, or WebP, up to 5 MB'}
+                </p>
+                {avatarError && <p role="alert" className="text-sm text-red-700">{avatarError}</p>}
+              </div>
+            </div>
             <Input
               label={isAr ? 'الاسم الكامل' : 'Full Name'}
               value={fullName}

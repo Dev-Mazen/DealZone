@@ -72,7 +72,7 @@ let failedQueue = []
 
 const processQueue = (error, token) => {
   failedQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error)
+    if (error) reject(buildApiError(error))
     else resolve(token)
   })
   failedQueue = []
@@ -85,6 +85,10 @@ const processQueue = (error, token) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error)
+    }
+
     const original = error.config
 
     const isAuthEndpoint =
@@ -102,6 +106,7 @@ api.interceptors.response.use(
       !original._retry &&
       !isAuthEndpoint
     ) {
+      original._retry = true
       if (isRefreshing) {
         // Queue the request until refresh resolves
         return new Promise((resolve, reject) => {
@@ -112,7 +117,6 @@ api.interceptors.response.use(
         })
       }
 
-      original._retry = true
       isRefreshing = true
 
       const refreshToken = tokenStore.getRefresh()

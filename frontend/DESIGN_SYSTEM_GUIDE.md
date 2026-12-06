@@ -2,6 +2,8 @@
 
 This guide provides a visual reference for the DealZone design system implementation.
 
+**Runtime review — 2026-11-28:** the active source is `src/styles/globals.css` plus component classes and `PageTransition.css`. The TS files below are inactive scaffolding in the current JS/JSX app. See the [current theme/RTL inventory](../docs/UI_THEME_INVENTORY.md) for observed values, overrides and named browser checks; this historical quick reference is not proof that every component uses the illustrated scale.
+
 ## 🎨 Color Palette
 
 ### Primary Brand Colors
@@ -38,7 +40,7 @@ Info         #3B82F6  ██████  Informational, in-transit
 - **English**: Inter (sans-serif)
 - **Arabic**: Cairo (sans-serif)
 
-Both fonts are loaded via Google Fonts CDN in `index.html`.
+Both font families are requested through the Google Fonts stylesheet in `index.html`. Runtime CSS defines `--font-latin` / `--font-arabic`; compatibility aliases `--font-en` / `--font-ar` reference them. Document direction selects the body family. Actual font availability depends on loading; the dated browser evidence is in the inventory.
 
 ### Typography Scale
 
@@ -54,7 +56,7 @@ Both fonts are loaded via Google Fonts CDN in `index.html`.
 
 ### Fluid Typography
 
-All typography uses CSS `clamp()` for smooth responsive scaling:
+The theme and the separate `.text-fluid-*` helpers declare fluid scales. Current base headings and many page utility classes use fixed sizes, and the helper formulas differ from the theme formulas. The table above is a reference scale; it does not describe every rendered heading. A theme formula example is:
 
 ```css
 /* H1 scales from 24px on mobile to 32px on desktop */
@@ -79,7 +81,7 @@ font-size: clamp(1.5rem, 2vw + 1rem, 2rem);
 
 | Size   | Value     | Usage                              |
 |--------|-----------|-----------------------------------|
-| sm     | 0.25rem   | Small elements, tight corners     |
+| sm     | 0.375rem effective | Unlayered `:root` overrides the theme/scaffolding value of 0.25rem |
 | md     | 0.5rem    | **Cards, inputs** (primary)       |
 | lg     | 0.75rem   | Modals, containers                |
 | xl     | 1rem      | Large cards, hero sections        |
@@ -120,9 +122,9 @@ Large Desktop    1536px+         (2xl breakpoint)
 
 ### Button
 
-```tsx
+```jsx
 // Primary button (Cyan background)
-<button className="bg-[--color-cyan] text-white px-[--spacing-6] py-[--spacing-3] rounded-[--radius-md] hover:bg-[--color-blue] transition-[--transition-base]">
+<button className="bg-[#00D9F5] text-[#06245B] px-[--spacing-6] py-[--spacing-3] rounded-[--radius-md] hover:bg-[--color-blue] transition-[--transition-base]">
   Submit
 </button>
 
@@ -134,7 +136,7 @@ Large Desktop    1536px+         (2xl breakpoint)
 
 ### Card
 
-```tsx
+```jsx
 <div className="bg-white rounded-[--radius-xl] shadow-[--shadow-soft] p-[--spacing-6] hover:shadow-[--shadow-card] transition-[--transition-base]">
   <h3 className="text-[length:--font-size-h3] font-[--font-weight-semibold] text-[--color-navy]">
     Card Title
@@ -147,7 +149,7 @@ Large Desktop    1536px+         (2xl breakpoint)
 
 ### Badge
 
-```tsx
+```jsx
 // Success badge
 <span className="inline-flex items-center gap-[--spacing-1] px-[--spacing-2] py-[0.125rem] rounded-[--radius-full] bg-[#10B98114] text-[#059669] text-[length:--font-size-micro] font-[--font-weight-medium]">
   Approved
@@ -161,7 +163,7 @@ Large Desktop    1536px+         (2xl breakpoint)
 
 ### Input
 
-```tsx
+```jsx
 <input 
   type="text"
   className="w-full px-[--spacing-4] py-[--spacing-3] rounded-[--radius-md] border-2 border-[--color-cloud-gray] focus:border-[--color-cyan] focus:ring-2 focus:ring-[--color-cyan]/20 transition-[--transition-fast]"
@@ -169,7 +171,9 @@ Large Desktop    1536px+         (2xl breakpoint)
 />
 ```
 
-## 🎨 Usage with TypeScript
+## Historical TypeScript scaffolding (not active runtime usage)
+
+These exports remain in the repository but are not imported by the application. New implementation stays JS/JSX; use the active CSS and existing components. The following example documents the older scaffolding only.
 
 ```typescript
 import { colors, typography, spacing, breakpoints } from '@/styles/tokens';
@@ -191,17 +195,17 @@ const isDesktop = window.innerWidth >= breakpoints.values.lg;
 
 The design system supports both LTR (English) and RTL (Arabic) layouts:
 
-```tsx
+```jsx
 // LTR (English)
 <div dir="ltr">
-  <p style={{ fontFamily: typography.fontFamily.latin }}>
+  <p>
     English content
   </p>
 </div>
 
 // RTL (Arabic)
 <div dir="rtl">
-  <p style={{ fontFamily: typography.fontFamily.arabic }}>
+  <p>
     محتوى عربي
   </p>
 </div>
@@ -222,7 +226,7 @@ src/styles/
 └── globals.css           # @theme configuration + base styles
 ```
 
-## ✅ Checklist: Task 1 Completion
+## Historical checklist: original Task 1
 
 - [x] Install and configure Cairo and Inter fonts (Google Fonts CDN)
 - [x] Create design token constants in `src/styles/tokens/`
