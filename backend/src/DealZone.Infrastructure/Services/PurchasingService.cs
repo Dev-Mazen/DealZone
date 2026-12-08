@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -76,7 +77,7 @@ public class PurchasingService : IPurchasingService
             if (existing != null)
             {
                 _logger.LogInformation("Returning existing direct purchase {PurchaseNumber} for idempotency key {ClientRequestId}", existing.PurchaseNumber, trimmedReqId);
-                return MapDirectPurchase(existing, existing.CatalogProduct, existing.BuyerCompany, existing.SupplierCompany, existing.Deal);
+                return MapDirectPurchase(existing, existing.CatalogProduct, existing.BuyerCompany, existing.SupplierCompany, existing.Deal, buyerCompany.Id);
             }
         }
 
@@ -310,7 +311,7 @@ public class PurchasingService : IPurchasingService
             $"direct_purchase_buyer_{directPurchase.Id}_{buyerCompany.Id}",
             cancellationToken);
 
-        return MapDirectPurchase(directPurchase, product, buyerCompany, supplier, deal);
+        return MapDirectPurchase(directPurchase, product, buyerCompany, supplier, deal, buyerCompany.Id);
     }
 
     public async Task<PagedResult<DirectPurchaseResponse>> GetDirectPurchasesAsync(
@@ -348,7 +349,7 @@ public class PurchasingService : IPurchasingService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var items = purchases.Select(p => MapDirectPurchase(p, p.CatalogProduct, p.BuyerCompany, p.SupplierCompany, p.Deal)).ToList();
+        var items = purchases.Select(p => MapDirectPurchase(p, p.CatalogProduct, p.BuyerCompany, p.SupplierCompany, p.Deal, company.Id)).ToList();
 
         return PagedResult<DirectPurchaseResponse>.Create(items, pageNumber, pageSize, totalCount);
     }
@@ -377,7 +378,7 @@ public class PurchasingService : IPurchasingService
             throw new NotFoundException($"Direct purchase {id} was not found.");
         }
 
-        return MapDirectPurchase(purchase, purchase.CatalogProduct, purchase.BuyerCompany, purchase.SupplierCompany, purchase.Deal);
+        return MapDirectPurchase(purchase, purchase.CatalogProduct, purchase.BuyerCompany, purchase.SupplierCompany, purchase.Deal, company.Id);
     }
 
     private async Task<(Company company, CompanyMember member)> RequireApprovedCompanyAsync(CancellationToken cancellationToken)
@@ -403,8 +404,10 @@ public class PurchasingService : IPurchasingService
         CatalogProduct prod,
         Company buyer,
         Company supplier,
-        Deal? deal)
+        Deal? deal,
+        Guid viewerCompanyId)
     {
+        var canSeeBuyerContact = ContactVisibility.CanSeeBuyerContact(viewerCompanyId, p.BuyerCompanyId, false, deal);
         var unitCode = prod?.Unit?.Code ?? prod?.Material?.DefaultUnit?.Code ?? "ton";
         var unitNameAr = prod?.Unit?.NameAr ?? prod?.Material?.DefaultUnit?.NameAr ?? unitCode;
         var unitNameEn = prod?.Unit?.NameEn ?? prod?.Material?.DefaultUnit?.NameEn ?? unitCode;
@@ -435,7 +438,7 @@ public class PurchasingService : IPurchasingService
             p.Currency,
             p.DeliveryLeadTimeDays,
             p.EstimatedDeliveryDateUtc,
-            p.DeliveryAddress,
+            canSeeBuyerContact ? p.DeliveryAddress : null,
             p.Notes,
             p.Status.ToString(),
             deal?.Id,

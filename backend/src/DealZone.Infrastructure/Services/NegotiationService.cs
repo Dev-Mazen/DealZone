@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -160,7 +161,7 @@ public class NegotiationService : INegotiationService
         _logger.LogInformation("Created product negotiation {Number} for product {ProductId} by buyer {BuyerCompanyId}",
             negotiationNumber, product.Id, buyerCompany.Id);
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, buyerCompany.Id, cancellationToken);
     }
 
     public async Task<PagedResult<ProductNegotiationResponse>> GetMyNegotiationsAsync(
@@ -211,7 +212,7 @@ public class NegotiationService : INegotiationService
         var avatars = await GetProposerAvatarsAsync(negotiations.SelectMany(n => n.Revisions).Select(r => r.ProposedByUserId), cancellationToken);
         foreach (var n in negotiations)
         {
-            items.Add(MapNegotiation(n, avatars));
+            items.Add(MapNegotiation(n, avatars, companyId, false));
         }
 
         return PagedResult<ProductNegotiationResponse>.Create(items, pageNumber, pageSize, totalCount);
@@ -249,7 +250,7 @@ public class NegotiationService : INegotiationService
             throw new NotFoundException($"Negotiation {id} was not found.");
         }
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, companyId, cancellationToken);
     }
 
     public async Task<ProductNegotiationResponse> CounterNegotiationAsync(
@@ -378,7 +379,7 @@ public class NegotiationService : INegotiationService
 
         _logger.LogInformation("Counter on negotiation {Id} by company {CompanyId}", id, company.Id);
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, company.Id, cancellationToken);
     }
 
     public async Task<ProductNegotiationResponse> AcceptNegotiationAsync(
@@ -522,7 +523,7 @@ public class NegotiationService : INegotiationService
 
         _logger.LogInformation("Accepted negotiation {Id} — created deal {DealNumber}", id, dealNumber);
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, company.Id, cancellationToken);
     }
 
     public async Task<ProductNegotiationResponse> RejectNegotiationAsync(
@@ -624,7 +625,7 @@ public class NegotiationService : INegotiationService
 
         _logger.LogInformation("Rejected negotiation {Id} by company {CompanyId}", id, company.Id);
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, company.Id, cancellationToken);
     }
 
     public async Task<ProductNegotiationResponse> CancelNegotiationAsync(
@@ -687,7 +688,7 @@ public class NegotiationService : INegotiationService
 
         _logger.LogInformation("Cancelled negotiation {Id} by buyer company {CompanyId}", id, company.Id);
 
-        return await MapNegotiationAsync(negotiation, cancellationToken);
+        return await MapNegotiationAsync(negotiation, company.Id, cancellationToken);
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -729,11 +730,12 @@ public class NegotiationService : INegotiationService
                 .Select(u => new { u.Id, u.AvatarKey }).ToDictionaryAsync(u => u.Id, u => u.AvatarKey, ct);
     }
 
-    private async Task<ProductNegotiationResponse> MapNegotiationAsync(ProductNegotiation n, CancellationToken ct) =>
-        MapNegotiation(n, await GetProposerAvatarsAsync(n.Revisions.Select(r => r.ProposedByUserId), ct));
+    private async Task<ProductNegotiationResponse> MapNegotiationAsync(ProductNegotiation n, Guid? viewerCompanyId, CancellationToken ct) =>
+        MapNegotiation(n, await GetProposerAvatarsAsync(n.Revisions.Select(r => r.ProposedByUserId), ct), viewerCompanyId, _currentUser.IsSystemAdmin);
 
-    private static ProductNegotiationResponse MapNegotiation(ProductNegotiation n, Dictionary<Guid, Guid?> avatars)
+    private static ProductNegotiationResponse MapNegotiation(ProductNegotiation n, Dictionary<Guid, Guid?> avatars, Guid? viewerCompanyId, bool viewerIsSystemAdmin)
     {
+        var canSeeBuyerContact = ContactVisibility.CanSeeBuyerContact(viewerCompanyId, n.BuyerCompanyId, viewerIsSystemAdmin, n.Deal);
         var categoryCode = n.CatalogProduct?.Category?.Code ?? string.Empty;
         var categoryNameAr = n.CatalogProduct?.Category?.NameAr ?? string.Empty;
         var categoryNameEn = n.CatalogProduct?.Category?.NameEn ?? string.Empty;
@@ -774,7 +776,7 @@ public class NegotiationService : INegotiationService
             n.CurrentTotalPrice,
             n.Currency,
             n.DeliveryLeadTimeDays,
-            n.DeliveryAddress,
+            canSeeBuyerContact ? n.DeliveryAddress : null,
             n.Notes,
             (int)n.Status,
             n.Status.ToString(),

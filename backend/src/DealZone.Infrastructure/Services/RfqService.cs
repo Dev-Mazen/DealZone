@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -257,7 +258,18 @@ public class RfqService : IRfqService
             }
         }
 
-        return MapToDetailResponse(rfq, isOwner);
+        // Buyer contact data (full delivery address) only after a confirmed deal with this supplier.
+        var canSeeBuyerContact = isOwner;
+        if (!isOwner)
+        {
+            var deals = await _context.Deals
+                .AsNoTracking()
+                .Where(d => d.RfqId == rfq.Id && d.SupplierCompanyId == callerCompany.Id)
+                .ToListAsync(cancellationToken);
+            canSeeBuyerContact = deals.Any(d => ContactVisibility.CanSeeBuyerContact(callerCompany.Id, rfq.BuyerCompanyId, false, d));
+        }
+
+        return MapToDetailResponse(rfq, isOwner, canSeeBuyerContact: canSeeBuyerContact);
     }
 
     // -------------------------------------------------------------------------
@@ -794,7 +806,7 @@ public class RfqService : IRfqService
         int activeOffersCount = activeOffers.Count;
 
         var isOwner = rfq.BuyerCompanyId == callerCompanyId;
-        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount);
+        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount, canSeeBuyerContact: isOwner);
     }
 
     private static string GenerateRfqNumber(DateTimeOffset date)
@@ -808,7 +820,8 @@ public class RfqService : IRfqService
         Rfq rfq,
         bool isOwner,
         decimal? lowestActiveOfferAmount = null,
-        int activeOffersCount = 0)
+        int activeOffersCount = 0,
+        bool canSeeBuyerContact = false)
     {
         var items = rfq.Items
             .OrderBy(i => i.LineNumber)
@@ -851,7 +864,7 @@ public class RfqService : IRfqService
             rfq.TargetCategory?.NameEn,
             rfq.DeliveryGovernorate,
             rfq.DeliveryCity,
-            rfq.DeliveryAddress,
+            canSeeBuyerContact ? rfq.DeliveryAddress : string.Empty,
             rfq.RequiredDeliveryDateUtc,
             rfq.ClosingDateUtc,
             rfq.PublishedAtUtc,
