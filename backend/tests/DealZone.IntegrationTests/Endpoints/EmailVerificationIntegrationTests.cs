@@ -72,7 +72,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Test User"));
+            FullName: "Test User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var confirmRes = await client.PostAsJsonAsync("/api/v1/auth/confirm-email", new ConfirmEmailRequest(
@@ -93,7 +94,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Expired User"));
+            FullName: "Expired User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var emailRecord = DevelopmentEmailService.SentEmails.First(e => e.Email == email);
@@ -132,7 +134,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Cooldown User"));
+            FullName: "Cooldown User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         // Immediate resend should fail with 400 (60s cooldown)
@@ -151,7 +154,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Resend User"));
+            FullName: "Resend User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var recordsBefore = DevelopmentEmailService.SentEmails.Where(e => e.Email == email).ToList();
@@ -200,7 +204,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Code Confirm User"));
+            FullName: "Code Confirm User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var emailRecord = DevelopmentEmailService.SentEmails.First(e => e.Email == email);
@@ -228,7 +233,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Code Lock User"));
+            FullName: "Code Lock User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var emailRecord = DevelopmentEmailService.SentEmails.First(e => e.Email == email);
@@ -262,7 +268,8 @@ public class EmailVerificationIntegrationTests
         var registerRes = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
             Email: email,
             Password: "StrongPassword2026!",
-            FullName: "Link Confirm User"));
+            FullName: "Link Confirm User",
+            PhoneNumber: "+201011112222"));
         Assert.Equal(HttpStatusCode.Created, registerRes.StatusCode);
 
         var emailRecord = DevelopmentEmailService.SentEmails.First(e => e.Email == email);

@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Validation;
 using System.Security.Cryptography;
 using System.Text;
 using DealZone.Application.Auth.DTOs;
@@ -74,7 +75,7 @@ public class AuthService : IAuthService
         {
             Email = emailLower,
             FullName = request.FullName.Trim(),
-            PhoneNumber = request.PhoneNumber?.Trim(),
+            PhoneNumber = EgyptianMobile.Normalize(request.PhoneNumber),
             PreferredLanguage = string.Equals(request.PreferredLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ar",
             IsActive = true,
             IsEmailConfirmed = false,
@@ -601,7 +602,17 @@ public class AuthService : IAuthService
         }
 
         user.FullName = request.FullName.Trim();
-        user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+        if (string.IsNullOrWhiteSpace(request.PhoneNumber))
+        {
+            // A mobile, once set, cannot be removed (it is required); accounts that never had one stay valid.
+            if (!string.IsNullOrWhiteSpace(user.PhoneNumber))
+                throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.RequiredMessage);
+        }
+        else
+        {
+            user.PhoneNumber = EgyptianMobile.Normalize(request.PhoneNumber)
+                ?? throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.InvalidMessage);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.PreferredLanguage))
         {

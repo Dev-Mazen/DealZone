@@ -22,10 +22,10 @@ import Input from '../../components/ui/Input'
 import Avatar from '../../components/ui/Avatar'
 import { useQueryClient } from '@tanstack/react-query'
 import { verificationStatusVariant } from '../../utils/format'
-import { EGYPT_PHONE_REGEX } from '../../shared/validation/formSchemas'
+import { normalizeEgyptianMobile } from '../../shared/validation/formSchemas'
 
 export default function ProfilePage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -87,16 +87,12 @@ export default function ProfilePage() {
     }
 
     if (phoneNumber && phoneNumber.trim()) {
-      const cleanPhone = phoneNumber.replace(/\s+/g, '')
-      if (phoneNumber.trim().length > 30) {
-        errs.phoneNumber = isAr
-          ? 'رقم الهاتف يجب ألا يتجاوز 30 حرفاً'
-          : 'Phone number must not exceed 30 characters'
-      } else if (!EGYPT_PHONE_REGEX.test(cleanPhone)) {
-        errs.phoneNumber = isAr
-          ? 'يجب إدخال رقم هاتف مصري صحيح (مثال: 01012345678)'
-          : 'Must be a valid Egyptian mobile number (e.g. 01012345678)'
+      if (phoneNumber.trim().length > 30 || !normalizeEgyptianMobile(phoneNumber)) {
+        errs.phoneNumber = t('phone.invalid')
       }
+    } else if (user?.phoneNumber) {
+      // Once set, the mobile is required (accounts that never had one can still save).
+      errs.phoneNumber = t('phone.cannotRemove')
     }
 
     setErrors(errs)
@@ -111,7 +107,7 @@ export default function ProfilePage() {
     try {
       const data = {
         fullName: fullName.trim(),
-        phoneNumber: phoneNumber.trim() || null,
+        phoneNumber: phoneNumber.trim() ? normalizeEgyptianMobile(phoneNumber) : null,
       }
       const updatedProfile = avatarFile || removeAvatar
         ? await authService.updateProfileAvatar(data, avatarFile, removeAvatar)
@@ -219,10 +215,10 @@ export default function ProfilePage() {
                 <Phone size={16} className="text-[#64748B] shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[#64748B] text-xs">
-                    {isAr ? 'رقم الهاتف' : 'Phone'}
+                    {t('phone.label')}
                   </p>
-                  <p className="text-[#1E293B] font-medium">
-                    {user.phoneNumber || (isAr ? 'غير محدد' : 'Not set')}
+                  <p className="text-[#1E293B] font-medium" dir="ltr">
+                    {user.phoneNumber || t('phone.notSet')}
                   </p>
                 </div>
               </div>
@@ -295,17 +291,16 @@ export default function ProfilePage() {
             />
 
             <Input
-              label={isAr ? 'رقم الهاتف' : 'Phone Number'}
+              label={t('phone.label')}
               type="tel"
+              inputMode="tel"
+              dir="ltr"
+              placeholder={t('phone.placeholder')}
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               error={errors.phoneNumber}
               leftIcon={<Phone size={16} />}
-              helperText={
-                isAr
-                  ? 'رقم هاتف مسؤول الاتصال بالشركة للتنسيق'
-                  : 'Contact phone number for logistics and operational coordination'
-              }
+              helperText={t('phone.hint')}
               disabled={isSaving}
             />
 

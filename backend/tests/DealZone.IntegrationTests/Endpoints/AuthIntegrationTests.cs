@@ -96,7 +96,8 @@ public class AuthIntegrationTests
         var request = new RegisterRequest(
             Email: "duplicate@dealzone.eg",
             Password: "StrongPassword2026!",
-            FullName: "Duplicate User");
+            FullName: "Duplicate User",
+            PhoneNumber: "+201012345679");
 
         var firstRes = await client.PostAsJsonAsync("/api/v1/auth/register", request);
         Assert.Equal(HttpStatusCode.Created, firstRes.StatusCode);
@@ -113,7 +114,7 @@ public class AuthIntegrationTests
         DevelopmentEmailService.Clear();
 
         // Register and confirm
-        var reg = new RegisterRequest("user.reset@dealzone.eg", "InitialPassword2026!", "Reset User");
+        var reg = new RegisterRequest("user.reset@dealzone.eg", "InitialPassword2026!", "Reset User", "+201012345670");
         await client.PostAsJsonAsync("/api/v1/auth/register", reg);
 
         var confirmation = DevelopmentEmailService.SentEmails.First(e => e.Email == "user.reset@dealzone.eg" && e.Purpose == "EmailConfirmation");
@@ -205,7 +206,7 @@ public class AuthIntegrationTests
         DevelopmentEmailService.Clear();
 
         var email = $"profile.invalid.{Guid.NewGuid():N}@dealzone.eg";
-        var reg = new RegisterRequest(email, "StrongPassword2026!", "Valid Name", null);
+        var reg = new RegisterRequest(email, "StrongPassword2026!", "Valid Name", "+201012345671");
         await client.PostAsJsonAsync("/api/v1/auth/register", reg);
 
         var confirm = DevelopmentEmailService.SentEmails.Last(e => e.Email == email && e.Purpose == "EmailConfirmation");

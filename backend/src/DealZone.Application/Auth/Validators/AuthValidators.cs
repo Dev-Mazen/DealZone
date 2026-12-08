@@ -1,4 +1,5 @@
 using DealZone.Application.Auth.DTOs;
+using DealZone.Application.Common.Validation;
 using FluentValidation;
 
 namespace DealZone.Application.Auth.Validators;
@@ -24,10 +25,12 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
             .Matches("[0-9]").WithMessage("Password must contain at least one digit.")
             .Matches("[^a-zA-Z0-9]").WithMessage("Password must contain at least one special character.");
 
+        // Mobile is required at registration (format check only; no OTP yet).
         RuleFor(x => x.PhoneNumber)
-            .Matches(@"^(?:\+20|0)?1[0125]\d{8}$").WithMessage("Phone number must be a valid Egyptian mobile number (e.g., 01012345678).")
-            .MaximumLength(30).WithMessage("Phone number cannot exceed 30 characters.")
-            .When(x => !string.IsNullOrEmpty(x.PhoneNumber));
+            .NotEmpty().WithMessage(EgyptianMobile.RequiredMessage)
+            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage)
+            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage)
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber), ApplyConditionTo.CurrentValidator);
 
         RuleFor(x => x.PreferredLanguage)
             .Must(lang => string.IsNullOrEmpty(lang) || lang == "ar" || lang == "en")
@@ -144,10 +147,11 @@ public class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequ
             .NotEmpty().WithMessage("Full name is required.")
             .MaximumLength(150).WithMessage("Full name cannot exceed 150 characters.");
 
+        // Optional here so existing accounts without a mobile keep working; valid when given.
         RuleFor(x => x.PhoneNumber)
-            .Matches(@"^(?:\+20|0)?1[0125]\d{8}$").WithMessage("Phone number must be a valid Egyptian mobile number (e.g., 01012345678).")
-            .MaximumLength(30).WithMessage("Phone number cannot exceed 30 characters.")
-            .When(x => !string.IsNullOrEmpty(x.PhoneNumber));
+            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage)
+            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage)
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
 
         RuleFor(x => x.PreferredLanguage)
             .Must(lang => string.IsNullOrEmpty(lang) || lang == "ar" || lang == "en")

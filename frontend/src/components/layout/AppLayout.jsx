@@ -4,6 +4,7 @@ import Navbar from './Navbar'
 import Sidebar from './Sidebar'
 import { useUIStore } from '../../store/uiStore'
 import { PageTransition } from '../animations'
+import MissingPhoneBanner from '../common/MissingPhoneBanner'
 
 export default function AppLayout({ children }) {
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed)
@@ -25,6 +26,7 @@ export default function AppLayout({ children }) {
         ].join(' ')}
       >
         <div className="container py-6">
+          <MissingPhoneBanner />
           <PageTransition key={location.pathname}>
             {children || <Outlet />}
           </PageTransition>

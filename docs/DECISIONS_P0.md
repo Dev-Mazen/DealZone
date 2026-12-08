@@ -29,7 +29,14 @@ Decisions taken without asking, per the rule "choose the safest option (narrowes
 - Closed-sector handling (store the RFQ, "we will contact you") is P1 item 13.
 
 ## Item 6: mobile number
-(see below)
+- Accepted input: 01XXXXXXXXX, +201XXXXXXXXX, and also 00201XXXXXXXXX. The operator digit must be 0, 1, 2 or 5. Spaces, dashes and Arabic-Indic digits are cleaned first. Reason: matches what people type; anything else is rejected.
+- Stored form: +201XXXXXXXXX (E.164), in both backend and frontend. Reason: one form, ready for the wa.me link in P1 item 8.
+- Required at registration. On profile update it stays optional for accounts that never had a mobile; once set, it cannot be cleared. Reason: old accounts must keep working, and new data must not lose the number.
+- Existing stored numbers are not rewritten. Reason: that would be a data migration; they are normalized the next time the user saves the profile.
+- Old accounts without a mobile see a banner in the app linking to the profile page. Nothing is blocked.
+- The texts say nothing about the number being verified (no OTP); a test locks this.
+- The company corporate-phone field in onboarding reuses the stricter shared regex. Same rule, no new behaviour.
+- The gated (DB) integration tests that registered without a mobile now send one, so they still pass when run on a test DB.
 
 ## Item 7: secrets
 (see below)

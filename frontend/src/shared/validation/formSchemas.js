@@ -1,13 +1,28 @@
 import { z } from 'zod'
+import { getTranslation } from '../../hooks/useTranslation'
 
 /**
- * Egyptian phone regex:
- * Accepts:
- * - 01012345678, 01112345678, 01212345678, 01512345678
- * - +201012345678, +201112345678, +201212345678, +201512345678
- * - 00201012345678
+ * Egyptian mobile (same rule as the backend EgyptianMobile):
+ * 01XXXXXXXXX, +201XXXXXXXXX or 00201XXXXXXXXX, operator digit 0/1/2/5.
+ * Test it on a cleaned value (see cleanPhoneInput). Format check only: the number is not verified.
  */
-export const EGYPT_PHONE_REGEX = /^(?:\+20|0020)?0?1[0125]\d{8}$/
+export const EGYPT_PHONE_REGEX = /^(?:\+20|0020|0)1[0125]\d{8}$/
+
+/** Removes spaces, dashes and brackets and converts Arabic-Indic digits to 0-9. */
+export function cleanPhoneInput(raw) {
+  return String(raw ?? '')
+    .trim()
+    .replace(/[\s\-()]/g, '')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+}
+
+/** Returns +201XXXXXXXXX, or null when empty/invalid. Same output as the backend. */
+export function normalizeEgyptianMobile(raw) {
+  const clean = cleanPhoneInput(raw)
+  if (!EGYPT_PHONE_REGEX.test(clean)) return null
+  return '+20' + clean.replace(/^(?:\+20|0020|0)/, '')
+}
 
 /**
  * Strong password regex patterns matching backend FluentValidation:
@@ -38,29 +53,19 @@ export function createEmailSchema(isAr = false) {
 }
 
 export function createPhoneSchema(isAr = false, required = false) {
-  let schema = z.string().trim()
+  const lang = isAr ? 'ar' : 'en'
+  const invalid = getTranslation('phone.invalid', lang)
+  const schema = z.string().trim()
   if (!required) {
     return schema
       .optional()
-      .refine(
-        (val) => !val || EGYPT_PHONE_REGEX.test(val.replace(/\s+/g, '')),
-        {
-          message: isAr
-            ? 'رقم الهاتف يجب أن يكون رقم مصري صالح (مثال: 01012345678 أو +201012345678)'
-            : 'Must be a valid Egyptian mobile number (e.g. 01012345678 or +201012345678)',
-        }
-      )
+      .refine((val) => !val || normalizeEgyptianMobile(val) !== null, { message: invalid })
+      .transform((val) => (val ? normalizeEgyptianMobile(val) : val))
   }
   return schema
-    .min(1, isAr ? 'رقم الهاتف مطلوب' : 'Phone number is required')
-    .refine(
-      (val) => EGYPT_PHONE_REGEX.test(val.replace(/\s+/g, '')),
-      {
-        message: isAr
-          ? 'رقم الهاتف يجب أن يكون رقم مصري صالح (مثال: 01012345678 أو +201012345678)'
-          : 'Must be a valid Egyptian mobile number (e.g. 01012345678 or +201012345678)',
-      }
-    )
+    .min(1, getTranslation('phone.required', lang))
+    .refine((val) => normalizeEgyptianMobile(val) !== null, { message: invalid })
+    .transform((val) => normalizeEgyptianMobile(val))
 }
 
 export function getRegisterSchema(isAr = false) {
@@ -73,7 +78,7 @@ export function getRegisterSchema(isAr = false) {
         .min(3, isAr ? 'الاسم يجب أن لا يقل عن 3 أحرف' : 'Full name must be at least 3 characters')
         .max(150, isAr ? 'الاسم لا يتجاوز 150 حرف' : 'Full name cannot exceed 150 characters'),
       email: createEmailSchema(isAr),
-      phoneNumber: createPhoneSchema(isAr, false),
+      phoneNumber: createPhoneSchema(isAr, true),
       password: createPasswordSchema(isAr),
       confirmPassword: z.string().min(1, isAr ? 'يرجى تأكيد كلمة المرور' : 'Please confirm your password'),
     })

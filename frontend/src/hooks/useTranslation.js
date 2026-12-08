@@ -71,7 +71,7 @@ const en = {
   'auth.register.subtitle': 'Register your company on a B2B raw materials sourcing platform in Egypt',
   'auth.register.fullName': 'Full name',
   'auth.register.email': 'Email address',
-  'auth.register.phone': 'Phone number',
+  'auth.register.phone': 'Mobile number',
   'auth.register.password': 'Password',
   'auth.register.submit': 'Create account',
   'auth.register.hasAccount': 'Already have an account?',
@@ -284,6 +284,15 @@ const en = {
   'admin.fileMissing': "File missing",
   'admin.fileMissingWarning': "One or more document files are missing from storage. You cannot approve this company until it uploads them again. Use \"Request Changes\" to ask for them.",
   'admin.approveBlockedMissingFile': "Approval is blocked: a document file is missing",
+  'phone.label': "Mobile number",
+  'phone.placeholder': "01XXXXXXXXX",
+  'phone.required': "Mobile number is required",
+  'phone.invalid': "Enter a valid Egyptian mobile number, e.g. 01012345678 or +201012345678",
+  'phone.hint': "We use it to coordinate your orders. It is not shown to any buyer or supplier before the deal is confirmed.",
+  'phone.cannotRemove': "Mobile number is required and cannot be removed",
+  'phone.notSet': "Not set",
+  'phone.missingBanner': "Add your mobile number in your profile so we can reach you about your orders.",
+  'phone.addNow': "Add mobile number",
 }
 
 const ar = {
@@ -354,7 +363,7 @@ const ar = {
   'auth.register.subtitle': 'سجّل شركتك على منصة B2B لتوريد المواد الخام في مصر',
   'auth.register.fullName': 'الاسم الكامل',
   'auth.register.email': 'البريد الإلكتروني',
-  'auth.register.phone': 'رقم الهاتف',
+  'auth.register.phone': 'رقم الموبايل',
   'auth.register.password': 'كلمة المرور',
   'auth.register.submit': 'إنشاء الحساب',
   'auth.register.hasAccount': 'لديك حساب بالفعل؟',

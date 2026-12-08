@@ -219,10 +219,14 @@ export default function RegisterPage() {
               <Input
                 {...register('phoneNumber')}
                 type="tel"
-                label={isAr ? 'رقم الهاتف' : 'Phone Number'}
-                placeholder="+20 1xx xxx xxxx"
+                inputMode="tel"
+                dir="ltr"
+                label={t('phone.label')}
+                placeholder={t('phone.placeholder')}
                 startIcon={<Phone size={18} />}
                 error={errors.phoneNumber?.message}
+                helperText={t('phone.hint')}
+                required
                 autoComplete="tel"
               />
 
