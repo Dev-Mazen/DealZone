@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import Logo from '../common/Logo'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { InstagramIcon, FacebookIcon, LinkedinIcon } from '../common/SocialIcons'
 
 export const OFFICIAL_SOCIAL_LINKS = [
@@ -34,6 +35,7 @@ export const OFFICIAL_SOCIAL_LINKS = [
 export default function Footer({ className = '' }) {
   const { language } = useTranslation()
   const isAr = language === 'ar'
+  const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
 
   return (
     <footer className={`bg-[#041638] text-slate-400 py-12 border-t border-white/10 text-sm ${className}`}>
@@ -51,7 +53,9 @@ export default function Footer({ className = '' }) {
           <nav aria-label="Footer Navigation" className="flex flex-wrap justify-center items-center gap-6 text-xs text-slate-400">
             <Link to="/" className="hover:text-white transition-colors">{isAr ? 'الرئيسية' : 'Home'}</Link>
             <Link to="/about" className="hover:text-white transition-colors">{isAr ? 'عن المنصة' : 'About'}</Link>
-            <Link to="/catalog" className="hover:text-white transition-colors">{isAr ? 'الكتالوج' : 'Catalog'}</Link>
+            {showCatalog && (
+              <Link to="/catalog" className="hover:text-white transition-colors">{isAr ? 'الكتالوج' : 'Catalog'}</Link>
+            )}
             <Link to="/login" className="hover:text-white transition-colors">{isAr ? 'تسجيل الدخول' : 'Sign In'}</Link>
             <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{isAr ? 'تسجيل شركة' : 'Register'}</Link>
           </nav>

@@ -19,38 +19,14 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
+import { featureService } from '../../shared/api/services/featureService'
+import { governorateOptions } from '../../constants/governorates'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
-
-const INDUSTRY_SECTORS = [
-  'Metals & Steel',
-  'Polymers & Plastics',
-  'Chemicals & Solvents',
-  'Packaging & Film',
-  'Building Materials',
-  'Electrical & Electronics',
-  'Textiles & Industrial Fibers',
-  'Industrial Manufacturing',
-]
-
-const GOVERNORATES = [
-  'Cairo',
-  'Giza',
-  'Alexandria',
-  'Sharqia',
-  'Qalyubia',
-  'Menoufia',
-  'Beheira',
-  'Suez',
-  'Port Said',
-  'Damietta',
-  'Beni Suef',
-  'Asyut',
-]
 
 export default function SupplierDirectoryPage() {
   const { language } = useTranslation()
@@ -63,6 +39,14 @@ export default function SupplierDirectoryPage() {
   const [governorate, setGovernorate] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
   const pageSize = 12
+
+  // Sectors come from backend config (off-scope sectors hidden by a feature flag).
+  const { data: industrySectors = [] } = useQuery({
+    queryKey: ['companies', 'industry-sectors'],
+    queryFn: featureService.getIndustrySectors,
+    staleTime: 5 * 60 * 1000,
+  })
+  const governorates = useMemo(() => governorateOptions(isAr), [isAr])
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['suppliers', 'directory', { search, industrySector, governorate, pageNumber, pageSize }],
@@ -137,9 +121,9 @@ export default function SupplierDirectoryPage() {
               className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
             >
               <option value="">{isAr ? 'جميع القطاعات الصناعية' : 'All Industries'}</option>
-              {INDUSTRY_SECTORS.map((sec) => (
-                <option key={sec} value={sec}>
-                  {sec}
+              {industrySectors.map((sec) => (
+                <option key={sec.value} value={sec.value}>
+                  {isAr ? sec.nameAr : sec.nameEn}
                 </option>
               ))}
             </select>
@@ -157,9 +141,9 @@ export default function SupplierDirectoryPage() {
               className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
             >
               <option value="">{isAr ? 'جميع المحافظات' : 'All Governorates'}</option>
-              {GOVERNORATES.map((gov) => (
-                <option key={gov} value={gov}>
-                  {gov}
+              {governorates.map((gov) => (
+                <option key={gov.value} value={gov.value}>
+                  {gov.label}
                 </option>
               ))}
             </select>

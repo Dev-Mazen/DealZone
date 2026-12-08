@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Handshake, Clock, Building2, Calendar, MapPin, A
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useToast } from '../../hooks/useToast'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -53,6 +54,8 @@ export default function NegotiationDetailPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
   const { isSupplier } = usePermissions()
+  // Old negotiations stay readable when the flag is OFF; only the actions are hidden.
+  const actionsEnabled = useFeatureFlags().isEnabled(FEATURES.PRODUCT_NEGOTIATION)
 
   const [actionType, setActionType] = useState(null) // 'counter' | 'accept' | 'reject' | 'cancel'
   const [counterPrice, setCounterPrice] = useState('')
@@ -257,8 +260,8 @@ export default function NegotiationDetailPage() {
           </p>
         )}
 
-        {/* Actions only while the negotiation is open */}
-        {!isTerminal && (
+        {/* Actions only while the negotiation is open and the feature is ON */}
+        {!isTerminal && actionsEnabled && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl">
             <div className="text-xs font-medium text-slate-600">{waitingText}</div>
             <div className="flex flex-wrap items-center gap-2">

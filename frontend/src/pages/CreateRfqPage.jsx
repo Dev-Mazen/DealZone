@@ -7,6 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Plus, Trash2, AlertCircle, Package, CheckCircle2, Building2 } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
+import { GOVERNORATES } from '../constants/governorates'
 import { useTranslation } from '../hooks/useTranslation'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
@@ -16,17 +17,6 @@ import Card, { CardHeader } from '../components/ui/Card'
 import { PageSpinner } from '../components/ui/Spinner'
 
 /* ----------------------------- constants ----------------------------- */
-
-const GOVERNORATES = [
-  ['Cairo', 'القاهرة'], ['Giza', 'الجيزة'], ['Alexandria', 'الإسكندرية'], ['Luxor', 'الأقصر'],
-  ['Aswan', 'أسوان'], ['Qena', 'قنا'], ['Sohag', 'سوهاج'], ['Minya', 'المنيا'],
-  ['Asyut', 'أسيوط'], ['Fayoum', 'الفيوم'], ['Beni Suef', 'بني سويف'], ['Suez', 'السويس'],
-  ['Ismailia', 'الإسماعيلية'], ['Port Said', 'بورسعيد'], ['Damietta', 'دمياط'],
-  ['Dakahlia', 'الدقهلية'], ['Sharqia', 'الشرقية'], ['Qalyubia', 'القليوبية'],
-  ['Monufia', 'المنوفية'], ['Gharbia', 'الغربية'], ['Kafr el-Sheikh', 'كفر الشيخ'],
-  ['Beheira', 'البحيرة'], ['Matruh', 'مطروح'], ['North Sinai', 'شمال سيناء'],
-  ['South Sinai', 'جنوب سيناء'], ['Red Sea', 'البحر الأحمر'], ['New Valley', 'الوادي الجديد'],
-].map(([value, ar]) => ({ value, ar }))
 
 const selectClass =
   'w-full px-3 py-2.5 rounded-lg border border-[rgba(6,36,91,0.12)] text-sm focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/10 text-[#1E293B] bg-white'
@@ -507,7 +497,7 @@ export default function CreateRfqPage() {
                 <option value="">{t('اختر المحافظة', 'Select governorate')}</option>
                 {GOVERNORATES.map((g) => (
                   <option key={g.value} value={g.value}>
-                    {isAr ? g.ar : g.value}
+                    {isAr ? g.ar : g.en}
                   </option>
                 ))}
               </select>

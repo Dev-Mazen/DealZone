@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
 import { catalogService } from '../../shared/api/services/catalogService'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
@@ -62,6 +63,7 @@ export default function CompanyProfilePage() {
 
   // Fetch Supplier Products if Company has Supplier capability
   const isSupplierEntity = profile?.companyType === 'Supplier'
+  const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
   const isBuyerEntity = profile?.companyType === 'Buyer'
   const {
     data: productsData,
@@ -69,7 +71,7 @@ export default function CompanyProfilePage() {
   } = useQuery({
     queryKey: ['company', 'products', companyId],
     queryFn: () => catalogService.getProducts({ supplierCompanyId: companyId, pageSize: 12 }),
-    enabled: !!companyId && isSupplierEntity,
+    enabled: !!companyId && isSupplierEntity && showCatalog,
     retry: 1,
   })
 
@@ -216,7 +218,7 @@ export default function CompanyProfilePage() {
           </Card>
 
           {/* Card 2: Active Listed Products (Only for Supplier capable companies) */}
-          {isSupplierEntity && (
+          {isSupplierEntity && showCatalog && (
             <Card>
               <CardHeader
                 title={isAr ? 'المنتجات المعروضة في السوق' : 'Active Listed Products'}

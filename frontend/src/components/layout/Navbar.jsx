@@ -23,6 +23,7 @@ import { tokenStore } from '../../shared/api/axios'
 import Button from '../ui/Button'
 import Logo from '../common/Logo'
 import { getPublicLinks, getRoleKey, getRoleLabel, isPathActive } from './navConfig'
+import { useFeatureFlags } from '../../hooks/useFeatureFlags'
 
 /**
  * onMenuClick: تمريره من AppLayout بيخلي الـ Navbar رفيع (الـ Sidebar هو التنقل).
@@ -41,6 +42,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
 
   const { isSystemAdmin, hasCompany, isVerified, isBuyerOnly, isSupplierOnly } = usePermissions()
   const roleKey = getRoleKey({ isSystemAdmin, isSupplierOnly, isBuyerOnly })
+  const { flags: featureFlags } = useFeatureFlags()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -137,7 +139,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
 
   const toggleLanguage = () => setLanguage(language === 'en' ? 'ar' : 'en')
 
-  const publicLinks = getPublicLinks(isAr)
+  const publicLinks = getPublicLinks(isAr, featureFlags)
   const centerLinks = hasSidebar
     ? []
     : [

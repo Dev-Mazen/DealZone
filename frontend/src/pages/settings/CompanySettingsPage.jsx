@@ -28,7 +28,7 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { verificationStatusVariant, formatDate } from '../../utils/format'
-import { getGovernorateOptions } from '../../constants/governorates'
+import { getGovernorateOptions, normalizeGovernorate } from '../../constants/governorates'
 import { PageSpinner } from '../../components/ui/Spinner'
 import CompanyMembersTab from './CompanyMembersTab'
 
@@ -39,36 +39,6 @@ const profileSchema = z.object({
   description: z.string().optional().nullable(),
   website: z.string().url('Enter a valid URL').optional().or(z.literal('')).nullable(),
 })
-
-const GOVERNORATES = [
-  { ar: 'القاهرة', en: 'Cairo' },
-  { ar: 'الجيزة', en: 'Giza' },
-  { ar: 'الإسكندرية', en: 'Alexandria' },
-  { ar: 'القليوبية', en: 'Qalyubia' },
-  { ar: 'الشرقية', en: 'Sharqia' },
-  { ar: 'الغربية', en: 'Gharbia' },
-  { ar: 'المنوفية', en: 'Monufia' },
-  { ar: 'الدقهلية', en: 'Dakahlia' },
-  { ar: 'كفر الشيخ', en: 'Kafr el-Sheikh' },
-  { ar: 'البحيرة', en: 'Beheira' },
-  { ar: 'الإسماعيلية', en: 'Ismailia' },
-  { ar: 'السويس', en: 'Suez' },
-  { ar: 'بورسعيد', en: 'Port Said' },
-  { ar: 'دمياط', en: 'Damietta' },
-  { ar: 'الفيوم', en: 'Fayyum' },
-  { ar: 'بني سويف', en: 'Beni Suef' },
-  { ar: 'المنيا', en: 'Minya' },
-  { ar: 'أسيوط', en: 'Asyut' },
-  { ar: 'سوهاج', en: 'Sohag' },
-  { ar: 'قنا', en: 'Qena' },
-  { ar: 'الأقصر', en: 'Luxor' },
-  { ar: 'أسوان', en: 'Aswan' },
-  { ar: 'البحر الأحمر', en: 'Red Sea' },
-  { ar: 'شمال سيناء', en: 'North Sinai' },
-  { ar: 'جنوب سيناء', en: 'South Sinai' },
-  { ar: 'مطروح', en: 'Matruh' },
-  { ar: 'الوادي الجديد', en: 'New Valley' },
-]
 
 export default function CompanySettingsPage() {
   const toast = useToast()
@@ -109,7 +79,7 @@ export default function CompanySettingsPage() {
       ? {
           tradeName: company.tradeName || '',
           city: company.city || '',
-          governorate: company.governorate || '',
+          governorate: normalizeGovernorate(company.governorate) || company.governorate || '',
           description: company.description || '',
           website: company.website || '',
         }

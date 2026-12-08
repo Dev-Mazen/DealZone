@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
@@ -104,6 +105,9 @@ export default function DashboardPage() {
   const isAr = language === 'ar'
   const t = (ar, en) => (isAr ? ar : en)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
+  const { isEnabled } = useFeatureFlags()
+  const showCatalog = isEnabled(FEATURES.PRODUCT_CATALOG)
+  const showNegotiations = isEnabled(FEATURES.PRODUCT_NEGOTIATION)
 
   const isAdmin = !!user?.isSystemAdmin
   const companyId = (user?.company?.id || '').toLowerCase()
@@ -125,7 +129,7 @@ export default function DashboardPage() {
   const pendingReceived = useQuery({ queryKey: ['offers', 'received', 'count', 'Submitted'], queryFn: () => offerService.getReceived({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: buyerReady, staleTime: STALE })
   const pendingMine = useQuery({ queryKey: ['offers', 'mine', 'count', 'Submitted'], queryFn: () => offerService.getMine({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: supplierReady, staleTime: STALE })
   const dealsAwaiting = useQuery({ queryKey: ['deals', 'mine', 'count', 'AwaitingConfirmation'], queryFn: () => dealService.getMine({ status: 'AwaitingConfirmation', pageNumber: 1, pageSize: 1 }), enabled: ready, staleTime: STALE })
-  const negotiations = useQuery({ queryKey: ['negotiations', 'mine', { pageSize: 50 }], queryFn: () => negotiationService.getMine({ pageNumber: 1, pageSize: 50 }), enabled: ready, staleTime: 30_000 })
+  const negotiations = useQuery({ queryKey: ['negotiations', 'mine', { pageSize: 50 }], queryFn: () => negotiationService.getMine({ pageNumber: 1, pageSize: 50 }), enabled: ready && showNegotiations, staleTime: 30_000 })
 
   const awaitingStatus = isSupplier ? 'PendingSupplierResponse' : 'CounterofferPendingBuyerResponse'
   const negotiationsAwaiting = useMemo(
@@ -187,7 +191,9 @@ export default function DashboardPage() {
             <p className="text-[#64748B] text-sm leading-relaxed mb-6">{copy[1]}</p>
             <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
               <Button as={Link} to="/onboarding/verification" variant="primary" size="sm">{copy[2]}</Button>
-              <Button as={Link} to="/catalog" variant="outline" size="sm">{t('استعراض الكتالوج', 'Browse catalog')}</Button>
+              {showCatalog && (
+                <Button as={Link} to="/catalog" variant="outline" size="sm">{t('استعراض الكتالوج', 'Browse catalog')}</Button>
+              )}
             </div>
           </div>
         </div>
@@ -199,7 +205,7 @@ export default function DashboardPage() {
   const location = [company?.city, company?.governorate].filter(Boolean).join(', ')
   const dealRows = asItems(deals.data)
 
-  const kpis = isBuyer
+  const allKpis = isBuyer
     ? [
         { to: '/rfqs', icon: FileText, title: t('طلبات الأسعار المنشورة', 'Published RFQs'), q: activeRfqs, hint: t('تستقبل عروض الموردين', 'Receiving supplier offers') },
         { to: '/offers', icon: Inbox, title: t('عروض بانتظار قرارك', 'Offers awaiting your decision'), q: pendingReceived, attention: true },
@@ -212,6 +218,7 @@ export default function DashboardPage() {
         { to: '/negotiations?f=action', icon: Handshake, title: t('مفاوضات تنتظر ردك', 'Negotiations awaiting you'), value: negotiationsAwaiting, loading: negotiations.isLoading, attention: true },
         { to: '/deals', icon: CheckCircle2, title: t('صفقات بانتظار التأكيد', 'Deals awaiting confirmation'), q: dealsAwaiting, attention: true },
       ]
+  const kpis = allKpis.filter((k) => showNegotiations || !k.to.startsWith('/negotiations'))
 
   const rfqRow = (rfq) => {
     const meta = statusMeta('rfq', rfq.status, isAr)
@@ -304,18 +311,22 @@ export default function DashboardPage() {
                 <Button as={Link} to="/rfqs/create" variant="primary" size="md" icon={<PlusCircle size={18} />} className="font-bold">
                   {t('طلب سعر جديد', 'New RFQ')}
                 </Button>
-                <Button as={Link} to="/marketplace" variant="outline-white" size="md">
-                  {t('تصفح السوق', 'Browse marketplace')}
-                </Button>
+                {showCatalog && (
+                  <Button as={Link} to="/marketplace" variant="outline-white" size="md">
+                    {t('تصفح السوق', 'Browse marketplace')}
+                  </Button>
+                )}
               </>
             ) : (
               <>
                 <Button as={Link} to="/rfqs" variant="primary" size="md" icon={<Send size={18} />} className="font-bold">
                   {t('طلبات الأسعار المتاحة', 'Browse RFQs')}
                 </Button>
-                <Button as={Link} to="/catalog/my-products" variant="outline-white" size="md" icon={<Package size={18} />}>
-                  {t('منتجاتي', 'My products')}
-                </Button>
+                {showCatalog && (
+                  <Button as={Link} to="/catalog/my-products" variant="outline-white" size="md" icon={<Package size={18} />}>
+                    {t('منتجاتي', 'My products')}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -323,7 +334,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPIs: الأرقام كلها من البيانات الفعلية */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${kpis.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4`}>
         {kpis.map((k) => (
           <KpiCard
             key={k.title}

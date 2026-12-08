@@ -9,6 +9,8 @@ import ToastContainer from './components/ui/Toast'
 import AppLayout, { PublicLayout } from './components/layout/AppLayout'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import ScrollToTop from './components/common/ScrollToTop'
+import FeatureRoute from './components/common/FeatureRoute'
+import { FEATURES } from './hooks/useFeatureFlags'
 
 // Lazy-loaded pages
 const LandingPage = lazy(() => import('./pages/public/LandingPage'))
@@ -138,7 +140,7 @@ function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
-                <Route path="/marketplace" element={<MarketplacePage />} />
+                <Route path="/marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><MarketplacePage /></FeatureRoute>} />
                 {!isAuthenticated && (
                   <>
                     <Route path="/suppliers" element={<SupplierDirectoryPage />} />
@@ -167,10 +169,10 @@ function App() {
                 }
               >
                 <Route path="dashboard" element={<DashboardPage />} />
-                <Route path="marketplace" element={<MarketplacePage />} />
-                <Route path="catalog/my-products" element={<SupplierProductsPage />} />
-                <Route path="catalog" element={<Navigate to="/marketplace" replace />} />
-                <Route path="negotiations" element={<NegotiationsPage />} />
+                <Route path="marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG} redirectTo="/dashboard"><MarketplacePage /></FeatureRoute>} />
+                <Route path="catalog/my-products" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG} redirectTo="/dashboard"><SupplierProductsPage /></FeatureRoute>} />
+                <Route path="catalog" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG} redirectTo="/dashboard"><Navigate to="/marketplace" replace /></FeatureRoute>} />
+                <Route path="negotiations" element={<FeatureRoute feature={FEATURES.PRODUCT_NEGOTIATION} redirectTo="/dashboard"><NegotiationsPage /></FeatureRoute>} />
                 <Route path="negotiations/:negotiationId" element={<NegotiationDetailPage />} />
                 <Route path="suppliers" element={<SupplierDirectoryPage />} />
                 <Route path="suppliers/:companyId" element={<CompanyProfilePage />} />

@@ -7,6 +7,7 @@ import Avatar from '../ui/Avatar'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import { getNavSections, getRoleKey, getRoleLabel, isPathActive } from './navConfig'
+import { useFeatureFlags } from '../../hooks/useFeatureFlags'
 
 export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } }) {
   const { pathname } = useLocation()
@@ -19,7 +20,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
 
   const { isSystemAdmin, isSupplierOnly, isBuyerOnly, isVerified } = usePermissions()
   const roleKey = getRoleKey({ isSystemAdmin, isSupplierOnly, isBuyerOnly })
-  const sections = useMemo(() => getNavSections(roleKey, isAr), [roleKey, isAr])
+  const { flags: featureFlags } = useFeatureFlags()
+  const sections = useMemo(() => getNavSections(roleKey, isAr, featureFlags), [roleKey, isAr, featureFlags])
 
   // قفل على الموبايل عند تغيير الصفحة
   useEffect(() => {

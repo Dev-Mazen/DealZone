@@ -21,10 +21,12 @@ import Button from '../../components/ui/Button'
 import { useTranslation } from '../../hooks/useTranslation'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 
 export default function AboutPage() {
   const { language } = useTranslation()
   const isAr = language === 'ar'
+  const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
 
   const marketPainPoints = [
     {
@@ -157,15 +159,17 @@ export default function AboutPage() {
             >
               {isAr ? 'انضم إلى شبكة المصانع والموردين' : 'Join Our Industrial Network'}
             </Button>
-            <Button
-              as={Link}
-              to="/catalog"
-              variant="outline-white"
-              size="lg"
-              className="w-full sm:w-auto text-base"
-            >
-              {isAr ? 'استعراض الكتالوج المعتمد' : 'Explore Raw Materials'}
-            </Button>
+            {showCatalog && (
+              <Button
+                as={Link}
+                to="/catalog"
+                variant="outline-white"
+                size="lg"
+                className="w-full sm:w-auto text-base"
+              >
+                {isAr ? 'استعراض الكتالوج المعتمد' : 'Explore Raw Materials'}
+              </Button>
+            )}
           </div>
         </div>
       </section>
@@ -530,15 +534,17 @@ export default function AboutPage() {
             >
               {isAr ? 'سجل شركتك الآن مجاناً' : 'Register Your Company Now'}
             </Button>
-            <Button
-              as={Link}
-              to="/catalog"
-              variant="outline-white"
-              size="lg"
-              className="w-full sm:w-auto text-base"
-            >
-              {isAr ? 'تصفح الكتالوج' : 'Browse Materials Catalog'}
-            </Button>
+            {showCatalog && (
+              <Button
+                as={Link}
+                to="/catalog"
+                variant="outline-white"
+                size="lg"
+                className="w-full sm:w-auto text-base"
+              >
+                {isAr ? 'تصفح الكتالوج' : 'Browse Materials Catalog'}
+              </Button>
+            )}
           </div>
         </div>
       </section>

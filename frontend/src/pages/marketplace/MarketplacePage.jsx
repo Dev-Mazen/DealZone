@@ -25,6 +25,7 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
 import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 
 const FETCH_SIZE = 100 // أقصى عدد منتجات بيتحمّل من السيرفر في الطلب
 const PAGE_STEP = 12 // عدد البطاقات المعروضة في كل "عرض المزيد"
@@ -190,15 +191,17 @@ const ProductCard = memo(function ProductCard({
             </span>
           ) : actionState === 'buyer' ? (
             <>
-              <Button
-                variant="outline"
-                size="xs"
-                icon={<Handshake size={13} />}
-                onClick={() => onNegotiate(product)}
-              >
-                {isAr ? 'فاوض على السعر' : 'Make an offer'}
-              </Button>
-              {isFixed && (
+              {onNegotiate && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  icon={<Handshake size={13} />}
+                  onClick={() => onNegotiate(product)}
+                >
+                  {isAr ? 'فاوض على السعر' : 'Make an offer'}
+                </Button>
+              )}
+              {isFixed && onBuy && (
                 <Button
                   variant="primary"
                   size="xs"
@@ -281,6 +284,11 @@ export default function MarketplacePage() {
 
   const handleBuy = useCallback((product) => setPurchasingProduct(product), [])
   const handleNegotiate = useCallback((product) => setNegotiatingProduct(product), [])
+
+  // Buy / negotiate actions only when their feature flags are ON (the API enforces the same).
+  const { isEnabled } = useFeatureFlags()
+  const canBuy = isEnabled(FEATURES.DIRECT_PURCHASE)
+  const canNegotiate = isEnabled(FEATURES.PRODUCT_NEGOTIATION)
 
   // القطاعات
   const { data: apiCategories } = useQuery({
@@ -591,8 +599,8 @@ export default function MarketplacePage() {
                     numberFormat={numberFormat}
                     actionState={actionState}
                     ownCompanyId={user?.company?.id}
-                    onNegotiate={handleNegotiate}
-                    onBuy={handleBuy}
+                    onNegotiate={canNegotiate ? handleNegotiate : undefined}
+                    onBuy={canBuy ? handleBuy : undefined}
                   />
                 ))}
               </div>

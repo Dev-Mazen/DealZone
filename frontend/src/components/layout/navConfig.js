@@ -15,8 +15,26 @@ import {
     Info,
     Store,
 } from 'lucide-react'
+import { FEATURES, isFeatureEnabled } from '../../hooks/useFeatureFlags'
 
-export const getPublicLinks = (isAr) => [
+// Nav items that only show when their feature flag is ON (by item key or path).
+const FEATURE_BY_KEY = {
+    marketplace: FEATURES.PRODUCT_CATALOG,
+    'my-products': FEATURES.PRODUCT_CATALOG,
+    negotiations: FEATURES.PRODUCT_NEGOTIATION,
+}
+const FEATURE_BY_PATH = {
+    '/marketplace': FEATURES.PRODUCT_CATALOG,
+}
+
+const isItemVisible = (item, flags) => {
+    const feature = FEATURE_BY_KEY[item.key] || FEATURE_BY_PATH[item.path]
+    return !feature || isFeatureEnabled(flags, feature)
+}
+
+export const getPublicLinks = (isAr, flags) => buildPublicLinks(isAr).filter((item) => isItemVisible(item, flags))
+
+const buildPublicLinks = (isAr) => [
     { label: isAr ? 'الرئيسية' : 'Home', path: '/', icon: Home },
     { label: isAr ? 'عن المنصة' : 'About', path: '/about', icon: Info },
     { label: isAr ? 'السوق التجاري' : 'Marketplace', path: '/marketplace', icon: Store },
@@ -40,7 +58,13 @@ export function getRoleLabel(roleKey, isAr) {
     return labels[roleKey]
 }
 
-export function getNavSections(roleKey, isAr) {
+export function getNavSections(roleKey, isAr, flags) {
+    return buildNavSections(roleKey, isAr)
+        .map((section) => ({ ...section, items: section.items.filter((item) => isItemVisible(item, flags)) }))
+        .filter((section) => section.items.length > 0)
+}
+
+function buildNavSections(roleKey, isAr) {
     const dashboard = {
         key: 'dashboard',
         label: isAr ? 'لوحة التحكم' : 'Dashboard',
