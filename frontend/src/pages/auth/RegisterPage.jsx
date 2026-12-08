@@ -23,12 +23,12 @@ const trustPoints = [
   },
   {
     icon: TrendingUp,
-    en: 'Access Egypt\'s largest raw materials supplier network',
-    ar: 'الوصول إلى أكبر شبكة موردي مواد خام في مصر',
+    en: 'Every supplier is verified before any request reaches them',
+    ar: 'بنتحقق من كل مورد قبل ما يوصله أي طلب',
   },
   {
     icon: Handshake,
-    en: 'Secure RFQ, negotiation & direct deal execution',
+    en: 'Structured RFQs, offer comparison and binding deals',
     ar: 'تقديم طلبات الأسعار وإبرام الصفقات بأمان تام',
   },
 ]
@@ -93,20 +93,15 @@ export default function RegisterPage() {
     <div className="min-h-screen flex" dir={isAr ? 'rtl' : 'ltr'}>
       {/* ── Left brand panel (desktop only) ── */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <img
-          src="/images/hero-landing.jpeg"
-          alt="DealZone industrial marketplace"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        {/* gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#06245B]/95 via-[#0A3078]/88 to-[#1266D6]/80" />
+        {/* Brand gradient (placeholder until real fabric/workshop photography is available) */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#06245B] via-[#0A3078] to-[#1266D6]" />
 
         <div className="relative z-10 p-12 flex flex-col justify-between h-full text-white">
           {/* Logo + tagline */}
           <div>
             <Logo size="lg" variant="white" link={false} />
             <p className="mt-4 text-sm font-medium text-[#00D9F5]">
-              {isAr ? 'منصة B2B الصناعية الرائدة في مصر' : "Egypt's Premier Industrial B2B Marketplace"}
+              {isAr ? 'منصة B2B لتوريد المواد الخام في مصر' : 'B2B raw materials sourcing platform in Egypt'}
             </p>
           </div>
 
@@ -160,8 +155,8 @@ export default function RegisterPage() {
             </h1>
             <p className="text-sm text-[#64748B] text-center mb-7">
               {isAr
-                ? 'انضم إلى أكبر شبكة صناعية لموردي المواد الخام في مصر'
-                : "Join Egypt's premier B2B industrial raw materials marketplace"}
+                ? 'سجّل شركتك على منصة B2B لتوريد المواد الخام في مصر'
+                : 'Register your company on a B2B raw materials sourcing platform in Egypt'}
             </p>
 
             {/* Account Intent Selector */}

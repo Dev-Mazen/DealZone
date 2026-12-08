@@ -203,8 +203,8 @@ export default function DealsListPage() {
                 : 'Manage procurement contracts for your factory, shipping milestones, and inbound QA verification'
               : roleFilter === 'supplier'
               ? isAr
-                ? 'متابعة عقود البيع المنعقدة مع المصانع ومواعيد الشحن ودفعات الضمان'
-                : 'Manage confirmed sales contracts, dispatch schedules, and escrow payment milestones'
+                ? 'متابعة أوامر الشراء ومواعيد التسليم وحالة الدفع'
+                : 'Follow purchase orders, delivery dates and payment status'
               : isAr
               ? 'متابعة الصفقات المنعقدة والجدول الزمني للشحنات وتأكيد الاستلام'
               : 'Track binding contracts, fulfillment milestones, and counterparty commitments'}

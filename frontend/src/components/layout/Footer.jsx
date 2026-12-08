@@ -43,7 +43,7 @@ export default function Footer({ className = '' }) {
           <div className="flex items-center gap-4">
             <Logo size="md" variant="white" link={true} />
             <span className="text-xs text-slate-500 border-s border-slate-700 ps-4">
-              {isAr ? 'منصة التوريد الصناعي B2B في مصر' : "Egypt's Premier Industrial B2B Marketplace"}
+              {isAr ? 'منصة التوريد الصناعي B2B في مصر' : 'B2B industrial sourcing platform in Egypt'}
             </span>
           </div>
 

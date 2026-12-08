@@ -8,17 +8,17 @@ import {
   Truck,
   Building2,
   Sparkles,
-  TrendingUp,
   ArrowUpRight,
-  Factory,
   Globe,
   Star,
+  Layers,
+  MapPin,
+  BadgeCheck,
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { useTranslation } from '../../hooks/useTranslation'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
-import BarChart from '../../components/charts/BarChart'
 
 export default function LandingPage() {
   const { language } = useTranslation()
@@ -27,17 +27,17 @@ export default function LandingPage() {
   const features = [
     {
       icon: ShieldCheck,
-      title: isAr ? 'موردون موثوقون ومعتمدون' : 'Verified Enterprise Suppliers',
+      title: isAr ? 'موردون موثّقون' : 'Verified Suppliers',
       desc: isAr
-        ? 'جميع الشركات مسجلة وخاضعة للتدقيق القانوني والضريبي عبر السجل التجاري والبطاقة الضريبية.'
-        : 'Every supplier is legally and commercially vetted via official commercial registries and tax cards.',
+        ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب.'
+        : 'We verify every supplier before any request reaches them.',
     },
     {
       icon: Package,
-      title: isAr ? 'كتالوج صناعي متخصص' : 'Standardized Industrial Catalog',
+      title: isAr ? 'مواصفات حسب كل قطاع' : 'Sector-Specific Specs',
       desc: isAr
-        ? 'آلاف المواد الخام المصنفة بدقة حسب المواصفات القياسية مع وحدات قياس صناعية دقيقة.'
-        : 'Thousands of raw materials categorized by technical grades with high-precision industrial units.',
+        ? 'طلبات أسعار بمواصفات كل قطاع.'
+        : 'RFQs built on the specifications of each sector.',
     },
     {
       icon: FileText,
@@ -48,43 +48,33 @@ export default function LandingPage() {
     },
     {
       icon: Truck,
-      title: isAr ? 'إدارة الشحن واللوجستيات' : 'Fulfillment & Logistics Tracking',
+      title: isAr ? 'متابعة التوريد حتى التسليم' : 'Follow-up Until Delivery',
       desc: isAr
-        ? 'دعم الشحن عبر المورد أو أسطول شركاء DealZone مع تتبع مسار الشحنات خطوة بخطوة.'
-        : 'Support for Supplier-Arranged or DealZone-Arranged logistics with real-time milestone tracking.',
+        ? 'الشحن مسؤولية المورد، وإنت بتتابع حالة طلبك خطوة بخطوة لحد ما يوصلك.'
+        : 'The supplier handles shipping; you follow your order step by step until it arrives.',
     },
   ]
 
-  const stats = [
+  // Plain, true statements only. No invented numbers (see CLAUDE.md "Rules").
+  const highlights = [
     {
-      value: '1,000+',
-      label: isAr ? 'شركة ومصنع مسجل' : 'Registered Factories',
-      sublabel: isAr ? 'في مختلف المحافظات الصناعية' : 'Across Egyptian industrial zones',
+      icon: Layers,
+      text: isAr
+        ? 'بنخدم 3 قطاعات: النسيج، والمعادن، ومدخلات الصناعات الغذائية، وبنبدأ بالنسيج'
+        : 'We serve 3 sectors: textiles, metals and food-industry inputs, starting with textiles',
     },
     {
-      value: '5,000+',
-      label: isAr ? 'مادة خام صناعية' : 'Raw Material Specs',
-      sublabel: isAr ? 'كيماويات، معادن، بوليمرات' : 'Chemicals, metallurgy, polymers',
+      icon: MapPin,
+      text: isAr ? 'نبدأ في القاهرة والجيزة' : 'Starting in Cairo and Giza',
     },
     {
-      value: '10,000+',
-      label: isAr ? 'صفقة تجارية ناجحة' : 'Binding Deals Formed',
-      sublabel: isAr ? 'بأعلى معايير الالتزام' : 'With frozen commercial snapshots',
+      icon: BadgeCheck,
+      text: isAr ? 'المشتري مش بيدفع أي حاجة' : 'Buyers pay nothing',
     },
     {
-      value: '98.6%',
-      label: isAr ? 'معدل رضا التوريد' : 'Fulfillment Satisfaction',
-      sublabel: isAr ? 'تقييمات موثقة بعد التسليم' : 'Verified post-delivery reviews',
+      icon: ShieldCheck,
+      text: isAr ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب' : 'We verify every supplier before any request reaches them',
     },
-  ]
-
-  const sourcingVolumeData = [
-    { label: isAr ? 'يناير' : 'Jan', value: 1400 },
-    { label: isAr ? 'فبراير' : 'Feb', value: 1950 },
-    { label: isAr ? 'مارس' : 'Mar', value: 2400 },
-    { label: isAr ? 'أبريل' : 'Apr', value: 2900 },
-    { label: isAr ? 'مايو' : 'May', value: 3350 },
-    { label: isAr ? 'يونيو' : 'Jun', value: 4100 },
   ]
 
   const steps = [
@@ -100,7 +90,7 @@ export default function LandingPage() {
       step: '02',
       title: isAr ? 'استلم عروض أسعار تنافسية' : 'Receive Supplier Offers',
       desc: isAr
-        ? 'قارن عروض الأسعار المفصلة من كبار الموردين المعتمدين مع إمكانية طلب مراجعة العرض.'
+        ? 'قارن عروض الأسعار المفصلة من الموردين الموثّقين مع إمكانية طلب مراجعة العرض.'
         : 'Compare itemized proposals from verified suppliers and request structured revisions.',
       image: '/images/marketplace-categories.jpeg',
     },
@@ -114,14 +104,6 @@ export default function LandingPage() {
     },
   ]
 
-  const trustedBy = [
-    isAr ? 'مصانع العاشر من رمضان' : 'Al-Obour Industrial Zone',
-    isAr ? 'السادس من أكتوبر' : '6th of October City',
-    isAr ? 'برج العرب' : 'Borg El Arab',
-    isAr ? 'مدينة السادات' : 'Sadat City',
-    isAr ? 'الإسكندرية الصناعية' : 'Alexandria Industrial',
-  ]
-
   return (
     <div className="min-h-screen bg-[#F4F7FB] selection:bg-[#00D9F5]/20 selection:text-[#06245B]">
       {/* ============================================================
@@ -130,14 +112,8 @@ export default function LandingPage() {
       <section className="relative overflow-hidden min-h-[88vh] flex items-center text-white">
         {/* Background image */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="/images/hero-landing.jpeg"
-            alt="DealZone industrial procurement platform"
-            className="w-full h-full object-cover object-center"
-            loading="eager"
-          />
-          {/* Deep navy gradient overlay for readability */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#06245B]/95 via-[#0A3078]/88 to-[#1266D6]/80" />
+          {/* Brand gradient (placeholder until real fabric/workshop photography is available) */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#06245B] via-[#0A3078] to-[#1266D6]" />
           {/* Subtle pattern overlay */}
           <div
             className="absolute inset-0 opacity-5"
@@ -177,8 +153,8 @@ export default function LandingPage() {
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-slate-100 max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
             {isAr
-              ? 'اربط مصنعك مباشرة بأكبر شبكة من موردي المواد الخام المعتمدين في مصر. أدر طلبات الشراء، قارن عروض الأسعار، وأتمم صفقاتك بكل موثوقية وأمان.'
-              : 'Directly connect your factory with verified Egyptian raw material suppliers. Publish RFQs, compare itemized offers, and close legally binding deals with total transparency.'}
+              ? 'اربط مصنعك بموردي مواد خام موثّقين في مصر. أدر طلبات الشراء، قارن عروض الأسعار، وأتمم صفقاتك بكل موثوقية وأمان.'
+              : 'Connect your factory with verified Egyptian raw material suppliers. Publish RFQs, compare itemized offers, and close legally binding deals with total transparency.'}
           </p>
 
           {/* Call to Actions */}
@@ -212,7 +188,7 @@ export default function LandingPage() {
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
-              <span>{isAr ? 'فحص السجل التجاري والبطاقة الضريبية' : 'Verified CR & Tax Card Vetting'}</span>
+              <span>{isAr ? 'بنتحقق من كل مورد' : 'Every supplier is verified'}</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
@@ -223,99 +199,25 @@ export default function LandingPage() {
       </section>
 
       {/* ============================================================
-          STATS SECTION — METRIC CARDS
+          HIGHLIGHTS — TRUE STATEMENTS ONLY (NO INVENTED NUMBERS)
           ============================================================ */}
       <section className="py-12 bg-white border-b border-slate-200">
         <div className="container max-w-6xl mx-auto px-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {stats.map((stat, i) => (
-              <div
-                key={i}
-                className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-6 text-center hover:shadow-md hover:border-[#1266D6]/40 transition-all duration-200"
-              >
-                <div className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-1">
-                  {stat.value}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {highlights.map((item, i) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={i}
+                  className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-6 text-center hover:shadow-md hover:border-[#1266D6]/40 transition-all duration-200"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-[#EAF4FF] text-[#1266D6] flex items-center justify-center mx-auto mb-3">
+                    <Icon size={22} />
+                  </div>
+                  <p className="text-sm font-semibold text-[#06245B] leading-relaxed">{item.text}</p>
                 </div>
-                <div className="text-sm font-semibold text-slate-800 mb-1">
-                  {stat.label}
-                </div>
-                <div className="text-xs text-slate-500">
-                  {stat.sublabel}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          TRUSTED ZONES BANNER
-          ============================================================ */}
-      <section className="py-8 bg-[#F4F7FB] border-b border-slate-200">
-        <div className="container max-w-6xl mx-auto px-4">
-          <p className="text-center text-xs font-bold text-[#64748B] uppercase tracking-widest mb-5">
-            {isAr ? 'يخدم كبرى المناطق الصناعية في مصر' : "Serving Egypt's Top Industrial Zones"}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
-            {trustedBy.map((zone, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white rounded-full border border-slate-200 text-xs font-semibold text-[#06245B] shadow-xs"
-              >
-                <Factory size={13} className="text-[#1266D6]" />
-                {zone}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          LIVE INDUSTRIAL PROCUREMENT VOLUME (DATA VISUALIZATION)
-          ============================================================ */}
-      <section className="py-20 bg-white">
-        <div className="container max-w-6xl mx-auto px-4">
-          <div className="bg-[#F8FAFC] rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xs">
-            <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
-              <div className="max-w-md">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF4FF] text-[#1266D6] text-xs font-bold mb-3">
-                  <TrendingUp size={14} />
-                  <span>{isAr ? 'بيانات السوق المباشرة' : 'Market Liquidity Trends'}</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] mb-3">
-                  {isAr ? 'نمو حجم التوريد الشهري عبر المنصة' : 'Monthly Sourcing Volume Growth'}
-                </h2>
-                <p className="text-slate-600 text-sm leading-relaxed mb-6">
-                  {isAr
-                    ? 'يعكس المخطط تصاعد إجمالي أطنان المواد الخام المتداولة شهرياً في قطاعات الحديد والكيماويات والبوليمرات عبر كبرى المناطق الصناعية المصرية.'
-                    : "Real-time overview of monthly raw material trading tonnage across Egypt's major industrial manufacturing zones."}
-                </p>
-                <div className="flex items-center gap-4">
-                  <Button as={Link} to="/catalog" variant="outline" size="sm">
-                    {isAr ? 'عرض الكتالوج الكامل' : 'Browse Material Specs'}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="w-full lg:max-w-xl bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs font-bold text-slate-500 uppercase">
-                    {isAr ? 'حجم التوريد الصناعي (طن متري)' : 'Procurement Volume (Metric Tons)'}
-                  </span>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                    +34% YoY Growth
-                  </span>
-                </div>
-                <BarChart
-                  data={sourcingVolumeData}
-                  height={220}
-                  valueFormatter={(v) => `${v.toLocaleString()} MT`}
-                />
-                <p className="text-[10px] text-slate-400 mt-2 text-center">
-                  {isAr ? '* بيانات توضيحية — تعكس الاتجاه العام' : '* Illustrative data — reflects general market trend'}
-                </p>
-              </div>
-            </div>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -359,7 +261,7 @@ export default function LandingPage() {
                         {isAr ? 'الموردون المعتمدون فقط' : 'Verified Suppliers Only'}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {isAr ? 'تدقيق قانوني وضريبي لكل شركة' : 'Legal & tax vetting for every company'}
+                        {isAr ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب' : 'Every supplier is verified before any request reaches them'}
                       </p>
                     </div>
                   </div>
@@ -455,8 +357,8 @@ export default function LandingPage() {
           <p className="text-center text-xs font-bold text-[#64748B] uppercase tracking-widest mb-6">
             {isAr ? 'القطاعات الصناعية المدعومة' : 'Supported Industrial Sectors'}
           </p>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-3">
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+            {[1, 2, 3, 5, 6, 7].map((n) => (
               <div
                 key={n}
                 className="aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200"
@@ -493,8 +395,8 @@ export default function LandingPage() {
           </h2>
           <p className="text-base sm:text-xl text-slate-200 mb-10 max-w-2xl mx-auto leading-relaxed">
             {isAr
-              ? 'انضم إلى نخبة المصانع والشركات الصناعية في مصر وسجل حساب شركتك في دقائق معدودة.'
-              : 'Join leading Egyptian factories and raw material suppliers. Set up your enterprise account in minutes.'}
+              ? 'سجّل شركتك في دقائق وابدأ أول طلب أسعار.'
+              : 'Register your company in minutes and publish your first RFQ.'}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button

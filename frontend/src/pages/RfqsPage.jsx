@@ -27,7 +27,7 @@ import { ROUTES } from '../constants/routes'
 
 const statusOptions = [
   { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  { value: 'Published', label: 'Published / Bidding Open', labelAr: 'منشور / المزايدة مفتوحة' },
+  { value: 'Published', label: 'Published / Open for quotes', labelAr: 'منشور / مفتوح لعروض الأسعار' },
   { value: 'Draft', label: 'Draft', labelAr: 'مسودة' },
   { value: 'Closed', label: 'Closed', labelAr: 'مغلق' },
   { value: 'Cancelled', label: 'Cancelled', labelAr: 'ملغي' },
@@ -93,12 +93,12 @@ export default function RfqsPage() {
           <AlertCircle size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'التحقق من الشركة مطلوب للوصول إلى طلبات الأسعار والمناقصات' : 'Company Verification Required'}
+          {isAr ? 'التحقق من الشركة مطلوب للوصول إلى طلبات الأسعار' : 'Company Verification Required'}
         </h2>
         <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
           {isAr
             ? 'لضمان أمان المعاملات الصناعية والتجارة الموثوقة، يلزم استكمال رفع السجل التجاري والبطاقة الضريبية لطرح طلبات الأسعار أو تقديم العروض التنافسية.'
-            : 'To publish reverse bidding tenders or submit commercial quotes, please complete commercial registration and tax vetting.'}
+            : 'To publish RFQs or submit quotes, please complete your company verification.'}
         </p>
         <Button as={Link} to={ROUTES.VERIFICATION} variant="primary" size="md">
           {isAr ? 'استكمال التحقق الآن' : 'Complete Verification'}
@@ -119,11 +119,11 @@ export default function RfqsPage() {
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">
                 {isSupplierView
                   ? isAr
-                    ? 'طلبات الأسعار المفتوحة والمزايدات'
-                    : 'Open Market RFQs & Tenders'
+                    ? 'طلبات الأسعار المفتوحة'
+                    : 'Open RFQs'
                   : isAr
-                  ? 'إدارة طلبات الأسعار والمناقصات الخاصة بي'
-                  : 'My Procurement RFQs & Tenders'}
+                  ? 'إدارة طلبات الأسعار الخاصة بي'
+                  : 'My RFQs'}
               </h1>
 
               {/* Dual Capability View Toggle */}
@@ -155,7 +155,7 @@ export default function RfqsPage() {
                         : 'text-slate-600 hover:text-[#06245B]'
                     }`}
                   >
-                    {isAr ? '🏭 مورد: مزايدات السوق' : '🏭 Supplier: Market Tenders'}
+                    {isAr ? '🏭 مورد: طلبات الأسعار المفتوحة' : '🏭 Supplier: Open RFQs'}
                   </button>
                 </div>
               )}
@@ -164,11 +164,11 @@ export default function RfqsPage() {
             <p className="text-sm text-slate-500 max-w-2xl">
               {isSupplierView
                 ? isAr
-                  ? 'استعرض طلبات الأسعار والمناقصات المفتوحة وقدم عروض أسعار تنافسية للفوز بصفقات التوريد.'
+                  ? 'استعرض طلبات الأسعار المفتوحة وقدّم عروض أسعارك.'
                   : 'Explore active open RFQs and submit competitive quotes to win supply deals.'
                 : isAr
-                ? 'اطرح مناقصات الشراء، حدد الكميات والمواصفات، وقارن عروض الموردين المعتمدين لترسية أفضل سعر.'
-                : 'Publish structured procurement tenders, define line specs, and evaluate counterparty bids.'}
+                ? 'اطرح طلب أسعار، حدد الكميات والمواصفات، وقارن عروض الموردين الموثّقين.'
+                : 'Publish an RFQ, define quantities and specs, and compare quotes from verified suppliers.'}
             </p>
           </div>
 
@@ -232,7 +232,7 @@ export default function RfqsPage() {
       </div>
 
       {/* ============================================================
-          TENDERS & RFQS LISTING
+          RFQS LISTING
           ============================================================ */}
       {isQueryLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -279,7 +279,7 @@ export default function RfqsPage() {
             description={
               isSupplierView
                 ? isAr
-                  ? 'حاول تعديل شروط البحث لمتابعة طلبات الأسعار والمناقصات المتاحة.'
+                  ? 'حاول تعديل شروط البحث لمتابعة طلبات الأسعار المتاحة.'
                   : 'Try adjusting your search terms or check back soon for newly published RFQs.'
                 : isAr
                 ? 'ابدأ بطرح أول طلب سعر لتلقي عروض الأسعار التنافسية من كبرى المصانع والموردين في مصر.'
@@ -358,7 +358,7 @@ export default function RfqsPage() {
                       </div>
                     </div>
 
-                    {/* Reverse Bidding / Bids Summary Snapshot */}
+                    {/* Quotes Summary Snapshot */}
                     {isSupplierView && rfq.currentLowestUnitPrice ? (
                       <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-between mb-4">
                         <div>
