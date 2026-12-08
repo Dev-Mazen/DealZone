@@ -36,9 +36,11 @@ public static class DependencyInjection
         var isDev = environment?.IsDevelopment() ?? true;
         if (!isDev)
         {
-            const string devDefaultSecret = "DealZoneEnterpriseSecretKeyForJwtAuthenticationTokens2026!#EgyptRawMaterialMarketplace";
+            // SHA-256 of the old development key that was committed to the repo (never accept it again).
+            const string leakedDevSecretSha256 = "bf86b282ee69873340257b65c9bd112972eb595caeaf8520170c2383a63e06c2";
             if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) ||
-                string.Equals(jwtSettings.SecretKey, devDefaultSecret, StringComparison.Ordinal) ||
+                IsPlaceholderSecret(jwtSettings.SecretKey) ||
+                string.Equals(Sha256Hex(jwtSettings.SecretKey), leakedDevSecretSha256, StringComparison.Ordinal) ||
                 Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
             {
                 throw new InvalidOperationException(
@@ -50,9 +52,10 @@ public static class DependencyInjection
                 throw new InvalidOperationException("'JwtSettings:Issuer' and 'JwtSettings:Audience' must be configured in non-development environments.");
             }
         }
-        else if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 16)
+        else if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey) || IsPlaceholderSecret(jwtSettings.SecretKey) || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 16)
         {
-            throw new InvalidOperationException("'JwtSettings:SecretKey' cannot be empty and must be at least 128 bits.");
+            throw new InvalidOperationException(
+                "'JwtSettings:SecretKey' is not set. For local development run: dotnet user-secrets set \"JwtSettings:SecretKey\" \"<random 64+ chars>\" --project backend/src/DealZone.Api (see docs/SECURITY_TODO.md).");
         }
 
         services.AddAuthentication(options =>
@@ -198,4 +201,10 @@ public static class DependencyInjection
 
         return services;
     }
+
+    private static bool IsPlaceholderSecret(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.TrimStart().StartsWith("CHANGE_ME", StringComparison.OrdinalIgnoreCase);
+
+    private static string Sha256Hex(string value) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 }

@@ -138,7 +138,7 @@ All application settings are managed via `IConfiguration` with hierarchical fall
 | Key | Development Value | Production Requirement | Purpose |
 |---|---|---|---|
 | `ConnectionStrings:DefaultConnection` | `Server=localhost;Database=DealZoneDb_Dev;...` | Secure SQL Server Connection String | Primary database connection string |
-| `JwtSettings:SecretKey` | `DealZoneEnterpriseSecretKeyForJwt...` | **MANDATORY SECRET:** Cryptographically random key $\ge 32$ bytes | HMAC-SHA256 signing secret for JWT access tokens |
+| `JwtSettings:SecretKey` | `CHANGE_ME` (user-secrets / env var) | **MANDATORY SECRET:** Cryptographically random key $\ge 32$ bytes | HMAC-SHA256 signing secret for JWT access tokens |
 | `JwtSettings:Issuer` | `DealZone.Api` | `DealZone.Api` (or custom domain) | Validated JWT token issuer |
 | `JwtSettings:Audience` | `DealZone.Clients` | `DealZone.Clients` (or custom client ID) | Validated JWT token audience |
 | `JwtSettings:AccessTokenExpirationMinutes`| `60` | `15` to `60` | Lifetime of stateless JWT access tokens |

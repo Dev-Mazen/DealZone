@@ -188,7 +188,7 @@ Add variables inside the `<environmentVariables>` block:
   <environmentVariables>
     <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
     <environmentVariable name="ConnectionStrings__DefaultConnection"
-      value="Server=db79719.public.databaseasp.net;Database=db79719;User Id=db79719;Password=a-6Z+3Kf9Do?;TrustServerCertificate=True;" />
+      value="Server=CHANGE_ME_SQL_SERVER;Database=CHANGE_ME_DB;User Id=CHANGE_ME_USER;Password=CHANGE_ME_PASSWORD;TrustServerCertificate=True;" />
     <environmentVariable name="JwtSettings__SecretKey"
       value="REPLACE_WITH_64_CHAR_RANDOM_SECRET" />
     <environmentVariable name="CorsSettings__AllowedOrigins__0"
@@ -209,7 +209,7 @@ Add variables inside the `<environmentVariables>` block:
 | Variable | Required | Description | Example |
 |---|---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | ✅ | Must be `Production` | `Production` |
-| `ConnectionStrings__DefaultConnection` | ✅ | Full SQL Server connection string | `Server=mssql3.monsterasp.net;Database=dealzone_db;User Id=dz_user;Password=...;TrustServerCertificate=True;` |
+| `ConnectionStrings__DefaultConnection` | ✅ | Full SQL Server connection string | `Server=mssql3.monsterasp.net;Database=CHANGE_ME_DB;User Id=CHANGE_ME_USER;Password=CHANGE_ME_PASSWORD;TrustServerCertificate=True;` |
 | `JwtSettings__SecretKey` | ✅ | Random string ≥ 32 chars. App refuses to start without it. | *Generate with `openssl rand -base64 48`* |
 | `JwtSettings__Issuer` | ❌ | Default: `DealZone.Api` | `DealZone.Api` |
 | `JwtSettings__Audience` | ❌ | Default: `DealZone.Clients` | `DealZone.Clients` |

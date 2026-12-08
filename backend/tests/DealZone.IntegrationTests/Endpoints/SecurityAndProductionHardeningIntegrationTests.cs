@@ -82,7 +82,7 @@ public class SecurityAndProductionHardeningIntegrationTests : IClassFixture<Deal
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["JwtSettings:SecretKey"] = "DealZoneEnterpriseSecretKeyForJwtAuthenticationTokens2026!#EgyptRawMaterialMarketplace",
+                ["JwtSettings:SecretKey"] = "CHANGE_ME_THIS_IS_A_PLACEHOLDER_VALUE_FROM_EXAMPLE_FILE",
                 ["JwtSettings:Issuer"] = "DealZone.Api",
                 ["JwtSettings:Audience"] = "DealZone.Clients"
             })

@@ -64,3 +64,11 @@ scratch/
 *.swo
 .DS_Store
 Thumbs.db
+
+# ── Backend secrets (use dotnet user-secrets / environment variables) ──
+backend/src/DealZone.Api/appsettings.Development.json
+backend/src/DealZone.Api/appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.publishsettings

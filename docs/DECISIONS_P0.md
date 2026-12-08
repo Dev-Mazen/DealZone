@@ -39,10 +39,17 @@ Decisions taken without asking, per the rule "choose the safest option (narrowes
 - The gated (DB) integration tests that registered without a mobile now send one, so they still pass when run on a test DB.
 
 ## Item 7: secrets
-(see below)
+- The dev JWT key went to user-secrets as a NEW random key, not a copy of the old one. Reason: the old key is in git history and must be treated as leaked.
+- `appsettings.Development.json` is now in `.gitignore` and untracked (`git rm --cached`; the local file stays). `appsettings.Example.json` holds the same settings with placeholders. Reason: the request said to ignore it, and ignoring a tracked file only works once it is untracked. Teammates copy the example file after pulling (steps in SECURITY_TODO.md).
+- The startup check refuses empty and `CHANGE_ME...` keys in every environment, and refuses the old leaked key in non-Development by comparing its SHA-256. Reason: keep the protection without keeping the secret.
+- The integration test factory now uses a random key per run. Reason: tests must not depend on a local secret file.
+- The demo-account password in the seeder and demo docs is left (local Development test data); it is reported in SECURITY_TODO.md.
+- Git history is not touched; the steps are written down for Omar.
 
 ## Deferred to P1
-(see below)
+- Supplier-category table (an explicit list of categories each supplier sells), for better RFQ routing than catalog products plus keywords. Needs a migration.
+- Storing a "file missing" state on verification documents (today it is computed live). Needs a migration; only worth it if storage moves to R2.
+- Normalizing existing stored mobile numbers in the DB. A data migration; today they are normalized on the next profile save.
 
 ## Deferred to P2
 - The fixed 14% VAT in direct purchase (`PricingSettings` / `DirectPurchase.VatRate` default) is left as is.

@@ -80,7 +80,7 @@ In MonsterASP.NET Website Settings, configure the Application Environment Variab
 ```xml
 <environmentVariables>
   <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
-  <environmentVariable name="ConnectionStrings__DefaultConnection" value="Server=mssqlX.monsterasp.net;Database=dealzone_db;User Id=dealzone_user;Password=YOUR_STRONG_PASSWORD;TrustServerCertificate=True;" />
+  <environmentVariable name="ConnectionStrings__DefaultConnection" value="Server=mssqlX.monsterasp.net;Database=dealzone_db;User Id=CHANGE_ME_USER;Password=YOUR_STRONG_PASSWORD;TrustServerCertificate=True;" />
   <environmentVariable name="JwtSettings__SecretKey" value="GENERATE_A_64_CHARACTER_RANDOM_SECRET_KEY_HERE_FOR_SECURITY_2026!" />
   <environmentVariable name="JwtSettings__Issuer" value="DealZone.Api" />
   <environmentVariable name="JwtSettings__Audience" value="DealZone.Clients" />

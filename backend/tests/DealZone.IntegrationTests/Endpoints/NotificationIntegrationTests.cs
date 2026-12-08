@@ -227,7 +227,10 @@ public class NotificationIntegrationTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        var config = new ConfigurationBuilder().Build();
+        // The JWT key is no longer hard-coded: development must supply one (user-secrets in real use).
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["JwtSettings:SecretKey"] = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N") })
+            .Build();
         var envMock = new TestHostEnvironment { EnvironmentName = Environments.Development };
 
         DealZone.Infrastructure.DependencyInjection.AddInfrastructureServices(services, config, envMock);
