@@ -97,3 +97,22 @@ describe('product drawer initialization', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })
+
+describe('archive product', () => {
+  it('archives the selected product through the catalog service after confirmation', async () => {
+    catalogService.deleteProduct.mockResolvedValue('')
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(catalogService.deleteProduct).toHaveBeenCalledExactlyOnceWith('product-1'))
+  })
+})
+
+describe('catalog service contract', () => {
+  it('exposes every catalog method the page calls', async () => {
+    const real = await vi.importActual('../../shared/api/services/catalogService')
+    for (const name of ['getCategories', 'getUnits', 'getMyProducts', 'createProduct', 'updateProduct', 'deleteProduct']) {
+      expect(typeof real.catalogService[name], name).toBe('function')
+    }
+  })
+})

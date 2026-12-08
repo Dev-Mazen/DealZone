@@ -36,6 +36,10 @@ export const catalogService = {
   updateProduct: (id, data) =>
     api.put(`/catalog/products/${id}`, data).then((r) => r.data),
 
+  // Archives (soft-deletes) a supplier's own product: DELETE → 204, sets IsActive=false/IsArchived=true
+  deleteProduct: (id) =>
+    api.delete(`/catalog/products/${id}`).then((r) => r.data),
+
   directPurchaseProduct: (payload) =>
     api.post(`/purchases/direct`, payload).then((r) => r.data),
 

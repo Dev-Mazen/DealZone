@@ -133,6 +133,16 @@ describe('real Axios transport contract', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('archives a supplier product with DELETE /catalog/products/:id', async () => {
+    const seen = []
+    api.defaults.adapter = vi.fn(async config => {
+      seen.push({ method: config.method, url: config.url })
+      return { config, data: '', status: 204, statusText: 'No Content', headers: {} }
+    })
+    await catalogService.deleteProduct('product-1')
+    expect(seen).toEqual([{ method: 'delete', url: '/catalog/products/product-1' }])
+  })
+
   it('keeps validation fields and combines their messages', () => {
     const errors = { quantity: ['Must be positive'], address: ['Required'] }
     const error = buildApiError({ response: { status: 400, data: { status: 400, errors } } })
