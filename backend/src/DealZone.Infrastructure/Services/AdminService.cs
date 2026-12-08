@@ -89,8 +89,11 @@ public class AdminService : IAdminService
             .FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken)
             ?? throw new NotFoundException($"Company {companyId} not found.");
 
-        var docs = company.VerificationDocuments
-            .Select(d => new VerificationDocumentDto(
+        var docs = new List<VerificationDocumentDto>();
+        foreach (var d in company.VerificationDocuments)
+        {
+            var fileMissing = !await _fileStorage.ExistsAsync(d.StorageKey, cancellationToken);
+            docs.Add(new VerificationDocumentDto(
                 d.Id,
                 d.DocumentType.ToString(),
                 d.FileName,
@@ -98,8 +101,9 @@ public class AdminService : IAdminService
                 d.ContentType,
                 d.Status.ToString(),
                 d.RejectionReason,
-                d.UploadedAtUtc))
-            .ToList();
+                d.UploadedAtUtc,
+                fileMissing));
+        }
 
         var decisions = company.VerificationDecisions
             .OrderBy(d => d.DecidedAtUtc)
@@ -143,6 +147,18 @@ public class AdminService : IAdminService
 
         if (!hasCommercialRegister || !hasTaxCard)
             throw new ConflictException("Cannot approve: CommercialRegister and TaxCard documents are required.");
+
+        // Every uploaded document must physically exist; never approve on a missing file.
+        var missing = new List<string>();
+        foreach (var doc in company.VerificationDocuments)
+        {
+            if (!await _fileStorage.ExistsAsync(doc.StorageKey, cancellationToken))
+                missing.Add(doc.DocumentType.ToString());
+        }
+
+        if (missing.Count > 0)
+            throw new ConflictException(
+                $"Cannot approve: the file for {string.Join(", ", missing)} is missing from storage. Ask the company to upload it again.");
 
         var now = _dateTimeProvider.UtcNow;
         company.VerificationStatus = CompanyVerificationStatus.Approved;
@@ -264,7 +280,15 @@ public class AdminService : IAdminService
             .FirstOrDefaultAsync(d => d.Id == documentId && d.CompanyId == companyId, cancellationToken)
             ?? throw new NotFoundException($"Document {documentId} not found for company {companyId}.");
 
-        var stream = await _fileStorage.RetrieveAsync(doc.StorageKey, cancellationToken);
+        Stream stream;
+        try
+        {
+            stream = await _fileStorage.RetrieveAsync(doc.StorageKey, cancellationToken);
+        }
+        catch (FileNotFoundException)
+        {
+            throw new NotFoundException("The document file is missing from storage. Ask the company to upload it again.");
+        }
 
         return (stream, doc.ContentType, doc.FileName);
     }

@@ -12,7 +12,11 @@ Decisions taken without asking, per the rule "choose the safest option (narrowes
 - Public company profile: `Website` stays; there is no phone or email in the public DTOs (locked by a test).
 
 ## Item 4: verification files
-(see below)
+- Approval is blocked if ANY uploaded document's file is missing, not only the two required ones. Reason: narrowest rule; the admin must review real files.
+- The missing-file check runs on the live storage when the admin opens the company and again on approve. Reason: no DB column (`FileMissing` is computed, not stored).
+- The `FileMissing` flag is added to the existing document DTO as an optional field. Reason: an additive change, so old clients keep working.
+- The "Request changes" flow is the way to ask the company to re-upload. Reason: it already exists; no new flow needed.
+- Demo or seed companies whose documents never had real files will now show "File missing" and cannot be approved until files are uploaded. This is intended.
 
 ## Item 5: RFQ routing
 (see below)

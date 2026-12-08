@@ -281,6 +281,9 @@ const en = {
   'onboarding.createCompany': 'Register your company to start trading',
   'onboarding.verifyCompany': 'Your company is pending verification',
   'onboarding.pendingNote': 'Our team will review your documents and notify you. This usually takes 1–2 business days.',
+  'admin.fileMissing': "File missing",
+  'admin.fileMissingWarning': "One or more document files are missing from storage. You cannot approve this company until it uploads them again. Use \"Request Changes\" to ask for them.",
+  'admin.approveBlockedMissingFile': "Approval is blocked: a document file is missing",
 }
 
 const ar = {

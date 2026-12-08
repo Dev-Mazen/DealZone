@@ -17,7 +17,13 @@ public interface IFileStorageService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// True when a file is actually stored under the key. Never creates anything.
+    /// </summary>
+    Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Opens a read stream for the given storage key.
+    /// Throws <see cref="FileNotFoundException"/> when the file is missing (no placeholder is generated).
     /// </summary>
     Task<Stream> RetrieveAsync(string storageKey, CancellationToken cancellationToken = default);
 

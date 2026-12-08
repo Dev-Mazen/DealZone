@@ -20,5 +20,6 @@ public record VerificationDocumentDto(
     string ContentType,
     string Status,
     string? RejectionReason,
-    DateTimeOffset UploadedAtUtc);
+    DateTimeOffset UploadedAtUtc,
+    bool FileMissing = false);
 

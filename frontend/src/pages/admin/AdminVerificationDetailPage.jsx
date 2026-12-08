@@ -42,7 +42,7 @@ const statusVariants = {
 export default function AdminVerificationDetailPage() {
   const { companyId } = useParams()
   const navigate = useNavigate()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -146,6 +146,8 @@ export default function AdminVerificationDetailPage() {
     approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending
 
   const canDecide = detail.verificationStatus === 'UnderReview'
+  // The API refuses approval while any file is missing; mirror that here.
+  const hasMissingFiles = (detail.documents || []).some((d) => d.fileMissing)
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto animate-fade-in pb-12">
@@ -188,12 +190,21 @@ export default function AdminVerificationDetailPage() {
               size="sm"
               icon={<Check size={15} />}
               onClick={() => setModalAction('approve')}
+              disabled={hasMissingFiles}
+              title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : undefined}
             >
               {isAr ? 'اعتماد التوثيق' : 'Approve Company'}
             </Button>
           </div>
         )}
       </div>
+
+      {hasMissingFiles && (
+        <div role="alert" className="flex items-start gap-3 p-4 rounded-xl border border-red-200 bg-red-50 text-red-800 text-sm">
+          <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+          <p>{t('admin.fileMissingWarning')}</p>
+        </div>
+      )}
 
       {/* Company identity card */}
       <Card>
@@ -275,6 +286,11 @@ export default function AdminVerificationDetailPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {doc.fileMissing && (
+                      <Badge variant="error" size="sm">
+                        {t('admin.fileMissing')}
+                      </Badge>
+                    )}
                     <Badge variant={statusVariants[doc.status] ?? 'gray'} size="sm">
                       {doc.status}
                     </Badge>
@@ -284,6 +300,7 @@ export default function AdminVerificationDetailPage() {
                       icon={<Download size={14} />}
                       loading={downloadingDocId === doc.id}
                       onClick={() => handleDownload(doc.id, doc.fileName)}
+                      disabled={doc.fileMissing}
                     >
                       {isAr ? 'تحميل' : 'Download'}
                     </Button>
