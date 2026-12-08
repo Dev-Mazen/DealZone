@@ -65,7 +65,7 @@ export default function LandingPage() {
     },
     {
       icon: MapPin,
-      text: isAr ? 'نبدأ في القاهرة والجيزة' : 'Starting in Cairo and Giza',
+      text: isAr ? 'متاحة في كل محافظات مصر' : 'Available in every governorate of Egypt',
     },
     {
       icon: BadgeCheck,

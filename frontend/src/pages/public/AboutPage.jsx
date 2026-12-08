@@ -458,7 +458,7 @@ export default function AboutPage() {
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80">
                   <MapPin size={20} className="text-[#1266D6] mt-0.5 shrink-0" />
                   <h4 className="text-xs font-bold text-[#06245B]">
-                    {isAr ? 'نبدأ في القاهرة والجيزة' : 'Starting in Cairo and Giza'}
+                    {isAr ? 'متاحة في كل محافظات مصر' : 'Available in every governorate of Egypt'}
                   </h4>
                 </div>
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80">
