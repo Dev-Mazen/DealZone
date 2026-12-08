@@ -1,3 +1,5 @@
+using DealZone.Api.Infrastructure;
+using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Validation;
 using DealZone.Application.Purchasing.DTOs;
@@ -30,6 +32,7 @@ public class PurchasesController : ApiControllerBase
     /// Server calculates pricing, validates MOQ and stock availability, snaps commercial terms,
     /// and atomically creates a commercial agreement deal.
     /// </summary>
+    [RequireFeature(FeatureFlagNames.DirectPurchase)]
     [HttpPost("direct")]
     [Authorize(Policy = "BuyerProcurement")]
     [ProducesResponseType(typeof(DirectPurchaseResponse), StatusCodes.Status201Created)]

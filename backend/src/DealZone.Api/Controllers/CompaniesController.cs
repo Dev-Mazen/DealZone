@@ -112,6 +112,16 @@ public class CompaniesController : ApiControllerBase
         return Ok(result);
     }
 
+    /// <summary>
+    /// Supplier industry sectors for the directory filter, read from configuration.
+    /// Off-scope sectors are included only when the OffScopeSupplierSectors flag is ON.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("industry-sectors")]
+    [ProducesResponseType(typeof(IReadOnlyList<IndustrySectorResponse>), StatusCodes.Status200OK)]
+    public IActionResult GetIndustrySectors([FromServices] IIndustrySectorCatalog sectorCatalog)
+        => Ok(sectorCatalog.GetVisible());
+
     [AllowAnonymous]
     [HttpGet("{companyId:guid}")]
     [HttpGet("{companyId:guid}/profile")]

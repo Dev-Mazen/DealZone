@@ -1,3 +1,5 @@
+using DealZone.Api.Infrastructure;
+using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Purchasing.DTOs;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +24,7 @@ public class NegotiationsController : ApiControllerBase
     /// <summary>
     /// Buyer initiates a "Make an Offer" negotiation on a marketplace product.
     /// </summary>
+    [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost]
     [Authorize(Policy = "BuyerProcurement")]
     public async Task<IActionResult> Create(
@@ -60,6 +63,7 @@ public class NegotiationsController : ApiControllerBase
     /// <summary>
     /// Submit a counter-offer on a negotiation (buyer or supplier depending on whose turn it is).
     /// </summary>
+    [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost("{id:guid}/counter")]
     [Authorize(Policy = "VerifiedCompany")]
     public async Task<IActionResult> Counter(
@@ -74,6 +78,7 @@ public class NegotiationsController : ApiControllerBase
     /// <summary>
     /// Accept the current terms — creates a Deal atomically in AwaitingConfirmation status.
     /// </summary>
+    [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost("{id:guid}/accept")]
     [Authorize(Policy = "VerifiedCompany")]
     public async Task<IActionResult> Accept(Guid id, CancellationToken cancellationToken)
@@ -85,6 +90,7 @@ public class NegotiationsController : ApiControllerBase
     /// <summary>
     /// Reject the negotiation (buyer or supplier).
     /// </summary>
+    [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost("{id:guid}/reject")]
     [Authorize(Policy = "VerifiedCompany")]
     public async Task<IActionResult> Reject(
@@ -99,6 +105,7 @@ public class NegotiationsController : ApiControllerBase
     /// <summary>
     /// Buyer cancels an open negotiation they initiated.
     /// </summary>
+    [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost("{id:guid}/cancel")]
     [Authorize(Policy = "BuyerProcurement")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)

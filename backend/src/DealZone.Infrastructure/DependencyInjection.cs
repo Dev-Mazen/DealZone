@@ -128,6 +128,10 @@ public static class DependencyInjection
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
         services.Configure<PricingSettings>(configuration.GetSection(PricingSettings.SectionName));
 
+        // Feature flags and configurable lists (missing flag = OFF)
+        services.AddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
+        services.AddSingleton<IIndustrySectorCatalog, ConfigurationIndustrySectorCatalog>();
+
         // SMTP settings
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
 

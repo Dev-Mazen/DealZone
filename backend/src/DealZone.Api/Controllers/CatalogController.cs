@@ -1,3 +1,5 @@
+using DealZone.Api.Infrastructure;
+using DealZone.Application.Common.Features;
 using DealZone.Application.Catalog.DTOs;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -108,6 +110,7 @@ public class CatalogController : ApiControllerBase
     /// For the supplier's own management screen — no marketplace filters applied.
     /// </summary>
     [Authorize(Policy = "SupplierSales")]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpGet("products/mine")]
     public async Task<IActionResult> GetMyProducts(
         [FromQuery] int pageNumber = 1,
@@ -123,6 +126,7 @@ public class CatalogController : ApiControllerBase
     /// Restricted to the three official marketplace categories (Textiles, Food, Metals).
     /// </summary>
     [AllowAnonymous]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpGet("products")]
     public async Task<IActionResult> GetProducts(
         [FromQuery] CatalogProductFilter filter,
@@ -136,6 +140,7 @@ public class CatalogController : ApiControllerBase
     /// Get details of an eligible catalog product.
     /// </summary>
     [AllowAnonymous]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpGet("products/{id:guid}")]
     public async Task<IActionResult> GetProductById(Guid id, CancellationToken cancellationToken)
     {
@@ -147,6 +152,7 @@ public class CatalogController : ApiControllerBase
     /// List a new catalog product available for direct purchasing (verified suppliers only).
     /// </summary>
     [Authorize(Policy = "SupplierSales")]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpPost("products")]
     public async Task<IActionResult> CreateProduct(
         [FromBody] CreateCatalogProductRequest request,
@@ -162,6 +168,7 @@ public class CatalogController : ApiControllerBase
     /// Update catalog product pricing, MOQ, or availability (supplier owner/sales only).
     /// </summary>
     [Authorize(Policy = "SupplierSales")]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpPut("products/{id:guid}")]
     public async Task<IActionResult> UpdateProduct(
         Guid id,
@@ -178,6 +185,7 @@ public class CatalogController : ApiControllerBase
     /// Archive a catalog product.
     /// </summary>
     [Authorize(Policy = "SupplierSales")]
+    [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpDelete("products/{id:guid}")]
     public async Task<IActionResult> DeleteProduct(Guid id, CancellationToken cancellationToken)
     {
@@ -189,6 +197,7 @@ public class CatalogController : ApiControllerBase
     /// Place a direct purchase order for this specific catalog product (convenience route).
     /// </summary>
     [Authorize(Policy = "BuyerProcurement")]
+    [RequireFeature(FeatureFlagNames.DirectPurchase)]
     [HttpPost("products/{id:guid}/direct-purchase")]
     public async Task<IActionResult> DirectPurchaseProduct(
         Guid id,
