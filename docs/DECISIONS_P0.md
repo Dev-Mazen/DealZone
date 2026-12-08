@@ -19,7 +19,14 @@ Decisions taken without asking, per the rule "choose the safest option (narrowes
 - Demo or seed companies whose documents never had real files will now show "File missing" and cannot be approved until files are uploaded. This is intended.
 
 ## Item 5: RFQ routing
-(see below)
+- "Routing" means which suppliers get the new-RFQ notification. The open RFQ list (Discover) is unchanged. Reason: it is an existing working feature; narrowing it needs a product decision.
+- Only companies with type Supplier, Approved, active and not deleted are candidates. Before, buyers could get the notification too.
+- Category: the RFQ's item categories plus its target category. Sector: the root of the category tree (TEXTILES / METALS / FOOD). Reason: there is no supplier-category table, and adding one is a DB change.
+- Order: (1) suppliers with active products in the exact category, most products first; (2) suppliers with products anywhere in the same sector; (3) suppliers whose free-text IndustrySector matches the sector keywords in `Routing:SectorKeywords`. Reason: closest first, all from existing data.
+- The sector keywords are configuration (appsettings), not code. Reason: "nothing hard-limited".
+- An RFQ with no known category is routed to nobody, and a warning is logged. Reason: safest; it still shows in the open list.
+- Fixed in passing: an RFQ created with "publish immediately" sent no notifications at all. Both publish paths now use the same routing.
+- Closed-sector handling (store the RFQ, "we will contact you") is P1 item 13.
 
 ## Item 6: mobile number
 (see below)

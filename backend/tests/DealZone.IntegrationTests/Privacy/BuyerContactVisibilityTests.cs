@@ -95,7 +95,7 @@ public class BuyerContactVisibilityTests
     }
 
     private RfqService RfqService() => new(_db, _user, TestServiceKit.NoOp<INotificationService>(), new FixedClock(),
-        TestServiceKit.NoOp<IRfqNumberGenerator>(), NullLogger<RfqService>.Instance);
+        TestServiceKit.NoOp<IRfqNumberGenerator>(), TestServiceKit.NoOp<IRfqSupplierRouter>(), NullLogger<RfqService>.Instance);
 
     [Fact]
     public async Task Rfq_SupplierBeforeConfirmation_SeesGovernorateButNoAddress()

@@ -27,6 +27,7 @@ public class RfqService : IRfqService
     private readonly INotificationService _notificationService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IRfqNumberGenerator _rfqNumberGenerator;
+    private readonly IRfqSupplierRouter _supplierRouter;
     private readonly ILogger<RfqService> _logger;
 
     public RfqService(
@@ -35,6 +36,7 @@ public class RfqService : IRfqService
         INotificationService notificationService,
         IDateTimeProvider dateTimeProvider,
         IRfqNumberGenerator rfqNumberGenerator,
+        IRfqSupplierRouter supplierRouter,
         ILogger<RfqService> logger)
     {
         _context = context;
@@ -42,6 +44,7 @@ public class RfqService : IRfqService
         _notificationService = notificationService;
         _dateTimeProvider = dateTimeProvider;
         _rfqNumberGenerator = rfqNumberGenerator;
+        _supplierRouter = supplierRouter;
         _logger = logger;
     }
 
@@ -136,6 +139,11 @@ public class RfqService : IRfqService
         _logger.LogInformation(
             "Created RFQ {RfqNumber} ({RfqId}) in status {Status} for company {CompanyId}",
             rfq.RfqNumber, rfq.Id, rfq.Status, buyerCompany.Id);
+
+        if (rfq.Status == RfqStatus.Published)
+        {
+            await NotifySuppliersOfPublishedRfqAsync(rfq, cancellationToken);
+        }
 
         return await GetRfqDetailAsync(rfq.Id, buyerCompany.Id, cancellationToken);
     }
@@ -458,55 +466,7 @@ public class RfqService : IRfqService
 
         _logger.LogInformation("Published RFQ {RfqNumber} ({RfqId})", rfq.RfqNumber, rfq.Id);
 
-        // If targeted RFQ, notify only the target company's eligible users (Owner, Admin, SalesManager)
-        if (rfq.TargetSupplierCompanyId.HasValue)
-        {
-            var targetSupplierId = rfq.TargetSupplierCompanyId.Value;
-            var targetUserIds = await _context.CompanyMembers
-                .AsNoTracking()
-                .Where(m => m.CompanyId == targetSupplierId && m.IsActive &&
-                            (m.Role == CompanyRole.Owner || m.Role == CompanyRole.Admin || m.Role == CompanyRole.SalesManager))
-                .Select(m => m.UserId)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-
-            foreach (var targetUserId in targetUserIds)
-            {
-                var idempotencyKey = $"rfq-received:{rfq.Id}:{targetUserId}";
-                await _notificationService.CreateNotificationAsync(
-                    targetUserId,
-                    NotificationType.RfqReceived,
-                    "طلب عروض أسعار موجه إليك",
-                    $"تم استلام طلب عروض أسعار موجه خصيصاً لشركتكم: '{rfq.Title}' ({rfq.RfqNumber}).",
-                    "Rfq",
-                    rfq.Id,
-                    idempotencyKey,
-                    cancellationToken);
-            }
-        }
-        else
-        {
-            var eligibleSupplierIds = await _context.Companies
-                .AsNoTracking()
-                .Where(c => c.IsActive && !c.IsDeleted && c.VerificationStatus == CompanyVerificationStatus.Approved && c.Id != buyerCompany.Id)
-                .Take(50)
-                .Select(c => c.Id)
-                .ToListAsync(cancellationToken);
-
-            foreach (var supplierId in eligibleSupplierIds)
-            {
-                await _notificationService.CreateNotificationsForCompanyMembersAsync(
-                    supplierId,
-                    [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.SalesManager],
-                    NotificationType.RfqPublished,
-                    "New RFQ Published",
-                    $"A new RFQ '{rfq.Title}' ({rfq.RfqNumber}) was published on DealZone.",
-                    "Rfq",
-                    rfq.Id,
-                    $"rfq_published_{rfq.Id}_{supplierId}",
-                    cancellationToken);
-            }
-        }
+        await NotifySuppliersOfPublishedRfqAsync(rfq, cancellationToken);
 
         return await GetRfqDetailAsync(rfq.Id, buyerCompany.Id, cancellationToken);
     }
@@ -670,6 +630,59 @@ public class RfqService : IRfqService
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Notifies suppliers when an RFQ becomes Published: the targeted supplier only, otherwise the
+    /// verified suppliers picked by <see cref="IRfqSupplierRouter"/>.
+    /// </summary>
+    private async Task NotifySuppliersOfPublishedRfqAsync(Rfq rfq, CancellationToken cancellationToken)
+    {
+        // If targeted RFQ, notify only the target company's eligible users (Owner, Admin, SalesManager)
+        if (rfq.TargetSupplierCompanyId.HasValue)
+        {
+            var targetSupplierId = rfq.TargetSupplierCompanyId.Value;
+            var targetUserIds = await _context.CompanyMembers
+                .AsNoTracking()
+                .Where(m => m.CompanyId == targetSupplierId && m.IsActive &&
+                            (m.Role == CompanyRole.Owner || m.Role == CompanyRole.Admin || m.Role == CompanyRole.SalesManager))
+                .Select(m => m.UserId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            foreach (var targetUserId in targetUserIds)
+            {
+                var idempotencyKey = $"rfq-received:{rfq.Id}:{targetUserId}";
+                await _notificationService.CreateNotificationAsync(
+                    targetUserId,
+                    NotificationType.RfqReceived,
+                    "طلب عروض أسعار موجه إليك",
+                    $"تم استلام طلب عروض أسعار موجه خصيصاً لشركتكم: '{rfq.Title}' ({rfq.RfqNumber}).",
+                    "Rfq",
+                    rfq.Id,
+                    idempotencyKey,
+                    cancellationToken);
+            }
+        }
+        else
+        {
+            // Only verified suppliers matching the RFQ's category, then its sector (capped by config).
+            var eligibleSupplierIds = await _supplierRouter.SelectSuppliersAsync(rfq.Id, cancellationToken);
+
+            foreach (var supplierId in eligibleSupplierIds)
+            {
+                await _notificationService.CreateNotificationsForCompanyMembersAsync(
+                    supplierId,
+                    [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.SalesManager],
+                    NotificationType.RfqPublished,
+                    "New RFQ Published",
+                    $"A new RFQ '{rfq.Title}' ({rfq.RfqNumber}) was published on DealZone.",
+                    "Rfq",
+                    rfq.Id,
+                    $"rfq_published_{rfq.Id}_{supplierId}",
+                    cancellationToken);
+            }
+        }
+    }
 
     private async Task<(Company company, CompanyMember member)> RequireApprovedCompanyAsync(CancellationToken cancellationToken)
     {
