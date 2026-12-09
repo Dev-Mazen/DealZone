@@ -173,8 +173,9 @@ public class DealService : IDealService
             if (c is null || !ContactVisibility.CanSeeCompanyContact(callerCompanyId, companyId, isAdmin, deal))
                 return new DealPartyContact(name, c?.Governorate, c?.City, null, null, null);
 
-            var mobile = !string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber;
-            var normalized = EgyptianMobile.Normalize(mobile);
+            // First valid Egyptian mobile (corporate number, then the account owner's mobile); a landline is shown as entered.
+            var normalized = EgyptianMobile.Normalize(c.ContactDetails?.CorporatePhone) ?? EgyptianMobile.Normalize(c.PrimaryContactUser?.PhoneNumber);
+            var mobile = normalized ?? (!string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber);
             var address = string.Join(", ", new[] { c.ContactDetails?.AddressLine1, c.ContactDetails?.AddressLine2 }.Where(s => !string.IsNullOrWhiteSpace(s)));
             return new DealPartyContact(name, c.Governorate, c.City,
                 string.IsNullOrWhiteSpace(mobile) ? null : (normalized ?? mobile.Trim()),

@@ -76,6 +76,21 @@ public class DealContactVisibilityTests : OrderFlowTestBase
     }
 
     [Fact]
+    public async Task LandlineCorporatePhone_FallsBackToOwnerMobile_ForWhatsApp()
+    {
+        var details = Db.CompanyContactDetails.Single(d => d.CompanyId == Supplier.Id);
+        details.CorporatePhone = "+2023888999"; // landline
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+        var deal = NewDeal(OrderStatus.Confirmed, poConfirmed: true);
+
+        ActAsBuyer();
+        var c = (await DealService().GetDealByIdAsync(deal.Id)).Contacts!;
+        Assert.Equal("+201022222222", c.Supplier.Mobile);         // the supplier owner's mobile
+        Assert.Equal("201022222222", c.Supplier.WhatsAppNumber);
+    }
+
+    [Fact]
     public async Task PoNumber_IsIncluded_ForTheWhatsAppMessage()
     {
         var deal = NewDeal(OrderStatus.Confirmed, poConfirmed: true);

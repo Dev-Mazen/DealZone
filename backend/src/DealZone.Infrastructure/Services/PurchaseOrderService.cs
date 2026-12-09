@@ -3,6 +3,7 @@ using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Privacy;
+using DealZone.Application.Common.Validation;
 using DealZone.Application.Deals.DTOs;
 using DealZone.Domain.Deals;
 using DealZone.Domain.Exceptions;
@@ -221,7 +222,8 @@ public class PurchaseOrderService : IPurchaseOrderService
             if (c is null) return new PurchaseOrderParty("—", null, null, null, null);
             var name = string.IsNullOrWhiteSpace(c.TradeName) ? c.LegalName : c.TradeName;
             var address = string.Join(", ", new[] { c.ContactDetails?.AddressLine1, c.ContactDetails?.AddressLine2 }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            var phone = !string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber;
+            var phone = EgyptianMobile.Normalize(c.ContactDetails?.CorporatePhone) ?? EgyptianMobile.Normalize(c.PrimaryContactUser?.PhoneNumber)
+                ?? (!string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber);
             return new PurchaseOrderParty(name, c.Governorate, c.City, address.Length > 0 ? address : null, string.IsNullOrWhiteSpace(phone) ? null : phone);
         }
 
