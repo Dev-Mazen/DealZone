@@ -153,6 +153,22 @@
   - `AdminUserSeeder`.
 - `DevelopmentEmailService` ما اتغيّرش. ده بيشتغل في الـ Development بس، ووظيفته إنه يطبع الإيميل واللينك عشان نجرّب.
 
+## P-07: حد لطلبات webhook الشحن
+
+- policy جديدة `shipping-webhook`: عدد الطلبات لكل IP في الدقيقة من الإعدادات (`RateLimiting:WebhookPermitLimit`، الافتراضي 120).
+- الرقم أعلى من حدود تسجيل الدخول، لأن شركة الشحن بتبعت أحداث كتير ورا بعض.
+- الحد بيعتمد على إن الـ IP الحقيقي يوصل للسيرفر (S-03). ده مكتوب لعمر في `docs/SECURITY_TODO.md`.
+
+## S-05 + S-03: الـ headers وIP العميل
+
+- **S-05:** الـ headers اتضافت في `frontend/vercel.json`: CSP، X-Frame-Options، Referrer-Policy، Permissions-Policy، HSTS، nosniff.
+  - مكتوب لعمر النسخة المطابقة لـ Azure Static Web Apps، من غير ما نفترض أنهي استضافة.
+  - اتجربت على build الإنتاج محلياً: الصفحة اشتغلت والخطوط حمّلت ومفيش أخطاء CSP.
+  - `connect-src` و `img-src` فيهم `https:` لحد ما دومين الـ API يتحدد. عمر يضيّقهم بعدها.
+- **S-03:** توثيق بس (قرار يوسف)، في `docs/SECURITY_TODO.md` القسم 6:
+  - الاختيارين: `ASPNETCORE_FORWARDEDHEADERS_ENABLED` أو KnownProxies.
+  - خطوات التجربة على staging.
+
 ## اكتشفت أثناء التنفيذ
 
 | # | الملاحظة | الملف | اتعمل إيه |
