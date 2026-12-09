@@ -23,6 +23,7 @@ import { formatCurrency, formatDate } from '../../utils/format'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import OrderTimeline from '../../components/orders/OrderTimeline'
 import PaymentReceiptsCard from '../../components/orders/PaymentReceiptsCard'
+import ShipmentTrackingCard from '../../components/orders/ShipmentTrackingCard'
 import PurchaseOrderCard from '../../components/orders/PurchaseOrderCard'
 import DealContactCard from '../../components/orders/DealContactCard'
 import DirectOrderCard from '../../components/orders/DirectOrderCard'
@@ -521,6 +522,15 @@ export default function DealDetailPage() {
       {/* Payments: deposit / balance receipts (after both parties confirmed the PO) */}
       {poConfirmed && !['Cancelled', 'Legacy'].includes(deal.status) && (
         <PaymentReceiptsCard dealId={dealId} onChanged={() => refreshDealData({ includeReviews: false })} />
+      )}
+
+      {/* Shipment tracking: opens at DepositPaid; one timeline whatever the source */}
+      {poConfirmed && !['Cancelled', 'Legacy'].includes(deal.status) && (
+        <ShipmentTrackingCard
+          dealId={dealId}
+          onChanged={() => refreshDealData({ includeReviews: false })}
+          onConfirmReceipt={() => setShowDelivered(true)}
+        />
       )}
 
       {/* Commercial Terms */}

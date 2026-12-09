@@ -599,7 +599,12 @@ public class ShipmentTrackingService : IShipmentTrackingService
             visible ? shipment.DriverPhone : null,
             visible ? shipment.VehiclePlate : null,
             visible ? shipment.LiveLocationUrl : null,
-            visible, canUpdate, canConfirm, timeline);
+            visible, canUpdate, canConfirm, timeline,
+            canUpdate
+                ? Enum.GetValues<ShipmentTrackingStatus>()
+                    .Where(n => n != ShipmentTrackingStatus.Legacy && n != shipment.TrackingStatus && ShipmentTrackingStatuses.CanTransition(shipment.TrackingStatus, n))
+                    .Select(n => n.ToString()).ToList()
+                : []);
     }
 
     /// <summary>Old shipments only have the JSON log: show it through the same timeline shape.</summary>

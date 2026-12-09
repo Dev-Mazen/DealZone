@@ -31,7 +31,9 @@ public record ShipmentTrackingResponse(
     bool DriverDetailsVisible,
     bool CanUpdate,
     bool CanConfirmReceipt,
-    IReadOnlyList<ShipmentTimelineItem> Timeline);
+    IReadOnlyList<ShipmentTimelineItem> Timeline,
+    /// <summary>Statuses the caller may set next (empty unless <c>CanUpdate</c>); the UI never repeats the transition table.</summary>
+    IReadOnlyList<string> NextStatuses);
 
 public record DealShipmentTrackingResponse(
     bool CanOpen,

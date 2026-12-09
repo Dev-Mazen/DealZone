@@ -34,6 +34,31 @@ export const dealService = {
     }).then((r) => r.data)
   },
 
+  // Shipment tracking (item 16): one timeline, whatever the source
+  getTracking: (id) =>
+    api.get(`/deals/${id}/tracking`).then((r) => r.data),
+
+  openShipment: (id) =>
+    api.post(`/deals/${id}/tracking`, {}).then((r) => r.data),
+
+  updateShipment: (shipmentId, { status, note, eta, driverName, driverPhone, vehiclePlate, liveLocationUrl, photo }) => {
+    const form = new FormData()
+    form.append('status', status)
+    if (note) form.append('note', note)
+    if (eta) form.append('eta', eta)
+    if (driverName) form.append('driverName', driverName)
+    if (driverPhone) form.append('driverPhone', driverPhone)
+    if (vehiclePlate) form.append('vehiclePlate', vehiclePlate)
+    if (liveLocationUrl) form.append('liveLocationUrl', liveLocationUrl)
+    if (photo) form.append('photo', photo)
+    return api.post(`/shipments/${shipmentId}/tracking-events`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data)
+  },
+
+  downloadShipmentPhoto: (shipmentId, eventId) =>
+    api.get(`/shipments/${shipmentId}/tracking-events/${eventId}/photo`, { responseType: 'blob' }).then((r) => r.data),
+
   confirmReceipt: (id, receiptId) =>
     api.post(`/deals/${id}/receipts/${receiptId}/confirm`).then((r) => r.data),
 
