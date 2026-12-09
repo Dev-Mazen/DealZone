@@ -538,38 +538,6 @@ public class AdminService : IAdminService
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
-    public async Task<byte[]> ExportDealsCsvAsync(CancellationToken cancellationToken = default)
-    {
-        var deals = await _context.Deals
-            .AsNoTracking()
-            .Include(d => d.BuyerCompany)
-            .Include(d => d.SupplierCompany)
-            .OrderByDescending(d => d.CreatedAtUtc)
-            .ToListAsync(cancellationToken);
-
-        var sb = new StringBuilder();
-        sb.Append('\uFEFF');
-        sb.AppendLine("DealNumber,Buyer,Supplier,AgreedPrice,Currency,Status,CreatedAt,ConfirmedAt,CompletedAt");
-
-        foreach (var d in deals)
-        {
-            var buyerName = d.BuyerCompany?.TradeName ?? d.BuyerCompany?.LegalName ?? string.Empty;
-            var supplierName = d.SupplierCompany?.TradeName ?? d.SupplierCompany?.LegalName ?? string.Empty;
-
-            sb.Append('"').Append(d.DealNumber).Append('"').Append(',')
-              .Append('"').Append(EscapeCsv(buyerName)).Append('"').Append(',')
-              .Append('"').Append(EscapeCsv(supplierName)).Append('"').Append(',')
-              .Append('"').Append(d.AgreedPrice).Append('"').Append(',')
-              .Append('"').Append(d.Currency).Append('"').Append(',')
-              .Append('"').Append(d.Status).Append('"').Append(',')
-              .Append('"').Append(d.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")).Append('"').Append(',')
-              .Append('"').Append(d.ConfirmedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty).Append('"').Append(',')
-              .Append('"').Append(d.CompletedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? string.Empty).Append('"').AppendLine();
-        }
-
-        return Encoding.UTF8.GetBytes(sb.ToString());
-    }
-
     private static string EscapeCsv(string? value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;

@@ -29,3 +29,15 @@ public class CommissionSettings
     public decimal? MaxAmount { get; set; }
     public int? FreeDeals { get; set; }
 }
+
+/// <summary>Thresholds of the admin lists and counters. Change in configuration, not in code.</summary>
+public class AdminReportSettings
+{
+    public const string SectionName = "AdminReports";
+
+    /// <summary>A published RFQ with no quote after this many hours is listed for the admin.</summary>
+    public int NoQuoteHours { get; set; } = 24;
+
+    /// <summary>"New RFQs" on the dashboard counts RFQs submitted in the last N days.</summary>
+    public int NewRfqsWindowDays { get; set; } = 7;
+}

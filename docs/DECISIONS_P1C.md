@@ -12,3 +12,14 @@
 - **PO commission line:** now reads the table through the provider and applies min/max too (so the PO matches the record). The free-deals allowance is not applied on the PO (depends on delivery history); it is applied on the record.
 - **Migration:** `AddCommissionSettingsAndRecords` (3 new tables, nothing existing touched). Tested up -> down (to `ResolveLegacyDemoDeals`) -> up on `DealZoneDb_P1Test` only.
 - Existing deals that were already Delivered before this change have no record (no backfill: the commission is OFF, and the numbers are not decided).
+
+## Item 20 part 1: admin lists and counters (Session 1)
+
+- **Where:** new `AdminReportsController` (`/api/v1/admin/reports/{no-quote-rfqs,deals,counters}`, SystemAdmin policy) over `AdminReportsService`; front page `/admin/operations`. No migration.
+- **No-quote threshold:** `AdminReports:NoQuoteHours` (default 24, in `appsettings.json`), read through `AdminReportSettings`. Nothing else holds a 24. The response carries the threshold so the UI text never repeats the number.
+- **What counts as "no quote":** a Published, non-deleted RFQ whose publish (or creation) time is at least N hours ago and with no quote other than Withdrawn (same "received a quote" rule as the governorate KPI). **Closed-sector RFQs are excluded**: they are the demand test, never routed, and already have their own list on `/admin/sectors`.
+- **Sector/governorate of a deal:** sector = root of the category tree (RFQ target category or first item; product category for direct/negotiated deals). Governorate = the RFQ delivery governorate; for direct purchase and negotiation (which have none) the buyer company's governorate. The governorate filter matches on the code.
+- **Deal log:** filters sector, governorate, status, created-from/to; paging; total value of the filtered set. Sector filtering and paging happen in memory after a narrow projection (same approach as `SectorAdminService`; fine at today's volume).
+- **CSV:** the old `export/deals` (legacy-name fallback, no filters, no sector/governorate) is replaced: the same endpoint now exports the filtered deal log through the same query as the screen. Columns: deal number, sector, governorate (code + name), buyer and supplier **trade names**, value, currency, status, dates. No legal name, phone, e-mail, address. Cells starting with `= + - @` are prefixed with `'` (spreadsheet formula injection). `ExportDealsCsvAsync` was removed from `IAdminService`/`AdminService` (it had no other caller).
+- **Counters:** `NewRfqs` = submitted RFQs in the last `AdminReports:NewRfqsWindowDays` (default 7, configurable). Deals per status (all statuses that have deals). Pending verifications = the verification queue (UnderReview + ChangesRequired, same as `/admin/verification`). Open disputes = Open + UnderReview. Plus the no-quote count.
+- **Not in this session:** the "dispute" list/resolution work (Session 4).

@@ -28,6 +28,4 @@ public interface IAdminService
         CancellationToken cancellationToken = default);
 
     Task<byte[]> ExportCompaniesCsvAsync(CancellationToken cancellationToken = default);
-
-    Task<byte[]> ExportDealsCsvAsync(CancellationToken cancellationToken = default);
 }

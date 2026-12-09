@@ -147,6 +147,8 @@ public static class DependencyInjection
         services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionSettingsProvider, CommissionSettingsProvider>();
         services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionAdminService, CommissionAdminService>();
         services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionRecorder, CommissionRecorder>();
+        services.Configure<AdminReportSettings>(configuration.GetSection(AdminReportSettings.SectionName));
+        services.AddScoped<DealZone.Application.Admin.DTOs.IAdminReportsService, AdminReportsService>();
         services.AddScoped<DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService, SectorSpecTemplateService>();
 
         // SMTP settings

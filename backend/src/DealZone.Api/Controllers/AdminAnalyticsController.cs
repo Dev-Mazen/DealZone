@@ -56,12 +56,16 @@ public class AdminAnalyticsController : ApiControllerBase
     }
 
     /// <summary>
-    /// Export all commercial deals and transaction volumes as CSV.
+    /// Deal log as CSV (sector, governorate, value, status, dates). Same filters as the on-screen deal log.
+    /// Trade names only: no phone, address or e-mail.
     /// </summary>
     [HttpGet("export/deals")]
-    public async Task<IActionResult> ExportDealsCsv(CancellationToken cancellationToken)
+    public async Task<IActionResult> ExportDealsCsv(
+        [FromQuery] DealZone.Application.Admin.DTOs.DealLogFilter filter,
+        [FromServices] DealZone.Application.Admin.DTOs.IAdminReportsService reports,
+        CancellationToken cancellationToken)
     {
-        var bytes = await _adminService.ExportDealsCsvAsync(cancellationToken);
+        var bytes = await reports.ExportDealLogCsvAsync(filter, cancellationToken);
         return File(bytes, "text/csv; charset=utf-8", $"dealzone-deals-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 }

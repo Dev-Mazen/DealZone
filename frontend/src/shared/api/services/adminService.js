@@ -68,8 +68,14 @@ export const adminService = {
   exportCompaniesCsv: () =>
     api.get('/admin/analytics/export/companies', { responseType: 'blob' }).then((r) => r.data),
 
-  exportDealsCsv: () =>
-    api.get('/admin/analytics/export/deals', { responseType: 'blob' }).then((r) => r.data),
+  // Deal log CSV: same filters as the on-screen log (sectorCode, governorateCode, status, fromUtc, toUtc)
+  exportDealsCsv: (params) =>
+    api.get('/admin/analytics/export/deals', { params, responseType: 'blob' }).then((r) => r.data),
+
+  // Admin operations: counters, RFQs with no quote, deal log
+  getReportCounters: () => api.get('/admin/reports/counters').then((r) => r.data),
+  getNoQuoteRfqs: (params) => api.get('/admin/reports/no-quote-rfqs', { params }).then((r) => r.data),
+  getDealLog: (params) => api.get('/admin/reports/deals', { params }).then((r) => r.data),
 
   // Shipping providers
   createShippingProvider: (data) =>
