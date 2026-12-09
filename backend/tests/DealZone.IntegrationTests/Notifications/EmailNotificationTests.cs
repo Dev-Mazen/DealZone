@@ -410,6 +410,22 @@ public class EmailNotificationTests
         Assert.Equal(1, second.Total); // only the unmatched row is looked at again
         Assert.Equal(0, second.Matched);
     }
+
+    [Fact]
+    public async Task Backfill_PagesThroughManyUnmatchedRows_WithoutRepeating()
+    {
+        // P2 S-09: keyset paging; every row is read exactly once per run, whatever the batch size.
+        var user = await AddUserAsync();
+        for (var i = 0; i < 7; i++)
+            _db.Notifications.Add(Notification.Create(user.Id, NotificationType.System, "Custom " + i, "Free text " + i));
+        await _db.SaveChangesAsync();
+        var before = await _db.Notifications.CountAsync(n => n.TemplateKey == null);
+
+        var r = await NotificationTemplateBackfill.RunAsync(_db, batchSize: 2);
+
+        Assert.Equal(before, r.Total);
+        Assert.Equal(0, r.Matched);
+    }
 }
 
 internal static class NotificationTestExtensions

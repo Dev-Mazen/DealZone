@@ -30,3 +30,14 @@ describe('vercel.json security headers', () => {
     expect(config.headers.find((h) => h.source === '/assets/(.*)')).toBeTruthy()
   })
 })
+
+// P2 S-10: only the 4 weights the design uses are downloaded (fewer render-blocking font files).
+describe('index.html fonts', () => {
+  it('loads Cairo and Inter at 400-700 only, with display=swap', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
+    const href = html.match(/fonts\.googleapis\.com\/css2\?[^"]+/)[0]
+    expect(href).toContain('family=Cairo:wght@400;500;600;700')
+    expect(href).toContain('family=Inter:wght@400;500;600;700')
+    expect(href).toContain('display=swap')
+  })
+})

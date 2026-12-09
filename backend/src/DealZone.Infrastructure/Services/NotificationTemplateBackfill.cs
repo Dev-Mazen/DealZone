@@ -20,27 +20,26 @@ public static class NotificationTemplateBackfill
     public static async Task<NotificationBackfillResult> RunAsync(DealZoneDbContext context, CancellationToken ct = default, int batchSize = 500)
     {
         int total = 0, matched = 0;
-        var skipIds = new HashSet<Guid>(); // unmatched rows already looked at in this run
+        // P2 S-09: keyset paging by Id. The old version sent every unmatched Id back in a growing NOT IN list.
+        Guid? lastId = null;
         while (true)
         {
-            var rows = await context.Notifications
-                .Where(n => n.TemplateKey == null && !skipIds.Contains(n.Id))
-                .OrderBy(n => n.Id)
-                .Take(batchSize)
-                .ToListAsync(ct);
+            var query = context.Notifications.Where(n => n.TemplateKey == null);
+            if (lastId is { } after) query = query.Where(n => n.Id.CompareTo(after) > 0);
+            var rows = await query.OrderBy(n => n.Id).Take(batchSize).ToListAsync(ct);
             if (rows.Count == 0) break;
 
             foreach (var n in rows)
             {
                 total++;
                 var template = LegacyNotificationMapper.TryMap(n.Title, n.Message);
-                if (template is null) { skipIds.Add(n.Id); continue; }
+                if (template is null) continue;
                 n.TemplateKey = template.Key;
                 n.TemplateArgsJson = template.Args is null ? null : System.Text.Json.JsonSerializer.Serialize(template.Args);
                 matched++;
             }
             await context.SaveChangesAsync(ct);
-            // Matched rows now have a key and drop out of the query; only unmatched ones can repeat, hence skipIds.
+            lastId = rows[^1].Id;
         }
         return new NotificationBackfillResult(total, matched, total - matched);
     }
@@ -70,6 +69,11 @@ public sealed class NotificationTemplateBackfillHostedService : BackgroundServic
             var context = scope.ServiceProvider.GetRequiredService<DealZoneDbContext>();
             var r = await NotificationTemplateBackfill.RunAsync(context, stoppingToken);
             _logger.LogInformation("Notification template backfill: {Matched} matched, {Unmatched} unmatched (kept original text), {Total} checked.", r.Matched, r.Unmatched, r.Total);
+            if (r.Matched == 0)
+            {
+                // P2 S-09: nothing left to convert. Every later start would only re-read the unmatched rows.
+                _logger.LogInformation("Notification template backfill found nothing to convert. Set Notifications:BackfillTemplates=false for this environment.");
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
