@@ -72,3 +72,12 @@
 - **Migration `AddDisputeEvidence`:** additive only (new table `DisputeEvidence`, nullable columns on `DealDisputes`). Tested up, down to `AddShipmentTracking`, and up again on `DealZoneDb_P1Test` only.
 - **Environment note:** a `DealZone.Api.exe` was already running and locking `bin/Debug`, so builds and tests used `-c EfTmp` (separate output folder). I did not stop that process.
 - **Not done:** the "open dispute" modal still has its old inline English/Arabic strings and categories (existing code); it was not part of this item.
+
+## Session 5: browser test (isolated DB `DealZoneDb_P1Test`)
+
+- **Ports:** 5023 (API) and 5173 (web) were already taken by other running processes (an older `DealZone.Api.exe` and a Vite server), so the test API ran on **5024** and the web on **5174** (`VITE_API_BASE_URL` override, CORS origin added through an env var). The old API on 5023 was not used and not stopped, because its database is unknown.
+- **API build:** run from a separate output folder (`-c EfTmp`), started from inside that folder so `appsettings*.json` is found. (A first run from another working directory missed the config and made the live-link host list empty: an environment mistake, not a bug.)
+- **Passed (Arabic, then English where noted):** supplier one-tap `OutForDelivery` with driver name/phone/plate/ETA/live link on a deal at `DepositPaid`; buyer sees the single timeline, driver details and "See the truck's location" (AR + EN); supplier marks `Delivered`: the deal stays `DepositPaid` and the buyer gets "confirm receipt"; the buyer's confirmation moves the deal to `Delivered`; the Delivered shipment e-mail (Arabic) has the link only and no contact data.
+- **Not done:** the admin account (`admin@dealzone.eg`) does not log in on the isolated copy (it was not re-seeded; its password is not the demo one) and I did not reset it by hand. So the admin dispute resolution, the no-quote RFQ list, the deal log + CSV were **not** checked in the browser (they are covered by the integration tests). No English e-mail was produced: every demo user has `PreferredLanguage = ar`.
+- **Minor UI note:** in RTL the driver name and phone run together ("01012345678Test Driver") on one line; a gap or `dir="ltr"` on the phone would fix it.
+- **Test numbers:** unit 342/342; integration 362 passed, 126 failed = the expected "gated" DB-isolation failures; frontend 468/468, build OK, lint 0 errors.
