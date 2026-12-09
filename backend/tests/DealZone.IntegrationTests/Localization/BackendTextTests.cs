@@ -20,7 +20,9 @@ public class BackendTextTests
     public void NoEmptyText_AndArabicContainsArabicLetters()
     {
         foreach (var (key, value) in BackendText.Table("en")) Assert.False(string.IsNullOrWhiteSpace(value), key);
-        foreach (var (key, value) in BackendText.Table("ar"))
+        // The brand slogan stays in English in both languages (CLAUDE.md "Brand").
+        var englishByDesign = new HashSet<string> { "po.slogan" };
+        foreach (var (key, value) in BackendText.Table("ar").Where(kv => !englishByDesign.Contains(kv.Key)))
             Assert.True(value.Any(c => c is >= '؀' and <= 'ۿ'), $"ar:{key} has no Arabic letters");
     }
 

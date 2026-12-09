@@ -20,12 +20,16 @@ public static class FeatureFlagNames
     /// <summary>Show supplier industry sectors that are outside DealZone's 3 sectors.</summary>
     public const string OffScopeSupplierSectors = "OffScopeSupplierSectors";
 
+    /// <summary>DealZone commission (and VAT on it in the PO). OFF until the company is registered.</summary>
+    public const string Commission = "Commission";
+
     public static readonly IReadOnlyList<string> All =
     [
         ProductCatalog,
         DirectPurchase,
         ProductNegotiation,
         OffScopeSupplierSectors,
+        Commission,
     ];
 
     /// <summary>A flag is only ON when every flag it depends on is also ON.</summary>

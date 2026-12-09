@@ -31,6 +31,7 @@ public class DealService : IDealService
     private readonly IValidator<ResolveDisputeRequest> _resolveDisputeValidator;
 
     private readonly PaymentSettings _paymentSettings;
+    private readonly IPurchaseOrderService? _purchaseOrders;
 
     public DealService(
         DealZoneDbContext context,
@@ -42,8 +43,10 @@ public class DealService : IDealService
         IValidator<CancelDealRequest> cancelDealValidator,
         IValidator<CreateDisputeRequest> createDisputeValidator,
         IValidator<ResolveDisputeRequest> resolveDisputeValidator,
-        IOptions<PaymentSettings>? paymentSettings = null)
+        IOptions<PaymentSettings>? paymentSettings = null,
+        IPurchaseOrderService? purchaseOrders = null)
     {
+        _purchaseOrders = purchaseOrders;
         _paymentSettings = paymentSettings?.Value ?? new PaymentSettings();
         _context = context;
         _currentUser = currentUser;
@@ -218,10 +221,15 @@ public class DealService : IDealService
             deal.RecordEvent("po.confirmedBySupplier", OrderActor.Supplier, userId, now);
         }
 
+        // The party confirms a specific numbered PO (DZ-xxxx): make sure it is issued (saved with this change).
+        var purchaseOrder = _purchaseOrders is null ? null : await _purchaseOrders.EnsureIssuedAsync(deal, cancellationToken);
+
         // Mutual confirmation check: both parties must confirm
         if (deal.IsPurchaseOrderConfirmed)
         {
             deal.ConfirmedAtUtc = now;
+            if (purchaseOrder is not null)
+                purchaseOrder.ConfirmedAtUtc = now; // the PO is locked from here on (never edited; reissue = new number)
             if (deal.DirectPurchase != null)
             {
                 deal.DirectPurchase.Status = DirectPurchaseStatus.Confirmed;

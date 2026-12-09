@@ -43,6 +43,13 @@ export const dealService = {
   downloadReceipt: (id, receiptId) =>
     api.get(`/deals/${id}/receipts/${receiptId}/file`, { responseType: 'blob' }).then((r) => r.data),
 
+  // Numbered purchase order (DZ-xxxx) and its PDF
+  getPurchaseOrder: (id) =>
+    api.get(`/deals/${id}/purchase-order`).then((r) => r.data),
+
+  downloadPurchaseOrderPdf: (id, lang) =>
+    api.get(`/deals/${id}/purchase-order/pdf`, { params: { lang }, responseType: 'blob' }).then((r) => r.data),
+
   complete: (id) =>
     api.post(`/deals/${id}/complete`).then((r) => r.data),
 

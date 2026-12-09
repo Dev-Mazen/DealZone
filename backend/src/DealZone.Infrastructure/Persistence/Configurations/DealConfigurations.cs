@@ -153,6 +153,39 @@ public class PaymentReceiptConfiguration : IEntityTypeConfiguration<PaymentRecei
     }
 }
 
+public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
+{
+    public void Configure(EntityTypeBuilder<PurchaseOrder> builder)
+    {
+        builder.ToTable("PurchaseOrders");
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Number).HasMaxLength(32).IsRequired();
+        builder.Property(p => p.CancellationReason).HasMaxLength(300);
+        builder.Property(p => p.SnapshotJson).IsRequired();
+        builder.HasIndex(p => p.Number).IsUnique();
+        builder.HasIndex(p => p.Sequence).IsUnique();
+        // At most one active PO per deal.
+        builder.HasIndex(p => p.DealId).IsUnique().HasFilter("[Status] = 1");
+        builder.HasOne(p => p.Deal)
+            .WithMany(d => d.PurchaseOrders)
+            .HasForeignKey(p => p.DealId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class DocumentCounterConfiguration : IEntityTypeConfiguration<DocumentCounter>
+{
+    public void Configure(EntityTypeBuilder<DocumentCounter> builder)
+    {
+        builder.ToTable("DocumentCounters");
+        builder.HasKey(c => c.Name);
+        builder.Property(c => c.Name).HasMaxLength(50);
+        // Optimistic concurrency: UPDATE ... WHERE Value = @old, so two requests can't take the same number.
+        builder.Property(c => c.Value).IsConcurrencyToken();
+    }
+}
+
 public class DealDisputeConfiguration : IEntityTypeConfiguration<DealDispute>
 {
     public void Configure(EntityTypeBuilder<DealDispute> builder)

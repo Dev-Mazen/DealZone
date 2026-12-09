@@ -871,6 +871,21 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("DealDisputes", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Deals.DocumentCounter", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<long>("Value")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("DocumentCounters", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Deals.OrderStatusHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -978,6 +993,66 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("DealId", "Kind", "Status");
 
                     b.ToTable("PaymentReceipts", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Deals.PurchaseOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("IssuedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("IssuedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("ReplacedByPurchaseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DealId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("Sequence")
+                        .IsUnique();
+
+                    b.ToTable("PurchaseOrders", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Identity.EmailVerification", b =>
@@ -2343,6 +2418,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("Deal");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Deals.PurchaseOrder", b =>
+                {
+                    b.HasOne("DealZone.Domain.Deals.Deal", "Deal")
+                        .WithMany("PurchaseOrders")
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Deal");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Identity.EmailVerification", b =>
                 {
                     b.HasOne("DealZone.Domain.Identity.User", "User")
@@ -2634,6 +2720,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("DealZone.Domain.Deals.Deal", b =>
                 {
                     b.Navigation("Disputes");
+
+                    b.Navigation("PurchaseOrders");
 
                     b.Navigation("Receipts");
 

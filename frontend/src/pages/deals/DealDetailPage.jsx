@@ -23,6 +23,7 @@ import { formatCurrency, formatDate } from '../../utils/format'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import OrderTimeline from '../../components/orders/OrderTimeline'
 import PaymentReceiptsCard from '../../components/orders/PaymentReceiptsCard'
+import PurchaseOrderCard from '../../components/orders/PurchaseOrderCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
@@ -494,6 +495,11 @@ export default function DealDetailPage() {
         )}
         <OrderTimeline deal={deal} />
       </Card>
+
+      {/* Numbered purchase order + PDF */}
+      {!['Cancelled', 'Legacy'].includes(deal.status) && (
+        <PurchaseOrderCard dealId={dealId} />
+      )}
 
       {/* Payments: deposit / balance receipts (after both parties confirmed the PO) */}
       {poConfirmed && !['Cancelled', 'Legacy'].includes(deal.status) && (
