@@ -33,7 +33,7 @@ export const OFFICIAL_SOCIAL_LINKS = [
 ]
 
 export default function Footer({ className = '' }) {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
 
@@ -54,7 +54,7 @@ export default function Footer({ className = '' }) {
             <Link to="/" className="hover:text-white transition-colors">{isAr ? 'الرئيسية' : 'Home'}</Link>
             <Link to="/about" className="hover:text-white transition-colors">{isAr ? 'عن المنصة' : 'About'}</Link>
             {showCatalog && (
-              <Link to="/catalog" className="hover:text-white transition-colors">{isAr ? 'الكتالوج' : 'Catalog'}</Link>
+              <Link to="/catalog" className="hover:text-white transition-colors">{t('nav.catalog')}</Link>
             )}
             <Link to="/login" className="hover:text-white transition-colors">{isAr ? 'تسجيل الدخول' : 'Sign In'}</Link>
             <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{isAr ? 'تسجيل شركة' : 'Register'}</Link>

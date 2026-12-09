@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Localization;
 using DealZone.Application.Common.Models;
 using DealZone.Application.Notifications.DTOs;
 using DealZone.Domain.Companies;
@@ -28,6 +29,27 @@ public interface INotificationService
         NotificationType type,
         string title,
         string message,
+        string? relatedEntityType = null,
+        Guid? relatedEntityId = null,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Bilingual notification: <paramref name="template"/> key "notif.x" renders "notif.x.title"/"notif.x.message"
+    /// in the reader's language. The stored Title/Message use the recipient's preferred language as a fallback.</summary>
+    Task CreateLocalizedNotificationAsync(
+        Guid userId,
+        NotificationType type,
+        LocalizedText template,
+        string? relatedEntityType = null,
+        Guid? relatedEntityId = null,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default);
+
+    Task CreateLocalizedNotificationsForCompanyMembersAsync(
+        Guid companyId,
+        IEnumerable<CompanyRole>? targetRoles,
+        NotificationType type,
+        LocalizedText template,
         string? relatedEntityType = null,
         Guid? relatedEntityId = null,
         string? idempotencyKey = null,

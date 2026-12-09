@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Localization;
 using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
@@ -652,11 +653,10 @@ public class RfqService : IRfqService
             foreach (var targetUserId in targetUserIds)
             {
                 var idempotencyKey = $"rfq-received:{rfq.Id}:{targetUserId}";
-                await _notificationService.CreateNotificationAsync(
+                await _notificationService.CreateLocalizedNotificationAsync(
                     targetUserId,
                     NotificationType.RfqReceived,
-                    "طلب عروض أسعار موجه إليك",
-                    $"تم استلام طلب عروض أسعار موجه خصيصاً لشركتكم: '{rfq.Title}' ({rfq.RfqNumber}).",
+                    new LocalizedText("notif.rfqTargeted", new Dictionary<string, string> { ["title"] = rfq.Title, ["number"] = rfq.RfqNumber }),
                     "Rfq",
                     rfq.Id,
                     idempotencyKey,
@@ -670,12 +670,11 @@ public class RfqService : IRfqService
 
             foreach (var supplierId in eligibleSupplierIds)
             {
-                await _notificationService.CreateNotificationsForCompanyMembersAsync(
+                await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
                     supplierId,
                     [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.SalesManager],
                     NotificationType.RfqPublished,
-                    "New RFQ Published",
-                    $"A new RFQ '{rfq.Title}' ({rfq.RfqNumber}) was published on DealZone.",
+                    new LocalizedText("notif.rfqPublished", new Dictionary<string, string> { ["title"] = rfq.Title, ["number"] = rfq.RfqNumber }),
                     "Rfq",
                     rfq.Id,
                     $"rfq_published_{rfq.Id}_{supplierId}",

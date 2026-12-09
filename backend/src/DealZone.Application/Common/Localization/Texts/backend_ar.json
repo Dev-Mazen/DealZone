@@ -1,0 +1,6 @@
+{
+  "notif.rfqTargeted.title": "طلب عروض أسعار موجّه ليك",
+  "notif.rfqTargeted.message": "شركتك استلمت طلب عروض أسعار موجّه ليها: '{title}' ({number}).",
+  "notif.rfqPublished.title": "طلب عروض أسعار جديد في قطاعك",
+  "notif.rfqPublished.message": "في طلب عروض أسعار جديد '{title}' ({number}) مناسب لقطاعك على DealZone."
+}

@@ -30,6 +30,7 @@ public sealed class RequireFeatureAttribute : Attribute, IAsyncResourceFilter
                 Status = StatusCodes.Status404NotFound,
                 Title = "Not Found",
                 Detail = "The requested resource was not found.",
+                Extensions = { ["code"] = DealZone.Domain.Exceptions.ErrorCodes.FeatureDisabled },
                 Instance = context.HttpContext.Request.Path,
             });
             return;

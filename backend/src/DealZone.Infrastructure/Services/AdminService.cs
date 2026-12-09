@@ -146,7 +146,7 @@ public class AdminService : IAdminService
             .Any(d => d.DocumentType == VerificationDocumentType.TaxCard);
 
         if (!hasCommercialRegister || !hasTaxCard)
-            throw new ConflictException("Cannot approve: CommercialRegister and TaxCard documents are required.");
+            throw new ConflictException("Cannot approve: CommercialRegister and TaxCard documents are required.").WithCode(ErrorCodes.VerificationDocumentsRequired);
 
         // Every uploaded document must physically exist; never approve on a missing file.
         var missing = new List<string>();
@@ -158,7 +158,7 @@ public class AdminService : IAdminService
 
         if (missing.Count > 0)
             throw new ConflictException(
-                $"Cannot approve: the file for {string.Join(", ", missing)} is missing from storage. Ask the company to upload it again.");
+                $"Cannot approve: the file for {string.Join(", ", missing)} is missing from storage. Ask the company to upload it again.").WithCode(ErrorCodes.VerificationFileMissing);
 
         var now = _dateTimeProvider.UtcNow;
         company.VerificationStatus = CompanyVerificationStatus.Approved;
@@ -287,7 +287,7 @@ public class AdminService : IAdminService
         }
         catch (FileNotFoundException)
         {
-            throw new NotFoundException("The document file is missing from storage. Ask the company to upload it again.");
+            throw new NotFoundException("The document file is missing from storage. Ask the company to upload it again.").WithCode(ErrorCodes.VerificationDocumentFileMissing);
         }
 
         return (stream, doc.ContentType, doc.FileName);

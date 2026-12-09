@@ -22,6 +22,12 @@ public class Notification : BaseEntity
 
     public string? IdempotencyKey { get; set; }
 
+    /// <summary>i18n key of the title/message ("notif.x" -> "notif.x.title"/"notif.x.message"); null for legacy text-only rows.</summary>
+    public string? TemplateKey { get; set; }
+
+    /// <summary>JSON object of placeholder values for <see cref="TemplateKey"/>.</summary>
+    public string? TemplateArgsJson { get; set; }
+
     private Notification()
     {
     }

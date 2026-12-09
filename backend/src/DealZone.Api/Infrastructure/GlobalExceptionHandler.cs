@@ -26,9 +26,16 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IHos
 
         problemDetails.Extensions["traceId"] = httpContext.TraceIdentifier;
 
+        if (exception.GetCode() is { } code)
+        {
+            problemDetails.Extensions["code"] = code;
+        }
+
         if (exception is ValidationException validationException)
         {
             problemDetails.Extensions["errors"] = validationException.Errors;
+            if (validationException.ErrorCodes.Count > 0)
+                problemDetails.Extensions["errorCodes"] = validationException.ErrorCodes;
         }
 
         if (statusCode >= StatusCodes.Status500InternalServerError)

@@ -731,7 +731,8 @@ public class NegotiationService : INegotiationService
     {
         var error = NegotiationNote.Validate(text);
         if (error is not null)
-            throw new DealZone.Application.Common.Exceptions.ValidationException(field, error);
+            throw new DealZone.Application.Common.Exceptions.ValidationException(field, error,
+                error == NegotiationNote.TooLongMessage ? ErrorCodes.NegotiationNoteTooLong : ErrorCodes.NegotiationNoteContact);
     }
 
     private Task<Dictionary<Guid, Guid?>> GetProposerAvatarsAsync(IEnumerable<Guid> userIds, CancellationToken ct)

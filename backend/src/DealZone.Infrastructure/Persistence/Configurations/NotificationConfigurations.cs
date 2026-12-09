@@ -8,6 +8,9 @@ public class NotificationConfigurations : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> builder)
     {
+        builder.Property(n => n.TemplateKey).HasMaxLength(100);
+        builder.Property(n => n.TemplateArgsJson).HasMaxLength(2000);
+
         builder.ToTable("Notifications");
 
         builder.HasKey(n => n.Id);

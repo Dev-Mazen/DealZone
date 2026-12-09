@@ -197,7 +197,7 @@ const ProductCard = memo(function ProductCard({
                   icon={<Handshake size={13} />}
                   onClick={() => onNegotiate(product)}
                 >
-                  {isAr ? 'فاوض على السعر' : 'Make an offer'}
+                  {getTranslation('marketplace.makeOffer', isAr ? 'ar' : 'en')}
                 </Button>
               )}
               {isFixed && onBuy && (

@@ -24,7 +24,7 @@ import Footer from '../../components/layout/Footer'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 
 export default function AboutPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
 
@@ -167,7 +167,7 @@ export default function AboutPage() {
                 size="lg"
                 className="w-full sm:w-auto text-base"
               >
-                {isAr ? 'استعراض الكتالوج المعتمد' : 'Explore Raw Materials'}
+                {t('about.exploreCatalog')}
               </Button>
             )}
           </div>
@@ -542,7 +542,7 @@ export default function AboutPage() {
                 size="lg"
                 className="w-full sm:w-auto text-base"
               >
-                {isAr ? 'تصفح الكتالوج' : 'Browse Materials Catalog'}
+                {t('about.browseCatalog')}
               </Button>
             )}
           </div>

@@ -1,3 +1,4 @@
+using DealZone.Domain.Exceptions;
 using DealZone.Application.Auth.DTOs;
 using DealZone.Application.Common.Validation;
 using FluentValidation;
@@ -27,9 +28,9 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 
         // Mobile is required at registration (format check only; no OTP yet).
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty().WithMessage(EgyptianMobile.RequiredMessage)
-            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage)
-            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage)
+            .NotEmpty().WithMessage(EgyptianMobile.RequiredMessage).WithErrorCode(ErrorCodes.PhoneRequired)
+            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage).WithErrorCode(ErrorCodes.PhoneInvalid)
+            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage).WithErrorCode(ErrorCodes.PhoneInvalid)
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber), ApplyConditionTo.CurrentValidator);
 
         RuleFor(x => x.PreferredLanguage)
@@ -149,8 +150,8 @@ public class UpdateProfileRequestValidator : AbstractValidator<UpdateProfileRequ
 
         // Optional here so existing accounts without a mobile keep working; valid when given.
         RuleFor(x => x.PhoneNumber)
-            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage)
-            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage)
+            .MaximumLength(30).WithMessage(EgyptianMobile.InvalidMessage).WithErrorCode(ErrorCodes.PhoneInvalid)
+            .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage).WithErrorCode(ErrorCodes.PhoneInvalid)
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
 
         RuleFor(x => x.PreferredLanguage)

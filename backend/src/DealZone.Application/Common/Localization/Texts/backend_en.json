@@ -1,0 +1,6 @@
+{
+  "notif.rfqTargeted.title": "RFQ sent to you",
+  "notif.rfqTargeted.message": "Your company received an RFQ addressed to it: '{title}' ({number}).",
+  "notif.rfqPublished.title": "New RFQ in your sector",
+  "notif.rfqPublished.message": "A new RFQ '{title}' ({number}) matches your sector on DealZone."
+}

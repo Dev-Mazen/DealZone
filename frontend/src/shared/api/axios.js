@@ -1,3 +1,4 @@
+import { getTranslation, hasTranslation } from '../../hooks/useTranslation'
 import axios from 'axios'
 
 // ============================================================
@@ -156,6 +157,20 @@ api.interceptors.response.use(
 // Error normalizer
 // ============================================================
 
+function currentLanguage() {
+  try { return localStorage.getItem('dz_lang') === 'ar' ? 'ar' : 'en' } catch { return 'en' }
+}
+
+/** Returns the translated message for `code` / `errorCodes`, or null when none is known. */
+export function translateErrorCodes(problem, lang = currentLanguage()) {
+  if (!problem) return null
+  const codes = []
+  if (problem.errorCodes && typeof problem.errorCodes === 'object') codes.push(...Object.values(problem.errorCodes).flat())
+  if (problem.code) codes.push(problem.code)
+  const texts = [...new Set(codes.filter(Boolean))].filter(hasTranslation).map((c) => getTranslation(c, lang))
+  return texts.length ? texts.join(' ') : null
+}
+
 export function buildApiError(error) {
   const problem = (error.response?.data) || {
     status: error.response?.status ?? 0,
@@ -169,11 +184,16 @@ export function buildApiError(error) {
       message = errorMessages.join(' ')
     }
   }
+  // Prefer the translated text for API error codes (the code is the i18n key), in the UI language.
+  const translated = translateErrorCodes(problem)
+  if (translated) message = translated
 
   const apiError = new Error(message)
   apiError.status = problem.status || error.response?.status || 0
   apiError.problem = problem
   apiError.validationErrors = problem.errors || null
+  apiError.code = problem.code || null
+  apiError.errorCodes = problem.errorCodes || null
 
   return apiError
 }

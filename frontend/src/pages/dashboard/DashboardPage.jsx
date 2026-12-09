@@ -101,7 +101,7 @@ const rowClass =
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user)
-  const { language } = useTranslation()
+  const { language, t: tr } = useTranslation()
   const isAr = language === 'ar'
   const t = (ar, en) => (isAr ? ar : en)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
@@ -192,7 +192,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
               <Button as={Link} to="/onboarding/verification" variant="primary" size="sm">{copy[2]}</Button>
               {showCatalog && (
-                <Button as={Link} to="/catalog" variant="outline" size="sm">{t('استعراض الكتالوج', 'Browse catalog')}</Button>
+                <Button as={Link} to="/catalog" variant="outline" size="sm">{tr('dashboard.browseCatalog')}</Button>
               )}
             </div>
           </div>
@@ -313,7 +313,7 @@ export default function DashboardPage() {
                 </Button>
                 {showCatalog && (
                   <Button as={Link} to="/marketplace" variant="outline-white" size="md">
-                    {t('تصفح السوق', 'Browse marketplace')}
+                    {tr('dashboard.browseMarketplace')}
                   </Button>
                 )}
               </>
@@ -324,7 +324,7 @@ export default function DashboardPage() {
                 </Button>
                 {showCatalog && (
                   <Button as={Link} to="/catalog/my-products" variant="outline-white" size="md" icon={<Package size={18} />}>
-                    {t('منتجاتي', 'My products')}
+                    {tr('dashboard.myProducts')}
                   </Button>
                 )}
               </>

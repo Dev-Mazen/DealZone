@@ -42,5 +42,9 @@ public class CurrentUser : ICurrentUser
     public bool IsAuthenticated => CompanyContext?.IsAuthenticated ?? (User?.Identity?.IsAuthenticated == true);
 
     public bool IsSystemAdmin => CompanyContext?.IsSystemAdmin ?? false;
+
+    public string Language =>
+        DealZone.Application.Common.Localization.BackendText.Normalize(
+            _httpContextAccessor.HttpContext?.Request.Headers.AcceptLanguage.ToString());
 }
 

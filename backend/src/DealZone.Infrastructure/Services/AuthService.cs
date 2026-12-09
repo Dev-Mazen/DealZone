@@ -606,12 +606,12 @@ public class AuthService : IAuthService
         {
             // A mobile, once set, cannot be removed (it is required); accounts that never had one stay valid.
             if (!string.IsNullOrWhiteSpace(user.PhoneNumber))
-                throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.RequiredMessage);
+                throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.RequiredMessage, ErrorCodes.PhoneRequired);
         }
         else
         {
             user.PhoneNumber = EgyptianMobile.Normalize(request.PhoneNumber)
-                ?? throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.InvalidMessage);
+                ?? throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.PhoneNumber), EgyptianMobile.InvalidMessage, ErrorCodes.PhoneInvalid);
         }
 
         if (!string.IsNullOrWhiteSpace(request.PreferredLanguage))

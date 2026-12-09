@@ -8,5 +8,8 @@ public interface ICurrentUser
     string? Role { get; }
     bool IsAuthenticated { get; }
     bool IsSystemAdmin { get; }
+
+    /// <summary>UI language of the current request ("ar" or "en"), from Accept-Language. Defaults to Arabic.</summary>
+    string Language => "ar";
 }
 
