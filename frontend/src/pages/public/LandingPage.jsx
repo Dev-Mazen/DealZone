@@ -20,6 +20,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
 import { howItWorksSteps } from '../../components/public/howItWorks'
+import SiteImage from '../../components/public/SiteImage'
 
 export default function LandingPage() {
   const { language, t: tx } = useTranslation()
@@ -79,7 +80,8 @@ export default function LandingPage() {
   ]
 
   // P2 A-02: the same steps as the about page (components/public/howItWorks.js).
-  const STEP_IMAGES = ['/images/rfqs-competitive-pricing.jpeg', '/images/marketplace-categories.jpeg', '/images/how-it-works-logistics.jpeg']
+  // P2 A-01: only the RFQ photo is kept; the other steps show the brand placeholder until real photos arrive.
+  const STEP_IMAGES = ['rfq', null, null]
   const steps = howItWorksSteps(tx).map((st, i) => ({ ...st, image: STEP_IMAGES[i] }))
 
   return (
@@ -219,12 +221,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center mb-16">
             {/* Image */}
             <div className="relative rounded-3xl overflow-hidden shadow-xl aspect-[4/3] order-2 lg:order-1">
-              <img
-                src="/images/about-why-choose-us.jpeg"
-                alt="Why choose DealZone"
-                className="w-full h-full object-cover object-center"
-                loading="lazy"
-              />
+              <SiteImage name="workshop" alt={tx('image.alt.workshop')} className="w-full h-full object-cover object-center" />
               {/* Overlay badge */}
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-white/50">
@@ -298,11 +295,10 @@ export default function LandingPage() {
               >
                 {/* Step image */}
                 <div className="relative aspect-video overflow-hidden">
-                  <img
-                    src={st.image}
+                  <SiteImage
+                    name={st.image}
                     alt={st.title}
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#06245B]/60 to-transparent" />
                   <div className="absolute bottom-3 left-4 text-3xl font-black text-white drop-shadow">
@@ -331,20 +327,12 @@ export default function LandingPage() {
       <section className="py-12 bg-[#F4F7FB] overflow-hidden">
         <div className="container max-w-6xl mx-auto px-4">
           <p className="text-center text-xs font-bold text-[#64748B] uppercase tracking-widest mb-6">
-            {isAr ? 'القطاعات الصناعية المدعومة' : 'Supported Industrial Sectors'}
+            {tx('landing.gallery.title')}
           </p>
-          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-            {[1, 2, 3, 5, 6, 7].map((n) => (
-              <div
-                key={n}
-                className="aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md hover:scale-105 transition-all duration-200"
-              >
-                <img
-                  src={`/images/industrial-${n}.jpeg`}
-                  alt={`Industrial sector ${n}`}
-                  className="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
+          <div className="grid grid-cols-3 gap-3 max-w-3xl mx-auto">
+            {['fabrics', 'yarns', 'workshops'].map((k) => (
+              <div key={k} className="aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm">
+                <SiteImage alt={tx(`image.gallery.${k}`)} label={tx(`image.gallery.${k}`)} className="w-full h-full" />
               </div>
             ))}
           </div>

@@ -1016,6 +1016,13 @@ const en = {
   'about.pain.discovery.title': "Hard to know which supplier to trust",
   'about.pain.discovery.desc': "Finding suppliers depends on personal contacts, with no checked record of who is reliable.",
   'terms.directPurchase.standard': "Standard direct-order terms: the supplier confirms price and availability, then both parties confirm the purchase order.",
+  'image.placeholder': "Photo coming soon",
+  'image.alt.workshop': "A workshop team reviewing materials",
+  'image.alt.rfq': "A buyer preparing a request for quotation",
+  'image.gallery.fabrics': "Fabrics",
+  'image.gallery.yarns': "Yarns",
+  'image.gallery.workshops': "Workshops",
+  'landing.gallery.title': "Raw materials and the people who work with them",
 }
 
 const ar = {
@@ -2031,6 +2038,13 @@ const ar = {
   'about.pain.discovery.title': "صعب تعرف تثق في أنهي مورد",
   'about.pain.discovery.desc': "البحث عن موردين بيعتمد على المعارف، من غير سجل متراجع يقول مين يتعتمد عليه.",
   'terms.directPurchase.standard': "شروط الطلب المباشر: المورد بيأكد السعر والتوافر، وبعدين الطرفين بيأكدوا أمر الشراء.",
+  'image.placeholder': "الصورة هتتضاف قريباً",
+  'image.alt.workshop': "فريق في ورشة بيراجع الخامات",
+  'image.alt.rfq': "مشتري بيجهّز طلب عرض سعر",
+  'image.gallery.fabrics': "أقمشة",
+  'image.gallery.yarns': "خيوط",
+  'image.gallery.workshops': "ورش",
+  'landing.gallery.title': "الخامات والناس اللي بتشتغل بيها",
 }
 
 export const translations = { en, ar }

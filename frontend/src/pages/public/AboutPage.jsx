@@ -23,6 +23,7 @@ import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { howItWorksSteps } from '../../components/public/howItWorks'
+import SiteImage from '../../components/public/SiteImage'
 
 export default function AboutPage() {
   const { language, t } = useTranslation()
@@ -107,12 +108,7 @@ export default function AboutPage() {
       <section className="relative overflow-hidden min-h-[70vh] flex items-center text-white">
         {/* Background image */}
         <div className="absolute inset-0 z-0">
-          <img
-            src="/images/about-why-choose-us.jpeg"
-            alt="About DealZone — industrial procurement platform"
-            className="w-full h-full object-cover object-center"
-            loading="eager"
-          />
+          <SiteImage name="workshop" alt={t('image.alt.workshop')} className="w-full h-full object-cover object-center" eager />
           <div className="absolute inset-0 bg-gradient-to-br from-[#06245B]/95 via-[#0A3078]/90 to-[#1266D6]/85" />
         </div>
 
@@ -252,12 +248,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             {/* Image side */}
             <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/3] order-2 lg:order-1">
-              <img
-                src="/images/how-it-works-logistics.jpeg"
-                alt="How DealZone logistics and procurement works"
-                className="w-full h-full object-cover object-center"
-                loading="lazy"
-              />
+              <SiteImage alt={t('how.heading')} className="w-full h-full" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#06245B]/70 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6">
                 <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-4 shadow-xl">
@@ -329,12 +320,7 @@ export default function AboutPage() {
             {/* Buyers card with image */}
             <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300">
               <div className="relative h-48 overflow-hidden">
-                <img
-                  src="/images/rfqs-competitive-pricing.jpeg"
-                  alt="For industrial buyers"
-                  className="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
+                <SiteImage name="rfq" alt={t('image.alt.rfq')} className="w-full h-full object-cover object-center" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#06245B]/80 via-[#06245B]/20 to-transparent" />
                 <div className="absolute bottom-4 left-6">
                   <div className="w-12 h-12 rounded-2xl bg-[#06245B] text-white flex items-center justify-center shadow-md">
@@ -369,12 +355,7 @@ export default function AboutPage() {
             {/* Suppliers card with image */}
             <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300">
               <div className="relative h-48 overflow-hidden">
-                <img
-                  src="/images/marketplace-categories.jpeg"
-                  alt="For raw material suppliers"
-                  className="w-full h-full object-cover object-center"
-                  loading="lazy"
-                />
+                <SiteImage alt={t('image.placeholder')} className="w-full h-full" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1266D6]/80 via-[#1266D6]/20 to-transparent" />
                 <div className="absolute bottom-4 left-6">
                   <div className="w-12 h-12 rounded-2xl bg-[#00D9F5] text-[#06245B] flex items-center justify-center shadow-md">
