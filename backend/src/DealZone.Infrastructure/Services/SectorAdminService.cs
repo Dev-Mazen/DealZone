@@ -1,6 +1,7 @@
 using DealZone.Application.Admin.DTOs;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Common.Models;
 using DealZone.Domain.Exceptions;
 using DealZone.Domain.Rfqs;
 using DealZone.Infrastructure.Persistence;
@@ -75,6 +76,67 @@ public class SectorAdminService : ISectorAdminService
                     productRoots.Count(r => r == c.Id));
             })
             .ToList();
+    }
+
+    public async Task<PagedResult<ClosedSectorDemandRow>> ListDemandAsync(ClosedSectorDemandFilter filter, CancellationToken cancellationToken = default)
+    {
+        var page = Math.Max(1, filter.PageNumber);
+        var size = Math.Clamp(filter.PageSize, 1, 100);
+
+        var query = _db.Rfqs.AsNoTracking().Where(r => !r.IsDeleted && r.ClosedSectorDemand);
+        if (filter.FromUtc.HasValue) query = query.Where(r => r.CreatedAtUtc >= filter.FromUtc.Value);
+        if (filter.ToUtc.HasValue) query = query.Where(r => r.CreatedAtUtc <= filter.ToUtc.Value);
+
+        // Narrow projection (no contact columns); the sector is the root of the category tree, so it is resolved in memory.
+        var rows = await query
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .Select(r => new
+            {
+                r.Id, r.RfqNumber, r.DeliveryGovernorate, r.CreatedAtUtc, r.TargetCategoryId,
+                BuyerTradeName = r.BuyerCompany!.TradeName,
+                Items = r.Items.OrderBy(i => i.LineNumber).Select(i => new
+                {
+                    i.CategoryId, i.MaterialName, i.Quantity,
+                    UnitCode = i.UnitOfMeasure != null ? i.UnitOfMeasure.Code : null,
+                    UnitNameAr = i.UnitOfMeasure != null ? i.UnitOfMeasure.NameAr : null,
+                    UnitNameEn = i.UnitOfMeasure != null ? i.UnitOfMeasure.NameEn : null,
+                    i.Unit,
+                }).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        var categories = await _db.MaterialCategories.AsNoTracking()
+            .Select(c => new { c.Id, c.ParentCategoryId, c.Code, c.NameAr, c.NameEn })
+            .ToListAsync(cancellationToken);
+        var byId = categories.ToDictionary(c => c.Id);
+        var rootOf = (Guid id) =>
+        {
+            var current = byId[id];
+            for (var depth = 0; depth < 32 && current.ParentCategoryId.HasValue && byId.TryGetValue(current.ParentCategoryId.Value, out var p); depth++)
+                current = p;
+            return current;
+        };
+
+        var list = rows
+            .Select(r =>
+            {
+                var first = r.Items.FirstOrDefault();
+                var categoryId = first?.CategoryId ?? r.TargetCategoryId;
+                if (categoryId is null || !byId.ContainsKey(categoryId.Value)) return null;
+                var sector = rootOf(categoryId.Value);
+                return new ClosedSectorDemandRow(
+                    r.Id, r.RfqNumber, sector.Id, sector.Code, sector.NameAr, sector.NameEn,
+                    first?.MaterialName ?? string.Empty, first?.Quantity ?? 0,
+                    first?.UnitCode ?? first?.Unit.ToString() ?? string.Empty,
+                    first?.UnitNameAr ?? string.Empty, first?.UnitNameEn ?? first?.Unit.ToString() ?? string.Empty,
+                    r.Items.Count, r.DeliveryGovernorate, r.BuyerTradeName, r.CreatedAtUtc);
+            })
+            .Where(x => x != null && (!filter.SectorId.HasValue || x.SectorId == filter.SectorId.Value))
+            .Select(x => x!)
+            .ToList();
+
+        var paged = list.Skip((page - 1) * size).Take(size).ToList();
+        return PagedResult<ClosedSectorDemandRow>.Create(paged, page, size, list.Count);
     }
 
     public async Task<SectorGateRow> SetOpenAsync(Guid sectorId, bool isOpen, CancellationToken cancellationToken = default)

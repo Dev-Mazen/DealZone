@@ -691,6 +691,17 @@ const en = {
   'rfq.spec.choose': "Select",
   'rfq.spec.required': "This specification is required",
   'rfq.spec.invalid': "This specification value is not valid",
+  'admin.demand.title': "Closed-sector demand",
+  'admin.demand.subtitle': "Requests that arrived while their sector was closed. Buyers are shown by trade name only; no contact data.",
+  'admin.demand.sector': "Sector",
+  'admin.demand.material': "Material",
+  'admin.demand.quantity': "Quantity",
+  'admin.demand.governorate': "Governorate",
+  'admin.demand.buyer': "Buyer company",
+  'admin.demand.from': "From",
+  'admin.demand.to': "To",
+  'admin.demand.empty': "No requests yet for closed sectors.",
+  'admin.demand.loadError': "Could not load the demand list. Try again.",
 }
 
 const ar = {
@@ -1381,6 +1392,17 @@ const ar = {
   'rfq.spec.choose': "اختر",
   'rfq.spec.required': "المواصفة دي مطلوبة",
   'rfq.spec.invalid': "قيمة المواصفة دي مش صحيحة",
+  'admin.demand.title': "الطلب على القطاعات المقفولة",
+  'admin.demand.subtitle': "طلبات وصلت والقطاع بتاعها مقفول. المشتري بيظهر باسمه التجاري بس، من غير أي بيانات تواصل.",
+  'admin.demand.sector': "القطاع",
+  'admin.demand.material': "المادة",
+  'admin.demand.quantity': "الكمية",
+  'admin.demand.governorate': "المحافظة",
+  'admin.demand.buyer': "شركة المشتري",
+  'admin.demand.from': "من",
+  'admin.demand.to': "إلى",
+  'admin.demand.empty': "مفيش طلبات لسه على القطاعات المقفولة.",
+  'admin.demand.loadError': "مقدرناش نحمّل قايمة الطلب. جرّب تاني.",
 }
 
 export const translations = { en, ar }

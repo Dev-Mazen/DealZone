@@ -21,6 +21,11 @@ public class AdminSectorsController : ApiControllerBase
     public async Task<IActionResult> List(CancellationToken cancellationToken)
         => Ok(await _sectors.ListAsync(cancellationToken));
 
+    /// <summary>Closed-sector demand: RFQs that arrived while their sector was closed. No contact data.</summary>
+    [HttpGet("demand")]
+    public async Task<IActionResult> Demand([FromQuery] ClosedSectorDemandFilter filter, CancellationToken cancellationToken)
+        => Ok(await _sectors.ListDemandAsync(filter, cancellationToken));
+
     /// <summary>All spec templates, including the drafts of closed sectors.</summary>
     [HttpGet("spec-templates")]
     public async Task<IActionResult> SpecTemplates(

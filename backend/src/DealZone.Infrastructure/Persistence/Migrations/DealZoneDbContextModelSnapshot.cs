@@ -2300,6 +2300,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("ClosedSectorDemand")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTimeOffset>("ClosingDateUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -2409,6 +2414,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("AwardedOfferId");
 
                     b.HasIndex("BuyerCompanyId");
+
+                    b.HasIndex("ClosedSectorDemand");
 
                     b.HasIndex("DeliveryGovernorateCode");
 

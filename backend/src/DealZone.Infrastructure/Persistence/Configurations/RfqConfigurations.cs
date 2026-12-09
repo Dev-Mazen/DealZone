@@ -45,6 +45,11 @@ public class RfqConfiguration : IEntityTypeConfiguration<Rfq>
             .HasMaxLength(10)
             .HasDefaultValue("EGP");
 
+        builder.Property(r => r.ClosedSectorDemand)
+            .HasDefaultValue(false);
+
+        builder.HasIndex(r => r.ClosedSectorDemand);
+
         builder.Property(r => r.Notes)
             .HasMaxLength(2000);
 

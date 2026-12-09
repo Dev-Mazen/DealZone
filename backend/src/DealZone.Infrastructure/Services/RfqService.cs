@@ -103,6 +103,12 @@ public class RfqService : IRfqService
 
         var rfqNumber = await _rfqNumberGenerator.NextRfqNumberAsync(now, cancellationToken);
 
+        // Demand test: remember that this RFQ was submitted while its sector was closed.
+        var closedSectorDemand = request.PublishImmediately
+            && await IsSectorClosedAsync(
+                (request.Items ?? []).Select(i => i.CategoryId).Concat(request.TargetCategoryId.HasValue ? [request.TargetCategoryId.Value] : []),
+                cancellationToken);
+
         var rfq = new Rfq
         {
             RfqNumber = rfqNumber,
@@ -121,7 +127,8 @@ public class RfqService : IRfqService
             TargetBudget = request.TargetBudget,
             Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
             Notes = request.Notes?.Trim(),
-            TargetSupplierCompanyId = request.TargetSupplierCompanyId
+            TargetSupplierCompanyId = request.TargetSupplierCompanyId,
+            ClosedSectorDemand = closedSectorDemand
         };
 
         if (request.Items != null && request.Items.Count > 0)
@@ -474,6 +481,7 @@ public class RfqService : IRfqService
 
         rfq.Status = RfqStatus.Published;
         rfq.PublishedAtUtc = now;
+        rfq.ClosedSectorDemand = await IsSectorClosedAsync(rfq, cancellationToken);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -703,10 +711,15 @@ public class RfqService : IRfqService
     }
 
     /// <summary>True when none of the RFQ's categories (items + target) belongs to an open sector.</summary>
-    private async Task<bool> IsSectorClosedAsync(Rfq rfq, CancellationToken cancellationToken)
+    private Task<bool> IsSectorClosedAsync(Rfq rfq, CancellationToken cancellationToken)
     {
         var ids = rfq.Items.Select(i => i.CategoryId).ToList();
         if (rfq.TargetCategoryId.HasValue) ids.Add(rfq.TargetCategoryId.Value);
+        return IsSectorClosedAsync(ids, cancellationToken);
+    }
+
+    private async Task<bool> IsSectorClosedAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
         var closed = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
         return closed.Count > 0 && SectorGate.IsRfqInClosedSector(ids, closed);
     }

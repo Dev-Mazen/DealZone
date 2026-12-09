@@ -5,6 +5,7 @@ import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatQuantity } from '../../utils/format'
+import ClosedSectorDemand from './ClosedSectorDemand'
 
 /** Admin sector gate: open or close a sector (no code change). Shows the demand so the decision is informed. */
 export default function AdminSectorsPage() {
@@ -106,6 +107,7 @@ export default function AdminSectorsPage() {
         </div>
       )}
       <p className="text-xs text-[#64748B]">{t('admin.sectors.note')}</p>
+      <ClosedSectorDemand sectors={data || []} />
     </div>
   )
 }

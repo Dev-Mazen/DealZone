@@ -57,6 +57,7 @@ export const adminService = {
 
   // Sector gate: list sectors with demand, open or close one
   getSectors: () => api.get('/admin/sectors').then((r) => r.data),
+  getClosedSectorDemand: (params) => api.get('/admin/sectors/demand', { params }).then((r) => r.data),
   setSectorOpen: (id, isOpen) => api.put(`/admin/sectors/${id}/open`, { isOpen }).then((r) => r.data),
 
   exportCompaniesCsv: () =>

@@ -23,6 +23,12 @@ public class Rfq : AuditableEntity, ISoftDelete, IConcurrencyToken
     public string DeliveryCity { get; set; } = string.Empty;
     public string DeliveryAddress { get; set; } = string.Empty;
 
+    /// <summary>
+    /// True when the RFQ was submitted while its sector was closed (the demand test). Set once at submit time
+    /// and never changed afterwards, even when the sector opens later.
+    /// </summary>
+    public bool ClosedSectorDemand { get; set; }
+
     public Guid? TargetCategoryId { get; set; }
     public MaterialCategory? TargetCategory { get; set; }
 
