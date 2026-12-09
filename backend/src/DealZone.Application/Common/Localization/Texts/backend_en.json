@@ -169,5 +169,19 @@
   "notif.legacy.shipmentTracking.title": "Shipment tracking updated",
   "notif.legacy.shipmentTracking.message": "Tracking information was updated for shipment {shipment} on deal {number}.",
   "notif.legacy.shipmentStatus.title": "Shipment status updated",
-  "notif.legacy.shipmentStatus.message": "Shipment {shipment} for deal {number} is now: {status}."
+  "notif.legacy.shipmentStatus.message": "Shipment {shipment} for deal {number} is now: {status}.",
+  "shipment.status.Preparing": "Preparing",
+  "shipment.status.OutForDelivery": "Out for delivery",
+  "shipment.status.InTransit": "In transit",
+  "shipment.status.Delayed": "Delayed",
+  "shipment.status.Delivered": "Delivered",
+  "shipment.status.Failed": "Delivery failed",
+  "shipment.status.Returned": "Returned",
+  "shipment.status.Legacy": "Legacy",
+  "notif.shipmentStatus.title": "Order {number}: shipment {status}",
+  "notif.shipmentStatus.message": "The shipment of order {number} is now: {status}.",
+  "notif.shipmentDelivered.title": "Order {number}: please confirm receipt",
+  "notif.shipmentDelivered.message": "The supplier marked the shipment of order {number} as delivered. Please confirm that you received it and that it matches the specification.",
+  "notif.shipmentEtaOverdue.title": "Shipment overdue: order {number}",
+  "notif.shipmentEtaOverdue.message": "The expected delivery time of order {number} has passed with no shipment update."
 }

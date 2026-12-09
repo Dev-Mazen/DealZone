@@ -69,6 +69,7 @@ public class DealZoneDbContext : DbContext
     public DbSet<DealZone.Domain.Geography.Governorate> Governorates => Set<DealZone.Domain.Geography.Governorate>();
     public DbSet<ShippingProvider> ShippingProviders => Set<ShippingProvider>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<ShipmentEvent> ShipmentEvents => Set<ShipmentEvent>();
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<EmailOutbox> EmailOutbox => Set<EmailOutbox>();

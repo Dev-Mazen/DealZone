@@ -68,6 +68,19 @@ public static class ErrorCodes
     public const string CommissionMinGreaterThanMax = "commission.minGreaterThanMax";
     public const string CommissionFreeDealsInvalid = "commission.freeDealsInvalid";
 
+    public const string ShipmentDealNotReady = "shipment.dealNotReady";
+    public const string ShipmentAlreadyActive = "shipment.alreadyActive";
+    public const string ShipmentTransitionInvalid = "shipment.transitionInvalid";
+    public const string ShipmentStatusInvalid = "shipment.statusInvalid";
+    public const string ShipmentDriverRequired = "shipment.driverRequired";
+    public const string ShipmentDriverInvalid = "shipment.driverInvalid";
+    public const string ShipmentEtaInvalid = "shipment.etaInvalid";
+    public const string ShipmentLinkInvalid = "shipment.linkInvalid";
+    public const string ShipmentLinkDomain = "shipment.linkDomain";
+    public const string ShipmentNoteInvalid = "shipment.noteInvalid";
+    public const string ShipmentProviderUnavailable = "shipment.providerUnavailable";
+    public const string ShipmentSignatureInvalid = "shipment.signatureInvalid";
+
     /// <summary>Attaches a code to any exception; the global handler copies it to the response.</summary>
     public static TException WithCode<TException>(this TException exception, string code) where TException : Exception
     {

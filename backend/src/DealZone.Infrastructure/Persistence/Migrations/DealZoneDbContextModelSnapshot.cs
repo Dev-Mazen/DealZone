@@ -2702,8 +2702,32 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("DriverName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DriverPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTimeOffset?>("EstimatedDeliveryDateUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("Eta")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EtaAlertSentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ExternalTrackingNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double?>("LastLat")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("LastLng")
+                        .HasColumnType("float");
 
                     b.Property<DateTimeOffset?>("LastModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -2711,6 +2735,13 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("LastUpdateAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LiveLocationUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
@@ -2723,6 +2754,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("PickupDateUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ProviderCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -2738,6 +2773,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ShippingProviderId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -2748,6 +2786,13 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Property<string>("TrackingNumber")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TrackingStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VehiclePlate")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
 
@@ -2760,7 +2805,68 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Status");
 
+                    b.HasIndex("TrackingStatus");
+
+                    b.HasIndex("ProviderCode", "ExternalTrackingNumber");
+
                     b.ToTable("Shipments", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Shipping.ShipmentEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExternalEventId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double?>("Lat")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Lng")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Origin")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PhotoContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhotoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RawPayload")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShipmentId", "ExternalEventId")
+                        .IsUnique()
+                        .HasFilter("[ExternalEventId] IS NOT NULL");
+
+                    b.HasIndex("ShipmentId", "Timestamp");
+
+                    b.ToTable("ShipmentEvents", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Shipping.ShippingProvider", b =>
@@ -3413,6 +3519,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("ShippingProvider");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Shipping.ShipmentEvent", b =>
+                {
+                    b.HasOne("DealZone.Domain.Shipping.Shipment", "Shipment")
+                        .WithMany("Events")
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Shipment");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Catalog.MaterialCategory", b =>
                 {
                     b.Navigation("Materials");
@@ -3480,6 +3597,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Offers");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Shipping.Shipment", b =>
+                {
+                    b.Navigation("Events");
                 });
 #pragma warning restore 612, 618
         }

@@ -51,4 +51,13 @@ public class BackgroundJobOptions
 
     /// <summary>First retry delay in seconds; it doubles on every further attempt (capped at 6 hours).</summary>
     public int EmailOutboxBaseDelaySeconds { get; set; } = 60;
+
+    /// <summary>Enable the worker that polls partner shipments and alerts the admin about overdue ETAs.</summary>
+    public bool EnableShipmentJob { get; set; } = true;
+
+    /// <summary>Seconds between shipment job runs.</summary>
+    public int ShipmentJobIntervalSeconds { get; set; } = 300;
+
+    /// <summary>Maximum shipments handled per run (polling and ETA alerts each).</summary>
+    public int ShipmentJobBatchSize { get; set; } = 50;
 }

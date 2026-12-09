@@ -174,6 +174,16 @@ public class ShippingAndReviewIntegrationTests
         return (dealId, buyerToken, supplierToken);
     }
 
+    /// <summary>A shipment can only be opened once the deposit is confirmed: move the confirmed test deal there.</summary>
+    private static async Task MoveToDepositPaidAsync(DealZoneWebApplicationFactory factory, Guid dealId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DealZoneDbContext>();
+        var deal = await db.Deals.SingleAsync(d => d.Id == dealId);
+        deal.Status = DealZone.Domain.Deals.OrderStatus.DepositPaid;
+        await db.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task BuyerAndSupplier_CannotCreateOrMutateShipment_ReturnsForbidden()
     {
@@ -181,6 +191,7 @@ public class ShippingAndReviewIntegrationTests
         var client = factory.CreateClient();
 
         var (dealId, buyerToken, supplierToken) = await CreateConfirmedDealAsync(factory, client, "ship_perm");
+        await MoveToDepositPaidAsync(factory, dealId);
         var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.perm@dealzone.eg");
 
         var shipReq = new CreateShipmentRequest(
@@ -224,6 +235,7 @@ public class ShippingAndReviewIntegrationTests
         var client = factory.CreateClient();
 
         var (dealId, _, _) = await CreateConfirmedDealAsync(factory, client, "ship1");
+        await MoveToDepositPaidAsync(factory, dealId);
         var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.prog@dealzone.eg");
 
         // Admin creates shipment
@@ -254,7 +266,7 @@ public class ShippingAndReviewIntegrationTests
         // CRITICAL CHECK: Deal must NOT be automatically Completed!
         var dealRes = await client.GetAsync($"/api/v1/deals/{dealId}");
         var deal = await dealRes.Content.ReadFromJsonAsync<DealDetailResponse>(JsonOptions);
-        Assert.Equal("InProgress", deal!.Status);
+        Assert.Equal("DepositPaid", deal!.Status);
         Assert.Null(deal.CompletedAtUtc);
     }
 
@@ -265,6 +277,7 @@ public class ShippingAndReviewIntegrationTests
         var client = factory.CreateClient();
 
         var (dealId, buyerToken, supplierToken) = await CreateConfirmedDealAsync(factory, client, "ship2");
+        await MoveToDepositPaidAsync(factory, dealId);
         var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.read@dealzone.eg");
         var (thirdPartyToken, _) = await CreateVerifiedCompanyAsync(factory, client, "third.ship@dealzone.eg", "Third Party Cargo", "ThirdCargo");
 

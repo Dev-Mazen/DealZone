@@ -1,11 +1,13 @@
 using System.Text;
 using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Shipping.Tracking;
 using DealZone.Domain.Companies;
 using DealZone.Infrastructure.Authorization;
 using DealZone.Infrastructure.BackgroundJobs;
 using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
 using DealZone.Infrastructure.Services;
+using DealZone.Infrastructure.Shipping;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -211,6 +213,12 @@ public static class DependencyInjection
         services.AddScoped<IPaymentReceiptService, PaymentReceiptService>();
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         services.AddScoped<IShippingService, ShippingService>();
+        services.Configure<ShippingSettings>(configuration.GetSection(ShippingSettings.SectionName));
+        services.AddSingleton<IShipmentTrackingProvider, ManualProvider>();
+        services.AddSingleton<IShipmentTrackingProvider, BostaProvider>();   // stub, flag OFF
+        services.AddSingleton<IShipmentTrackingProvider, TrellaProvider>();  // stub, flag OFF
+        services.AddSingleton<IShipmentProviderRegistry, ShipmentProviderRegistry>();
+        services.AddScoped<IShipmentTrackingService, ShipmentTrackingService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IRfqNumberGenerator, RfqNumberGenerator>();
@@ -224,6 +232,7 @@ public static class DependencyInjection
         services.AddScoped<ITokenCleanupProcessor, TokenCleanupProcessor>();
         services.AddHostedService<OfferExpiryBackgroundService>();
         services.AddHostedService<TokenCleanupBackgroundService>();
+        services.AddHostedService<ShipmentTrackingBackgroundService>();
 
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 

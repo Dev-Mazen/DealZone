@@ -169,5 +169,19 @@
   "notif.legacy.shipmentTracking.title": "تحديث في تتبّع الشحنة",
   "notif.legacy.shipmentTracking.message": "تم تحديث بيانات تتبّع الشحنة {shipment} للصفقة {number}.",
   "notif.legacy.shipmentStatus.title": "تحديث حالة الشحنة",
-  "notif.legacy.shipmentStatus.message": "الشحنة {shipment} للصفقة {number} حالتها دلوقتي: {status}."
+  "notif.legacy.shipmentStatus.message": "الشحنة {shipment} للصفقة {number} حالتها دلوقتي: {status}.",
+  "shipment.status.Preparing": "قيد التجهيز",
+  "shipment.status.OutForDelivery": "خرجت للتسليم",
+  "shipment.status.InTransit": "في الطريق",
+  "shipment.status.Delayed": "متأخرة",
+  "shipment.status.Delivered": "تم التسليم",
+  "shipment.status.Failed": "فشل التسليم",
+  "shipment.status.Returned": "مرتجعة",
+  "shipment.status.Legacy": "قديمة",
+  "notif.shipmentStatus.title": "الطلب {number}: الشحنة {status}",
+  "notif.shipmentStatus.message": "حالة شحنة الطلب {number} بقت: {status}.",
+  "notif.shipmentDelivered.title": "الطلب {number}: من فضلك أكّد الاستلام",
+  "notif.shipmentDelivered.message": "المورّد سجّل إن شحنة الطلب {number} اتسلّمت. من فضلك أكّد إنك استلمتها وإنها مطابقة للمواصفات.",
+  "notif.shipmentEtaOverdue.title": "شحنة متأخرة: الطلب {number}",
+  "notif.shipmentEtaOverdue.message": "موعد التسليم المتوقع للطلب {number} عدّى من غير أي تحديث للشحنة."
 }

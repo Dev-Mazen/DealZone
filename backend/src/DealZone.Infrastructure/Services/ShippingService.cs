@@ -80,11 +80,11 @@ public class ShippingService : IShippingService
             .FirstOrDefaultAsync(d => d.Id == dealId, cancellationToken)
             ?? throw new NotFoundException($"Deal with ID '{dealId}' was not found.");
 
-        // Shipping is arranged only after both parties confirmed the purchase order, up to delivery.
-        if (!deal.IsPurchaseOrderConfirmed || deal.Status is not (OrderStatus.Confirmed or OrderStatus.DepositPaid))
+        // A shipment can be opened only once the deposit is confirmed (item 16).
+        if (!deal.IsPurchaseOrderConfirmed || deal.Status != OrderStatus.DepositPaid)
         {
-            throw new ConflictException($"Shipments can only be created after both parties confirm the purchase order and before delivery. Current status: '{deal.Status}'.")
-                .WithCode(OrderStatusTransitions.InvalidTransitionCode);
+            throw new ConflictException($"Shipments can only be created once the deposit is confirmed. Current status: '{deal.Status}'.")
+                .WithCode(ErrorCodes.ShipmentDealNotReady);
         }
 
         // Prevent duplicate active shipments for the same deal
@@ -124,8 +124,15 @@ public class ShippingService : IShippingService
             EstimatedDeliveryDateUtc = request.EstimatedDeliveryDateUtc,
             Notes = request.Notes,
             TrackingEventsJson = JsonSerializer.Serialize(initialEvents),
+            TrackingStatus = ShipmentTrackingStatus.Preparing,
+            LastUpdateAt = now,
             CreatedAtUtc = now
         };
+        shipment.Events.Add(new ShipmentEvent
+        {
+            Status = ShipmentTrackingStatus.Preparing, Timestamp = now, Origin = ShipmentEventOrigin.Admin,
+            ActorUserId = userId, Note = request.Notes,
+        });
 
         // The order status is driven by receipts and delivery confirmation, not by shipment creation.
         deal.StartedAtUtc ??= now;
@@ -793,6 +800,16 @@ public class ShippingService : IShippingService
         DateTimeOffset now)
     {
         shipment.Status = newStatus;
+        shipment.TrackingStatus = ShipmentTrackingStatuses.FromLegacy(newStatus);
+        shipment.LastUpdateAt = now;
+        if (shipment.TrackingStatus != ShipmentTrackingStatus.Legacy)
+        {
+            _context.ShipmentEvents.Add(new ShipmentEvent
+            {
+                ShipmentId = shipment.Id, Status = shipment.TrackingStatus, Timestamp = now,
+                Origin = ShipmentEventOrigin.Admin, ActorUserId = _currentUser.Id, Note = description,
+            });
+        }
 
         if (newStatus == ShipmentStatus.PickedUp && !shipment.PickupDateUtc.HasValue)
         {
