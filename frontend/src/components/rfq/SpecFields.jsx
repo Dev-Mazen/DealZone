@@ -72,21 +72,23 @@ export default function SpecFields({ fields, index, register }) {
   )
 }
 
-/** Read-only list of an RFQ item's spec values, labelled from the template (raw key/value when the template is gone). */
-export function SpecValuesList({ values, fields }) {
-  const { language } = useTranslation()
+/**
+ * Read-only list of an RFQ item's spec values. Labels come with the RFQ (resolved by the API in both languages,
+ * whatever the sector's state); a field the template no longer has gets a generic label, never the raw key.
+ */
+export function SpecValuesList({ display }) {
+  const { t, language } = useTranslation()
   const isAr = language === 'ar'
-  const entries = Object.entries(values || {})
-  if (!entries.length) return null
+  if (!display?.length) return null
   return (
     <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs" data-testid="spec-values">
-      {entries.map(([key, value]) => {
-        const f = (fields || []).find((x) => x.key === key)
-        const option = f?.options?.find((o) => o.value === value)
+      {display.map((d) => {
+        const label = (isAr ? d.labelAr : d.labelEn) || t('rfq.spec.generic')
+        const value = (isAr ? d.valueAr : d.valueEn) || d.value
         return (
-          <div key={key} className="flex gap-1">
-            <dt className="text-[#64748B]">{f ? labelOf(f, isAr) : key}:</dt>
-            <dd className="text-[#1E293B] font-medium">{option ? labelOf(option, isAr) : value}</dd>
+          <div key={d.key} className="flex gap-1">
+            <dt className="text-[#64748B]">{label}:</dt>
+            <dd className="text-[#1E293B] font-medium">{value}</dd>
           </div>
         )
       })}

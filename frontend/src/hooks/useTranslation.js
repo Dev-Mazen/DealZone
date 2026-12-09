@@ -702,6 +702,7 @@ const en = {
   'admin.demand.to': "To",
   'admin.demand.empty': "No requests yet for closed sectors.",
   'admin.demand.loadError': "Could not load the demand list. Try again.",
+  'rfq.spec.generic': "Specification",
 }
 
 const ar = {
@@ -1403,6 +1404,7 @@ const ar = {
   'admin.demand.to': "إلى",
   'admin.demand.empty': "مفيش طلبات لسه على القطاعات المقفولة.",
   'admin.demand.loadError': "مقدرناش نحمّل قايمة الطلب. جرّب تاني.",
+  'rfq.spec.generic': "مواصفة",
 }
 
 export const translations = { en, ar }

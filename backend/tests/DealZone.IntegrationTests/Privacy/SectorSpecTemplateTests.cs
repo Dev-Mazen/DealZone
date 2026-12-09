@@ -122,6 +122,30 @@ public class SectorSpecTemplateTests
     }
 
     [Fact]
+    public async Task DetailKeepsLabels_AfterTheSectorIsClosed_AndGenericWhenFieldIsGone()
+    {
+        var rfq = await Create(_cotton, GoodTextile());
+        _textiles.IsOpen = false;
+        _db.SaveChanges();
+
+        var detail = await Service().GetRfqByIdAsync(rfq.Id);
+        var display = detail.Items.Single().SpecDisplay!;
+        var gsm = display.Single(d => d.Key == "gsm");
+        Assert.Equal("Weight (GSM)", gsm.LabelEn);
+        Assert.Matches("[؀-ۿ]", gsm.LabelAr);
+        var unit = display.Single(d => d.Key == "quantityUnit");
+        Assert.Equal("Metre", unit.ValueEn);
+        Assert.Equal("متر", unit.ValueAr);
+
+        // the template changed later: a removed field has no label (the UI shows a generic one, never the key)
+        _textiles.SpecTemplateJson = SpecTemplates.Serialize(SpecTemplates.Parse(_textiles.SpecTemplateJson).Where(f => f.Key != "gsm"));
+        _db.SaveChanges();
+        var after = (await Service().GetRfqByIdAsync(rfq.Id)).Items.Single().SpecDisplay!;
+        Assert.Null(after.Single(d => d.Key == "gsm").LabelEn);
+        Assert.Equal("180", after.Single(d => d.Key == "gsm").Value);
+    }
+
+    [Fact]
     public async Task UnknownKeys_AreDropped()
     {
         var spec = GoodTextile();

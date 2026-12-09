@@ -287,7 +287,8 @@ public class RfqService : IRfqService
             canSeeBuyerContact = deals.Any(d => ContactVisibility.CanSeeBuyerContact(callerCompany.Id, rfq.BuyerCompanyId, false, d));
         }
 
-        return MapToDetailResponse(rfq, isOwner, canSeeBuyerContact: canSeeBuyerContact,
+        var specFields = await SpecTemplates.FieldsByCategoryAsync(_context, rfq.Items.Select(i => i.CategoryId), cancellationToken);
+        return MapToDetailResponse(rfq, isOwner, canSeeBuyerContact: canSeeBuyerContact, specFields: specFields,
             sectorClosed: await IsSectorClosedAsync(rfq, cancellationToken));
     }
 
@@ -861,7 +862,8 @@ public class RfqService : IRfqService
         int activeOffersCount = activeOffers.Count;
 
         var isOwner = rfq.BuyerCompanyId == callerCompanyId;
-        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount, canSeeBuyerContact: isOwner,
+        var specFields = await SpecTemplates.FieldsByCategoryAsync(_context, rfq.Items.Select(i => i.CategoryId), cancellationToken);
+        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount, canSeeBuyerContact: isOwner, specFields: specFields,
             sectorClosed: await IsSectorClosedAsync(rfq, cancellationToken));
     }
 
@@ -878,7 +880,8 @@ public class RfqService : IRfqService
         decimal? lowestActiveOfferAmount = null,
         int activeOffersCount = 0,
         bool canSeeBuyerContact = false,
-        bool sectorClosed = false)
+        bool sectorClosed = false,
+        IReadOnlyDictionary<Guid, IReadOnlyList<SpecField>>? specFields = null)
     {
         var items = rfq.Items
             .OrderBy(i => i.LineNumber)
@@ -899,7 +902,8 @@ public class RfqService : IRfqService
                 i.UnitOfMeasure?.NameEn ?? i.Unit.ToString(),
                 i.TargetPricePerUnit,
                 i.Notes,
-                SpecTemplates.ParseValues(i.SpecValuesJson)))
+                SpecTemplates.ParseValues(i.SpecValuesJson),
+                SpecTemplates.Display(i.SpecValuesJson, specFields != null && specFields.TryGetValue(i.CategoryId, out var sf) ? sf : null)))
             .ToList();
 
         // Privacy protection: Buyer legal details are never exposed to other companies

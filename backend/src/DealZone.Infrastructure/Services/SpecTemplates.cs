@@ -52,6 +52,39 @@ internal static class SpecTemplates
         return (current.Id, current.IsOpen, current.SpecTemplateJson);
     }
 
+    /// <summary>Template fields per category id (of the owning sector), whatever the sector's open state.</summary>
+    public static async Task<Dictionary<Guid, IReadOnlyList<SpecField>>> FieldsByCategoryAsync(
+        DealZoneDbContext db, IEnumerable<Guid> categoryIds, CancellationToken ct)
+    {
+        var wanted = categoryIds.Distinct().ToList();
+        var result = new Dictionary<Guid, IReadOnlyList<SpecField>>();
+        if (wanted.Count == 0) return result;
+        var rows = await db.MaterialCategories.AsNoTracking()
+            .Select(c => new { c.Id, c.ParentCategoryId, c.SpecTemplateJson })
+            .ToListAsync(ct);
+        var byId = rows.ToDictionary(r => r.Id);
+        foreach (var id in wanted)
+        {
+            if (!byId.TryGetValue(id, out var current)) continue;
+            for (var depth = 0; depth < 32 && current.ParentCategoryId.HasValue && byId.TryGetValue(current.ParentCategoryId.Value, out var parent); depth++)
+                current = parent;
+            result[id] = Parse(current.SpecTemplateJson);
+        }
+        return result;
+    }
+
+    public static IReadOnlyList<SpecValueDisplay>? Display(string? valuesJson, IReadOnlyList<SpecField>? fields)
+    {
+        var values = ParseValues(valuesJson);
+        if (values is null || values.Count == 0) return null;
+        return values.Select(kv =>
+        {
+            var f = fields?.FirstOrDefault(x => x.Key == kv.Key);
+            var o = f?.Options?.FirstOrDefault(x => x.Value == kv.Value);
+            return new SpecValueDisplay(kv.Key, f?.LabelEn, f?.LabelAr, kv.Value, o?.LabelEn, o?.LabelAr);
+        }).ToList();
+    }
+
     /// <summary>
     /// Validates the values an RFQ item sends against its sector's template and returns the JSON to store
     /// (known keys only). A closed sector has no template: the values are ignored and nothing is stored.

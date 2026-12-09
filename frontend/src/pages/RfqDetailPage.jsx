@@ -10,8 +10,7 @@ import { rfqService } from '../shared/api/services/rfqService'
 import { offerService } from '../shared/api/services/offerService'
 import { useTranslation } from '../hooks/useTranslation'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
-import { SpecValuesList, templateForCategory, flattenCategories } from '../components/rfq/SpecFields'
-import { catalogService } from '../shared/api/services/catalogService'
+import { SpecValuesList } from '../components/rfq/SpecFields'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
 import Button from '../components/ui/Button'
@@ -45,11 +44,6 @@ export default function RfqDetailPage() {
     queryFn: () => rfqService.get(rfqId),
     enabled: !!rfqId,
   })
-
-  // Labels of the spec values come from the sector templates (cached, shared with the RFQ form)
-  const { data: templates } = useQuery({ queryKey: ['catalog', 'sector-templates'], queryFn: () => catalogService.getSectorTemplates() })
-  const { data: categoryTree } = useQuery({ queryKey: ['catalog', 'categories'], queryFn: () => catalogService.getCategories() })
-  const flatCategories = flattenCategories(categoryTree)
 
   // Buyer: load all offers for this RFQ
   const isOwnerBuyer = rfq?.isOwner && canManageRfqs
@@ -373,10 +367,7 @@ export default function RfqDetailPage() {
                     </div>
                   )}
                 </div>
-                <SpecValuesList
-                  values={item.specValues}
-                  fields={templateForCategory(templates, flatCategories, item.categoryId)?.fields}
-                />
+                <SpecValuesList display={item.specDisplay} />
                 {item.specifications && (
                   <p className="text-xs text-[#475569] mt-2 line-clamp-2">{item.specifications}</p>
                 )}

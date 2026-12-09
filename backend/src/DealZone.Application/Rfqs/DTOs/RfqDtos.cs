@@ -70,7 +70,14 @@ public record RfqItemResponse(
     string UnitNameEn,
     decimal? TargetPricePerUnit,
     string? Notes,
-    IReadOnlyDictionary<string, string>? SpecValues = null);
+    IReadOnlyDictionary<string, string>? SpecValues = null,
+    IReadOnlyList<SpecValueDisplay>? SpecDisplay = null);
+
+/// <summary>
+/// A stored spec value with its labels in both languages, resolved from the sector template whatever the
+/// sector's open state. Labels are null when the template no longer has the field (the UI shows a generic label).
+/// </summary>
+public record SpecValueDisplay(string Key, string? LabelEn, string? LabelAr, string Value, string? ValueEn, string? ValueAr);
 
 public record RfqDetailResponse(
     Guid Id,

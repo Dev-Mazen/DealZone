@@ -44,10 +44,17 @@ describe.each([
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('shows stored values with their labels', () => {
-    render(<SpecValuesList values={{ gsm: '180', quantityUnit: 'meter' }} fields={fields} />)
+  it('shows labels, never raw keys, for a closed sector or a field the template no longer has', () => {
+    const display = [
+      { key: 'gsm', labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)', value: '180' },
+      { key: 'quantityUnit', labelEn: 'Quantity unit', labelAr: 'وحدة الكمية', value: 'meter', valueEn: 'Metre', valueAr: 'متر' },
+      { key: 'oldField', labelEn: null, labelAr: null, value: 'x' },
+    ]
+    render(<SpecValuesList display={display} />)
     expect(screen.getByText(metre)).toBeInTheDocument()
     expect(screen.getByText(`${gsmLabel}:`)).toBeInTheDocument()
+    expect(screen.getByText(lang === 'en' ? 'Specification:' : 'مواصفة:')).toBeInTheDocument()
+    expect(screen.queryByText(/oldField|quantityUnit/)).toBeNull()
   })
 })
 
