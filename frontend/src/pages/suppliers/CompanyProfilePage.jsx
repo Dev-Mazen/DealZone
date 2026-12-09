@@ -134,9 +134,11 @@ export default function CompanyProfilePage() {
                 </span>
               </div>
 
-              <p className="text-xs md:text-sm text-slate-500 font-medium">
-                {profile.legalName}
-              </p>
+              {profile.legalName && (
+                <p className="text-xs md:text-sm text-slate-500 font-medium">
+                  {profile.legalName}
+                </p>
+              )}
 
               {/* Tags */}
               <div className="flex items-center gap-2 flex-wrap pt-2 text-xs">
@@ -163,7 +165,7 @@ export default function CompanyProfilePage() {
             <div className="shrink-0">
               <Button
                 as={Link}
-                to={`/rfqs/create?targetSupplierId=${profile.id}&targetSupplierName=${encodeURIComponent(profile.tradeName || profile.legalName)}`}
+                to={`/rfqs/create?targetSupplierId=${profile.id}&targetSupplierName=${encodeURIComponent(profile.tradeName || '')}`}
                 variant="primary"
                 size="md"
                 icon={<FileText size={16} />}

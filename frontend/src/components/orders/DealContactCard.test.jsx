@@ -8,7 +8,7 @@ const party = (over) => ({ companyName: 'X', governorate: 'Cairo', city: 'Nasr C
 const unlocked = {
   purchaseOrderNumber: 'DZ-0007', unlocked: true,
   buyer: party({ companyName: 'Buyer Co', mobile: '+201011111111', whatsAppNumber: '201011111111', address: '12 Makram Ebeid' }),
-  supplier: party({ companyName: 'Supplier Co', mobile: '+201022222222', whatsAppNumber: '201022222222', address: 'Hall 4' }),
+  supplier: party({ companyName: 'Supplier Co', mobile: '+201022222222', whatsAppNumber: '201022222222', address: 'Hall 4', legalName: 'Supplier Co for Trading LLC' }),
 }
 const locked = { purchaseOrderNumber: 'DZ-0007', unlocked: false, buyer: party({ companyName: 'Buyer Co' }), supplier: party({ companyName: 'Supplier Co' }) }
 
@@ -28,6 +28,7 @@ describe.each(['ar', 'en'])('DealContactCard in %s', (lang) => {
     render(<DealContactCard contacts={unlocked} dealNumber="DEAL-1" viewer="buyer" />)
     expect(screen.getByText('+201022222222')).toBeInTheDocument()
     expect(screen.getByText('Hall 4')).toBeInTheDocument()
+    expect(screen.getByText('Supplier Co for Trading LLC')).toBeInTheDocument() // legal name after confirmation
     expect(screen.queryByText('+201011111111')).toBeNull() // shows the other party only
     const link = screen.getByText(tr('contact.whatsapp.button')).closest('a')
     const expected = getTranslation('contact.whatsapp.message', lang).replace('{number}', 'DZ-0007')
@@ -40,6 +41,7 @@ describe.each(['ar', 'en'])('DealContactCard in %s', (lang) => {
     expect(screen.getByText(tr('contact.locked'))).toBeInTheDocument()
     expect(screen.queryByText(tr('contact.whatsapp.button'))).toBeNull()
     expect(screen.getByText('Buyer Co')).toBeInTheDocument()
+    expect(screen.queryByText(tr('company.legalName') + ':', { exact: false })).toBeNull()
   })
 
   it('admin sees both parties', () => {

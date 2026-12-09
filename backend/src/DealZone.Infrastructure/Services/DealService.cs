@@ -180,7 +180,8 @@ public class DealService : IDealService
             return new DealPartyContact(name, c.Governorate, c.City,
                 string.IsNullOrWhiteSpace(mobile) ? null : (normalized ?? mobile.Trim()),
                 normalized?.TrimStart('+'),
-                address.Length > 0 ? address : null);
+                address.Length > 0 ? address : null,
+                string.IsNullOrWhiteSpace(c.LegalName) ? null : c.LegalName.Trim());
         }
 
         return new DealContactsResponse(poNumber, isAdmin || ContactVisibility.IsDealConfirmed(deal), Party(deal.BuyerCompanyId), Party(deal.SupplierCompanyId));

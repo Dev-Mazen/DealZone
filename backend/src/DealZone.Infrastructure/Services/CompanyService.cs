@@ -497,7 +497,6 @@ public class CompanyService : ICompanyService
         {
             var search = filter.Search.Trim().ToLower();
             query = query.Where(c => c.TradeName.ToLower().Contains(search) ||
-                                     c.LegalName.ToLower().Contains(search) ||
                                      (c.Description != null && c.Description.ToLower().Contains(search)));
         }
 
@@ -552,7 +551,7 @@ public class CompanyService : ICompanyService
             return new PublicSupplierSummaryResponse(
                 c.Id,
                 c.TradeName,
-                c.LegalName,
+                null,
                 c.IndustrySector,
                 c.City,
                 c.Governorate,
@@ -655,7 +654,7 @@ public class CompanyService : ICompanyService
         return new PublicCompanyProfileResponse(
             company.Id,
             company.TradeName,
-            company.LegalName,
+            _currentCompany.IsSystemAdmin || _currentCompany.CompanyId == company.Id ? company.LegalName : null,
             company.IndustrySector,
             company.City,
             company.Governorate,

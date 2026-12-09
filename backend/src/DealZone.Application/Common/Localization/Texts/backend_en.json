@@ -30,6 +30,7 @@
   "po.buyer": "Buyer",
   "po.supplier": "Supplier",
   "po.address": "Address",
+  "po.legalName": "Legal name",
   "po.phone": "Mobile",
   "po.contactHidden": "Mobile numbers and detailed addresses appear after both parties confirm this purchase order.",
   "po.col.no": "#",

@@ -1156,7 +1156,7 @@ public class CatalogService : ICatalogService
             categoryNameEn,
             unitCode,
             p.SupplierCompanyId,
-            p.SupplierCompany?.LegalName ?? string.Empty,
+            p.SupplierCompany?.TradeName ?? string.Empty,
             p.Sku,
             p.NameAr,
             p.NameEn,

@@ -20,6 +20,9 @@ function PartyContact({ party, title, showWhatsApp, message }) {
     <div className="p-3 rounded-lg bg-[#F4F7FB] space-y-1.5 text-sm">
       <div className="text-xs text-[#64748B]">{title}</div>
       <div className="font-semibold text-[#06245B]">{party.companyName}</div>
+      {party.legalName && party.legalName !== party.companyName && (
+        <div className="text-xs text-[#475569]">{t('company.legalName')}: <span dir="auto">{party.legalName}</span></div>
+      )}
       {area && <div className="text-[#475569]">{area}</div>}
       {party.mobile && (
         <div className="flex items-center gap-1.5">

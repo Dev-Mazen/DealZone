@@ -235,9 +235,11 @@ export default function SupplierDirectoryPage() {
                     <h3 className="font-bold text-[#06245B] text-base leading-snug group-hover:text-[#1266D6] transition-colors line-clamp-1">
                       {supplier.tradeName}
                     </h3>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">
-                      {supplier.legalName}
-                    </p>
+                    {supplier.legalName && (
+                      <p className="text-xs text-slate-500 truncate mt-0.5">
+                        {supplier.legalName}
+                      </p>
+                    )}
                   </div>
 
                   {/* Industry & Location Tags */}

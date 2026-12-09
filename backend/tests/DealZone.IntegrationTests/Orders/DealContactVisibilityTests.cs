@@ -28,6 +28,8 @@ public class DealContactVisibilityTests : OrderFlowTestBase
         Assert.Null(c.Buyer.Address);
         Assert.Equal("Cairo", c.Buyer.Governorate);            // area stays visible
         Assert.Equal("+201022222222", c.Supplier.Mobile);       // own data
+        Assert.Null(c.Buyer.LegalName);                         // legal name hidden before confirmation
+        Assert.NotNull(c.Supplier.LegalName);
 
         ActAsBuyer();
         var b = (await DealService().GetDealByIdAsync(deal.Id)).Contacts!;
@@ -46,6 +48,7 @@ public class DealContactVisibilityTests : OrderFlowTestBase
         Assert.Equal("+201022222222", b.Supplier.Mobile);
         Assert.Equal("201022222222", b.Supplier.WhatsAppNumber);
         Assert.Equal("Industrial zone, hall 4", b.Supplier.Address);
+        Assert.Equal(Supplier.LegalName, b.Supplier.LegalName);
 
         ActAsSupplier();
         var s = (await DealService().GetDealByIdAsync(deal.Id)).Contacts!;

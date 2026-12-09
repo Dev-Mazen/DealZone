@@ -224,7 +224,8 @@ public class PurchaseOrderService : IPurchaseOrderService
             var address = string.Join(", ", new[] { c.ContactDetails?.AddressLine1, c.ContactDetails?.AddressLine2 }.Where(s => !string.IsNullOrWhiteSpace(s)));
             var phone = EgyptianMobile.Normalize(c.ContactDetails?.CorporatePhone) ?? EgyptianMobile.Normalize(c.PrimaryContactUser?.PhoneNumber)
                 ?? (!string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber);
-            return new PurchaseOrderParty(name, c.Governorate, c.City, address.Length > 0 ? address : null, string.IsNullOrWhiteSpace(phone) ? null : phone);
+            return new PurchaseOrderParty(name, c.Governorate, c.City, address.Length > 0 ? address : null, string.IsNullOrWhiteSpace(phone) ? null : phone,
+                string.IsNullOrWhiteSpace(c.LegalName) ? null : c.LegalName.Trim());
         }
 
         var lines = new List<PurchaseOrderLine>();
@@ -330,8 +331,8 @@ public class PurchaseOrderService : IPurchaseOrderService
         {
             snapshot = snapshot with
             {
-                Buyer = snapshot.Buyer with { Address = null, Phone = null },
-                Supplier = snapshot.Supplier with { Address = null, Phone = null },
+                Buyer = snapshot.Buyer with { Address = null, Phone = null, LegalName = null },
+                Supplier = snapshot.Supplier with { Address = null, Phone = null, LegalName = null },
             };
         }
 

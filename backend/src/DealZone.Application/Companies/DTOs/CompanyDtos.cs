@@ -81,10 +81,11 @@ public record CompanyDirectoryFilter(
     int PageNumber = 1,
     int PageSize = 12);
 
+/// <summary>LegalName is always null here: it is shown only to the parties of a confirmed PO (ContactVisibility).</summary>
 public record PublicSupplierSummaryResponse(
     Guid Id,
     string TradeName,
-    string LegalName,
+    string? LegalName,
     string IndustrySector,
     string City,
     string Governorate,
@@ -95,10 +96,11 @@ public record PublicSupplierSummaryResponse(
     decimal? AverageRating,
     int ReviewCount);
 
+/// <summary>LegalName only for the company itself or the admin; others see it after a confirmed PO.</summary>
 public record PublicCompanyProfileResponse(
     Guid Id,
     string TradeName,
-    string LegalName,
+    string? LegalName,
     string IndustrySector,
     string City,
     string Governorate,

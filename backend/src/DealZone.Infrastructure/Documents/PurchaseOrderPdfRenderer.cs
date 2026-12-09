@@ -262,6 +262,9 @@ public static class PurchaseOrderPdfRenderer
                 c.Item().Text(Auto(party.CompanyName)).Bold();
                 var area = string.Join(isAr ? "، " : ", ", new[] { party.City, party.Governorate }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(Auto));
                 if (area.Length > 0) c.Item().Text(area);
+                // The legal name follows the same single visibility rule as mobile/address.
+                if (contactVisible && !string.IsNullOrWhiteSpace(party.LegalName) && party.LegalName != party.CompanyName)
+                    c.Item().Text(T("po.legalName") + ": " + Auto(party.LegalName));
                 if (contactVisible && !string.IsNullOrWhiteSpace(party.Address)) c.Item().Text(T("po.address") + ": " + Auto(party.Address));
                 if (contactVisible && !string.IsNullOrWhiteSpace(party.Phone))
                     c.Item().Text(text =>

@@ -150,7 +150,8 @@ public record DealPartyContact(
     string? City,
     string? Mobile,
     string? WhatsAppNumber,
-    string? Address);
+    string? Address,
+    string? LegalName = null);
 
 /// <summary>One entry of the order timeline (status names are OrderStatus values; the UI translates them).</summary>
 public record OrderStatusHistoryResponse(

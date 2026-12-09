@@ -26,7 +26,8 @@ public record PurchaseOrderParty(
     string? Governorate,
     string? City,
     string? Address,
-    string? Phone);
+    string? Phone,
+    string? LegalName = null);
 
 public record PurchaseOrderLine(
     string Description,
