@@ -446,7 +446,7 @@ export default function RfqDetailPage() {
       >
         <p className="text-[#475569] mb-6">
           {isAr
-            ? 'سيصبح طلب السعر مرئياً للموردين المعتمدين. هل أنت متأكد؟'
+            ? 'سيصبح طلب السعر مرئياً للموردين الموثّقين. هل أنت متأكد؟'
             : 'This RFQ will become visible to approved suppliers. Are you sure?'}
         </p>
         <div className="flex justify-end gap-3">

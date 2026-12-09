@@ -255,12 +255,12 @@ export default function CompanyOnboardingPage() {
             ))}
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold">
-            {isAr ? 'سجل بيانات شركتك لبدء التجارة المعتمدة' : 'Register Your Enterprise Credentials'}
+            {isAr ? 'سجّل بيانات شركتك' : 'Register your company'}
           </h1>
           <p className="text-xs text-slate-200 mt-1">
             {isAr
-              ? 'تُحفظ البيانات الضريبية والتجارية بسرية تامة ولا تُشارك إلا لإبرام الصفقات المعتمدة.'
-              : 'Legal tax identifiers remain strictly protected under multi-tenant isolation policies.'}
+              ? 'بيانات السجل والبطاقة الضريبية بتفضل سرية، ومش بتظهر للطرف التاني.'
+              : 'Your register and tax details stay private and are not shown to the other party.'}
           </p>
         </div>
       </div>

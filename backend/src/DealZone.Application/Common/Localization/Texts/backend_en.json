@@ -194,5 +194,6 @@
   "notif.disputeResolved.message": "The DealZone team resolved the dispute on order {number}. Outcome: {outcome}. The order status is now: {status}.",
   "dispute.outcome.ResumeDeal": "the order continues",
   "dispute.outcome.CancelDeal": "the order is cancelled",
-  "dispute.outcome.ReturnToStatus": "the order was returned to an earlier status"
+  "dispute.outcome.ReturnToStatus": "the order was returned to an earlier status",
+  "terms.directPurchase.standard": "Standard direct-order terms: the supplier confirms price and availability, then both parties confirm this purchase order."
 }

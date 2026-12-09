@@ -247,7 +247,7 @@ public static class PurchaseOrderPdfRenderer
                     c.Item().Text(T("po.payment.deposit", new Dictionary<string, string> { ["percent"] = Num(po.DepositPercent), ["amount"] = Money(po.DepositAmount) }));
                     c.Item().Text(T("po.payment.balance", new Dictionary<string, string> { ["amount"] = Money(po.BalanceAmount) }));
                     if (!string.IsNullOrWhiteSpace(po.PaymentTerms))
-                        c.Item().Text(T("po.payment.supplierTerms") + ": " + Auto(po.PaymentTerms));
+                        c.Item().Text(T("po.payment.supplierTerms") + ": " + (DealZone.Application.Purchasing.DirectPurchaseTerms.IsStandard(po.PaymentTerms) ? T(DealZone.Application.Purchasing.DirectPurchaseTerms.StandardCode) : Auto(po.PaymentTerms)));
                     c.Item().Text(T("po.payment.direct")).FontSize(8).FontColor("#64748B");
                 }));
 

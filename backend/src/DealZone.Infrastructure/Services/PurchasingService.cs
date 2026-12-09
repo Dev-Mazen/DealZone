@@ -247,7 +247,7 @@ public class PurchasingService : IPurchasingService
             currency,
             product.DeliveryLeadTimeDays,
             false,
-            "Direct Purchase Standard Terms",
+            DealZone.Application.Purchasing.DirectPurchaseTerms.StandardCode,
             deliveryTermsSummary,
             estimatedDeliveryDate,
             now.AddDays(30),

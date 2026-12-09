@@ -155,10 +155,11 @@ export default function ShipmentTrackingCard({ dealId, onChanged, onConfirmRecei
               {s.driverDetailsVisible && s.driverName && (
                 <div>
                   <dt className="text-xs text-[#64748B]">{t('shipTrack.driver')}</dt>
-                  <dd>
-                    {s.driverName}
-                    {s.driverPhone && <span dir="ltr" className="ms-2 text-[#475569]">{s.driverPhone}</span>}
-                    {s.vehiclePlate && <span dir="ltr" className="ms-2 text-[#475569]">{s.vehiclePlate}</span>}
+                  {/* P2 T-12: one value per line; phone and plate isolated so RTL never glues them together. */}
+                  <dd className="space-y-0.5">
+                    <div><bdi>{s.driverName}</bdi></div>
+                    {s.driverPhone && <div className="text-[#475569]">{t('shipTrack.driverPhone')}: <bdi dir="ltr">{s.driverPhone}</bdi></div>}
+                    {s.vehiclePlate && <div className="text-[#475569]">{t('shipTrack.vehiclePlate')}: <bdi dir="ltr">{s.vehiclePlate}</bdi></div>}
                   </dd>
                 </div>
               )}

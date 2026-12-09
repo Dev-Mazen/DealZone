@@ -88,12 +88,10 @@ export default function Footer({ className = '' }) {
         {/* Bottom divider and copyright */}
         <div className="pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>
-            &copy; {new Date().getFullYear()} DealZone Egypt (ديل زون). {isAr ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
+            &copy; {new Date().getFullYear()} DealZone. {t('footer.rights')}
           </p>
           <p className="text-[11px] text-slate-500">
-            {isAr
-              ? 'المنصة الصناعية المتخصصة للمنسوجات، الأغذية، والمعادن في جمهورية مصر العربية'
-              : 'Specialized Industrial Marketplace for Textiles, Food, and Metals in Egypt'}
+            {t('footer.tagline')}
           </p>
         </div>
       </div>

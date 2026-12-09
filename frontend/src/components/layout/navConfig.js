@@ -124,7 +124,7 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: isAr ? 'العمليات' : 'Operations',
                     items: [
-                        { key: 'deals', label: isAr ? 'عقود البيع' : 'Sales Deals', icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: isAr ? 'طلباتي' : 'Orders', icon: Handshake, path: '/deals' },
                         shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
                     ],
                 },
@@ -148,7 +148,7 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: isAr ? 'العمليات' : 'Operations',
                     items: [
-                        { key: 'deals', label: isAr ? 'عقود الشراء' : 'Purchasing Deals', icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: isAr ? 'طلباتي' : 'Orders', icon: Handshake, path: '/deals' },
                         shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
                     ],
                 },
@@ -173,7 +173,7 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: isAr ? 'العمليات' : 'Operations',
                     items: [
-                        { key: 'deals', label: isAr ? 'الصفقات التجارية' : 'Commercial Deals', icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: isAr ? 'الطلبات' : 'Orders', icon: Handshake, path: '/deals' },
                         shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
                     ],
                 },

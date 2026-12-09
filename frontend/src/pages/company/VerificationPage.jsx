@@ -108,7 +108,7 @@ export default function VerificationPage() {
             <Badge variant={verificationStatusVariant(companyStatus)} dot>
               {isAr
                 ? companyStatus === 'Approved'
-                  ? 'معتمد'
+                  ? 'موثّق'
                   : companyStatus === 'UnderReview'
                   ? 'قيد المراجعة'
                   : companyStatus === 'ChangesRequired'
@@ -127,7 +127,7 @@ export default function VerificationPage() {
             <CheckCircle size={20} className="text-emerald-600 shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-sm mb-1">
-                {isAr ? 'شركتك معتمدة رسمياً' : 'Your Company is Officially Verified!'}
+                {isAr ? 'شركتك موثّقة' : 'Your company is verified'}
               </h4>
               <p className="text-xs text-emerald-700 leading-relaxed">
                 {/* P2 A-11: state only what was actually checked. */}

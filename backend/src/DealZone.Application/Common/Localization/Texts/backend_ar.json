@@ -194,5 +194,6 @@
   "notif.disputeResolved.message": "فريق ديل زون حل النزاع على الطلب {number}. النتيجة: {outcome}. حالة الطلب دلوقتي: {status}.",
   "dispute.outcome.ResumeDeal": "الطلب بيكمل",
   "dispute.outcome.CancelDeal": "الطلب اتلغى",
-  "dispute.outcome.ReturnToStatus": "الطلب رجع لمرحلة سابقة"
+  "dispute.outcome.ReturnToStatus": "الطلب رجع لمرحلة سابقة",
+  "terms.directPurchase.standard": "شروط الطلب المباشر: المورد بيأكد السعر والتوافر، وبعدين الطرفين بيأكدوا أمر الشراء ده."
 }

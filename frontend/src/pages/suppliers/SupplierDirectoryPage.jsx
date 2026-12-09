@@ -73,10 +73,10 @@ export default function SupplierDirectoryPage() {
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold mb-3">
             <ShieldCheck size={14} className="text-emerald-400" />
-            <span>{isAr ? 'شبكة الموردين المعتمدين قانونياً' : 'Verified Industrial Suppliers Network'}</span>
+            <span>{isAr ? 'موردين موثّقين' : 'Verified suppliers'}</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-            {isAr ? 'دليل الموردين والمصانع المعتمدة' : 'Verified Supplier Directory'}
+            {isAr ? 'دليل الموردين' : 'Supplier directory'}
           </h1>
           <p className="text-sm md:text-base text-blue-100/90 mt-2 leading-relaxed">
             {tx('suppliers.directory.subtitle')}
@@ -277,7 +277,7 @@ export default function SupplierDirectoryPage() {
                       </>
                     ) : (
                       <span className="text-slate-400 text-[11px] font-medium">
-                        {isAr ? 'مورد معتمد جديد' : 'New Verified'}
+                        {isAr ? 'اتوثّق حديثاً' : 'Recently verified'}
                       </span>
                     )}
                   </div>

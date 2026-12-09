@@ -30,6 +30,7 @@ import DirectOrderCard from '../../components/orders/DirectOrderCard'
 import DisputeCard from '../../components/orders/DisputeCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 import { enumLabel } from '../../hooks/useLabels'
+import { paymentTermsText } from '../../hooks/useLabels'
 
 const disputeCategories = [
   { value: 1, label: 'Quality Defect', labelAr: 'عيب في الجودة' },
@@ -465,7 +466,7 @@ export default function DealDetailPage() {
               icon={<Star size={16} />}
               onClick={() => setShowReview(true)}
             >
-              {isAr ? 'تقييم الطرف الآخر' : 'Leave Review'}
+              {isAr ? 'تقييم الطرف الآخر' : 'Rate the other party'}
             </Button>
           )}
 
@@ -590,7 +591,7 @@ export default function DealDetailPage() {
                 {isAr ? 'شروط الدفع' : 'Payment Terms'}
               </p>
               <p className="font-medium text-[#1E293B]">
-                {terms.paymentTerms || '—'}
+                {paymentTermsText(terms.paymentTerms, isAr ? 'ar' : 'en') || '—'}
               </p>
             </div>
 
@@ -998,7 +999,7 @@ export default function DealDetailPage() {
       <Modal
         isOpen={showReview}
         onClose={() => !reviewMutation.isPending && setShowReview(false)}
-        title={isAr ? 'تقييم الطرف الآخر' : 'Leave a Review'}
+        title={isAr ? 'تقييم الطرف الآخر' : 'Rate the other party'}
       >
         <div className="space-y-5 mb-6">
           <div>

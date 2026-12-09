@@ -33,6 +33,7 @@ import { formatCurrency, formatDate } from '../../utils/format'
 import { orderStatusLabel } from '../../utils/orderStatus'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import { useFormat } from '../../hooks/useFormat'
+import { paymentTermsText } from '../../hooks/useLabels'
 
 // Statuses a deal can have once it exists (AwaitingQuotes/QuotesReceived belong to the RFQ).
 const DEAL_FILTER_STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
@@ -178,12 +179,12 @@ export default function DealsListPage() {
             <h1 className="text-2xl font-bold text-[#06245B]">
               {roleFilter === 'buyer'
                 ? isAr
-                  ? 'صفقات الشراء والتوريد'
-                  : 'Purchasing & Procurement Deals'
+                  ? 'طلبات الشراء'
+                  : 'Purchase orders'
                 : roleFilter === 'supplier'
                 ? isAr
-                  ? 'صفقات البيع والمبيعات'
-                  : 'Sales & Supply Contracts'
+                  ? 'طلبات البيع'
+                  : 'Sales orders'
                 : tx('deals.title.all')}
             </h1>
             <Badge variant="cyan">
@@ -193,8 +194,8 @@ export default function DealsListPage() {
           <p className="text-sm text-[#64748B] mt-1">
             {roleFilter === 'buyer'
               ? isAr
-                ? 'متابعة عقود التوريد المبرمة لمصنعك وجدول الشحنات وتأكيد الفحص والاستلام'
-                : 'Manage procurement contracts for your factory, shipping milestones, and inbound QA verification'
+                ? 'متابعة أوامر الشراء والتسليم وتأكيد الاستلام ومطابقة المواصفات'
+                : 'Follow purchase orders, deliveries, and confirm receipt and spec match'
               : roleFilter === 'supplier'
               ? isAr
                 ? 'متابعة أوامر الشراء ومواعيد التسليم وحالة الدفع'
@@ -415,7 +416,7 @@ export default function DealsListPage() {
                       {deal.paymentTerms && (
                         <div className="flex items-center gap-2 text-slate-500">
                           <DollarSign size={14} className="text-amber-600 shrink-0" />
-                          <span className="truncate">{deal.paymentTerms}</span>
+                          <span className="truncate">{paymentTermsText(deal.paymentTerms, isAr ? 'ar' : 'en')}</span>
                         </div>
                       )}
                     </div>

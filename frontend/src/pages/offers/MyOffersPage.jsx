@@ -339,7 +339,7 @@ export default function MyOffersPage() {
                   ? 'استعرض طلبات عروض أسعار السوق المفتوحة وقدم عروضك التنافسية للعملاء الصناعيين.'
                   : 'Explore open market RFQs and submit competitive pricing to buyers.'
                 : isAr
-                ? 'عندما تنشر طلبات الأسعار، ستظهر عروض الموردين المعتمدين هنا للمقارنة والترسية.'
+                ? 'عندما تنشر طلبات الأسعار، ستظهر عروض الموردين الموثّقين هنا للمقارنة والترسية.'
                 : 'When you publish RFQs, quotes from verified suppliers will appear here for evaluation.'
             }
             action={

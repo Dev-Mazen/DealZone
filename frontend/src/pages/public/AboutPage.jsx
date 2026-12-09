@@ -31,10 +31,8 @@ export default function AboutPage() {
 
   const marketPainPoints = [
     {
-      title: isAr ? 'تشتت الموردين وانعدام الموثوقية' : 'Fragmented Supplier Discovery',
-      desc: isAr
-        ? 'تعتمد المصانع تقليدياً على وسطاء غير رسميين وشبكات علاقات محدودة دون تدقيق موثق للسجلات الضريبية والتجارية.'
-        : 'Factories traditionally rely on informal middlemen and word-of-mouth networks with zero vetting of commercial credentials.',
+      title: t('about.pain.discovery.title'),
+      desc: t('about.pain.discovery.desc'),
     },
     {
       title: isAr ? 'مواصفات غير قياسية وتباين الجودة' : 'Non-Standard Specifications',

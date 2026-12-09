@@ -93,8 +93,8 @@ export default function CompanyProfilePage() {
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
           {isAr
-            ? 'المنشأة المطلوبة غير معتمدة أو غير متاحة للعرض العام حالياً وفقاً لمعايير التوثيق.'
-            : 'The requested enterprise is either unverified or not eligible for public display under DealZone verification policy.'}
+            ? 'الشركة دي مش موثّقة أو مش متاحة للعرض دلوقتي.'
+            : 'This company is not verified or is not available to view right now.'}
         </p>
         <Button as={Link} to="/suppliers" variant="primary" size="md">
           {isAr ? 'العودة لدليل الموردين' : 'Back to Supplier Directory'}
@@ -116,7 +116,7 @@ export default function CompanyProfilePage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1266D6] hover:underline"
         >
           {isAr ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
-          <span>{isBuyerEntity ? (isAr ? 'العودة لطلبات التوريد' : 'Back to RFQs') : (isAr ? 'العودة لدليل الموردين المعتمدين' : 'Back to Verified Suppliers')}</span>
+          <span>{isBuyerEntity ? (isAr ? 'العودة لطلبات التوريد' : 'Back to RFQs') : (isAr ? 'العودة لدليل الموردين' : 'Back to suppliers')}</span>
         </Link>
       </div>
 
@@ -189,7 +189,7 @@ export default function CompanyProfilePage() {
               title={isAr ? 'نبذة عن المنشأة والنشاط' : 'Enterprise Overview'}
               subtitle={
                 isAr
-                  ? 'مجال العمل والتخصص الصناعي والقدرات الإنتاجية المعتمدة'
+                  ? 'مجال العمل والتخصص والقدرات'
                   : 'Core capabilities, manufacturing focus, and supply scope'
               }
             />
@@ -468,7 +468,7 @@ export default function CompanyProfilePage() {
                     <ShieldCheck size={24} />
                   </div>
                   <p className="text-sm font-bold text-[#06245B]">
-                    {isAr ? 'مورد معتمد حديثاً' : 'Newly Verified Vendor'}
+                    {isAr ? 'اتوثّق حديثاً' : 'Recently verified'}
                   </p>
                   <p className="text-xs text-slate-500">
                     {isAr

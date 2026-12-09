@@ -1011,6 +1011,11 @@ const en = {
   'landing.hero.body': "Connect with verified raw material suppliers in Egypt. Post a request, compare quotes, and confirm a numbered purchase order.",
   'profile.canTrade': "Verified: can receive requests and confirm purchase orders",
   'notification.filter.unread': "Unread",
+  'footer.rights': "All rights reserved.",
+  'footer.tagline': "A B2B sourcing platform for raw materials in Egypt",
+  'about.pain.discovery.title': "Hard to know which supplier to trust",
+  'about.pain.discovery.desc': "Finding suppliers depends on personal contacts, with no checked record of who is reliable.",
+  'terms.directPurchase.standard': "Standard direct-order terms: the supplier confirms price and availability, then both parties confirm the purchase order.",
 }
 
 const ar = {
@@ -1117,7 +1122,7 @@ const ar = {
   'company.verification.status': 'حالة التحقق',
   'company.verification.pending': 'في الانتظار',
   'company.verification.underReview': 'قيد المراجعة',
-  'company.verification.approved': 'معتمدة',
+  'company.verification.approved': 'موثّقة',
   'company.verification.rejected': 'مرفوضة',
   'company.verification.changesRequired': 'تعديلات مطلوبة',
   'company.verification.submit': 'تقديم للمراجعة',
@@ -1264,7 +1269,7 @@ const ar = {
   'negotiation.note.contact': "شيل أي رقم تليفون أو إيميل أو لينك. بيانات التواصل بتظهر بعد ما الطرفين يأكدوا الطلب.",
   'negotiation.note.help': "ملاحظة قصيرة بس (300 حرف بالكتير). من غير أرقام تليفون أو إيميلات أو لينكات.",
   'marketplace.makeOffer': "فاوض على السعر",
-  'about.exploreCatalog': "استعراض الكتالوج المعتمد",
+  'about.exploreCatalog': "استعراض الكتالوج",
   'about.browseCatalog': "تصفح الكتالوج",
   'dashboard.browseCatalog': "استعراض الكتالوج",
   'dashboard.browseMarketplace': "تصفح السوق",
@@ -2021,6 +2026,11 @@ const ar = {
   'landing.hero.body': "اتواصل مع موردين خامات موثّقين في مصر. انشر طلبك، قارن العروض، وأكّد أمر شراء مرقّم.",
   'profile.canTrade': "موثّق: يقدر يستقبل طلبات ويأكد أوامر شراء",
   'notification.filter.unread': "مش مقروءة",
+  'footer.rights': "جميع الحقوق محفوظة.",
+  'footer.tagline': "منصة B2B لتوريد الخامات في مصر",
+  'about.pain.discovery.title': "صعب تعرف تثق في أنهي مورد",
+  'about.pain.discovery.desc': "البحث عن موردين بيعتمد على المعارف، من غير سجل متراجع يقول مين يتعتمد عليه.",
+  'terms.directPurchase.standard': "شروط الطلب المباشر: المورد بيأكد السعر والتوافر، وبعدين الطرفين بيأكدوا أمر الشراء.",
 }
 
 export const translations = { en, ar }

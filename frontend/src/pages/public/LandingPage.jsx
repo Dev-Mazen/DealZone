@@ -234,7 +234,7 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-[#06245B]">
-                        {isAr ? 'الموردون المعتمدون فقط' : 'Verified Suppliers Only'}
+                        {isAr ? 'موردين موثّقين بس' : 'Verified suppliers only'}
                       </p>
                       <p className="text-xs text-slate-500">
                         {isAr ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب' : 'Every supplier is verified before any request reaches them'}

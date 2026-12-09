@@ -403,7 +403,7 @@ export default function MarketplacePage() {
             </h1>
             <p className="text-sm text-slate-500 mt-1 max-w-2xl">
               {isAr
-                ? 'استكشف منتجات الموردين المعتمدين، واشترِ بسعر محدد أو فاوض الموردين على عروض مخصصة.'
+                ? 'استكشف منتجات الموردين الموثّقين، واشترِ بسعر محدد أو فاوض الموردين على عروض مخصصة.'
                 : 'Browse verified supplier products, buy at fixed prices, or negotiate custom offers.'}
             </p>
           </div>

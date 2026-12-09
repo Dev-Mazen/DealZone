@@ -266,7 +266,7 @@ export default function AdminAnalyticsPage() {
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 text-emerald-900">
               <span className="flex items-center gap-2">
                 <CheckCircle size={14} className="text-emerald-600" />
-                {isAr ? 'شركات معتمدة ومفعلة' : 'Verified & Active'}
+                {isAr ? 'شركات موثّقة ومفعّلة' : 'Verified & Active'}
               </span>
               <span className="font-mono font-bold">{kpis?.verifiedCompanies || 0}</span>
             </div>

@@ -163,7 +163,7 @@ export default function CompanySettingsPage() {
             <Badge variant={verificationStatusVariant(status)} dot>
               {isAr
                 ? status === 'Approved'
-                  ? 'معتمد'
+                  ? 'موثّق'
                   : status === 'UnderReview'
                   ? 'قيد المراجعة'
                   : status === 'ChangesRequired'
@@ -229,11 +229,11 @@ export default function CompanySettingsPage() {
           {/* Card 1: Official Legal Identity (Immutable verified data) */}
           <Card>
             <CardHeader
-              title={isAr ? 'الهوية القانونية المعتمدة' : 'Official Legal Identity'}
+              title={isAr ? 'البيانات القانونية' : 'Legal details'}
               subtitle={
                 isAr
-                  ? 'البيانات الثبوتية المعتمدة لدى السجل التجاري والجهات الحكومية'
-                  : 'Government-verified enterprise registration and tax identification'
+                  ? 'السجل التجاري والبطاقة الضريبية زي ما سجّلتهم'
+                  : 'Commercial register and tax ID as you entered them'
               }
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">

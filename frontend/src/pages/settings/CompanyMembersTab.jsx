@@ -34,8 +34,8 @@ const ROLE_OPTIONS = [
     value: 'Owner',
     labelEn: 'Owner',
     labelAr: 'مالك المنشأة',
-    descEn: 'Full control over company operations, commercial contracts, and member management.',
-    descAr: 'صلاحيات كاملة تشمل إدارة العقود التجارية والصفقات وتعديل بيانات وفريق العمل.',
+    descEn: 'Full control over the company, its orders and its team.',
+    descAr: 'صلاحيات كاملة على الشركة وطلباتها وفريق العمل.',
   },
   {
     value: 'Admin',

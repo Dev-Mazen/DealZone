@@ -52,3 +52,10 @@ export function useSectorLabel() {
     return (lang === 'ar' ? s.nameAr : s.nameEn) || value
   }, [sectors, lang])
 }
+
+/** P2 T-13: direct orders store a terms key (old rows hold the English text); show it in the reader's language. */
+const STANDARD_TERMS = ['terms.directPurchase.standard', 'Direct Purchase Standard Terms']
+export function paymentTermsText(value, lang) {
+  if (!value) return value
+  return STANDARD_TERMS.includes(value) ? getTranslation('terms.directPurchase.standard', lang) : value
+}
