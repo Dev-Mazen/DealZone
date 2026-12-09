@@ -92,3 +92,12 @@ Each line is a decision I made myself and why. When I wasn't sure, I picked the 
 - About 40 older notifications are stored as fixed text (mixed Arabic/English) in Offer, Shipping, Admin, Review and Verification. They should move to `LocalizedText` the same way.
 - Inline `isAr ? … : …` texts across older pages should move to i18n gradually.
 - Email notifications (when a quote arrives / the status changes) don't exist in the code yet.
+
+## Browser test (full scenario, AR then EN, isolated DB `DealZoneDb_P1Test`)
+- **Arabic:** RFQ → offer → accept → PO **DZ-0001** (Arabic + English PDF downloaded) → both confirm (contacts + wa.me unlocked) → deposit receipt 31,500 → supplier confirms → "received and matches spec" → balance receipt 73,500 → supplier confirms → Completed → both rate → **Rated**.
+- **English:** the same flow with a new RFQ → PO **DZ-0002** (English PDF 200 OK, embedded fonts, 1 page) → deposit 27,000 (InstaPay) → balance 63,000 (cheque) → **Rated**. The status history shows every step with who did it.
+- No admin step was needed in this scenario.
+- **Found during the test, outside P1-A (deferred):**
+  - The old "submit offer" page still shows some English text in Arabic mode ("Back to RFQ", "Offer Valid Until", "Submit Offer") and English toasts ("Offer submitted successfully!").
+  - The unit price field on that page rejects decimals (`step=1`), so 42.5 can't be entered.
+  - The rating dialog title differs between languages ("تقييم الطرف الآخر" vs "Leave Review"). Cosmetic only.
