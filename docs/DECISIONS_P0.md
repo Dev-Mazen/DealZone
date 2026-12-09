@@ -46,6 +46,12 @@ Decisions taken without asking, per the rule "choose the safest option (narrowes
 - The demo-account password in the seeder and demo docs is left (local Development test data); it is reported in SECURITY_TODO.md.
 - Git history is not touched; the steps are written down for Omar.
 
+## Small fixes: direct order wording and negotiation notes
+- Direct purchase button now reads "اطلب / Request order" (i18n `marketplace.requestOrder`), no bag icon; the modal submit reads "إرسال الطلب / Send order". The "Buy now" filter pill became "سعر ثابت (طلب مباشر)" for consistency. Reason: no cart or buy wording anywhere.
+- Notes with contact details are **rejected** with a clear message, not silently stripped. Reason: stripping changes what the user wrote without telling them; rejecting is clearer and safer.
+- The same rule (300 chars, no phone/email/link) also applies to the reject reason. Reason: it is another free-text field the other party sees.
+- Phone = 10+ digits in a row (spaces/dashes allowed, Latin or Arabic digits). Short numbers such as prices, GSM and dates stay allowed. Email also catches "(at)". Links catch http(s), www, wa.me, t.me and common domains. The same patterns exist in the backend (`NegotiationNote.cs`) and the frontend (`negotiationNote.js`); the backend is the real gate.
+
 ## Deferred to P1
 - Supplier-category table (an explicit list of categories each supplier sells), for better RFQ routing than catalog products plus keywords. Needs a migration.
 - Storing a "file missing" state on verification documents (today it is computed live). Needs a migration; only worth it if storage moves to R2.

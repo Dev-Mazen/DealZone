@@ -41,7 +41,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
   const currentProduct = normalizeProduct(product || material)
 
   // All hooks first, early return after
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const toast = useToast()
@@ -321,7 +321,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
                 loading={isSubmitting}
                 icon={<Package size={16} />}
               >
-                {isAr ? 'تأكيد الشراء' : 'Confirm purchase'}
+                {t('marketplace.sendOrder')}
               </Button>
             </div>
           </div>

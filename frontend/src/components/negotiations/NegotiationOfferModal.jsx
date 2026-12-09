@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { X, Handshake, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { useToast } from '../../hooks/useToast'
 import Button from '../ui/Button'
 import Alert from '../ui/Alert'
@@ -16,7 +17,7 @@ export default function NegotiationOfferModal({
   product,
   onSuccess,
 }) {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const toast = useToast()
@@ -62,6 +63,12 @@ export default function NegotiationOfferModal({
           ? 'يرجى تحديد سعر وحدة صحيح أكبر من الصفر'
           : 'Please specify a valid unit price greater than 0'
       )
+      return
+    }
+
+    const noteError = negotiationNoteError(notes)
+    if (noteError) {
+      setErrorMsg(t(noteError))
       return
     }
 
@@ -247,9 +254,13 @@ export default function NegotiationOfferModal({
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
+                maxLength={NEGOTIATION_NOTE_MAX}
                 placeholder={isAr ? 'مثال: شروط الدفع، متطلبات التعبئة...' : 'e.g., payment conditions, packing specifications...'}
                 className="w-full p-3 rounded-xl border border-slate-300 focus:border-[#1266D6] text-xs resize-none"
               />
+              <p className={`mt-1 text-[11px] ${negotiationNoteError(notes) ? 'text-red-600' : 'text-slate-500'}`}>
+                {negotiationNoteError(notes) ? t(negotiationNoteError(notes)) : t('negotiation.note.help')} ({notes.length}/{NEGOTIATION_NOTE_MAX})
+              </p>
             </div>
 
             {/* Calculations total */}

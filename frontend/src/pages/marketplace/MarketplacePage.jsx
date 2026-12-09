@@ -6,7 +6,6 @@ import {
   Package,
   Layers,
   Filter,
-  ShoppingBag,
   Handshake,
   Building2,
   Info,
@@ -16,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
-import { useTranslation } from '../../hooks/useTranslation'
+import { useTranslation, getTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useAuthStore } from '../../store/authStore'
 import { ROUTES } from '../../constants/routes'
@@ -205,10 +204,9 @@ const ProductCard = memo(function ProductCard({
                 <Button
                   variant="primary"
                   size="xs"
-                  icon={<ShoppingBag size={13} />}
                   onClick={() => onBuy(product)}
                 >
-                  {isAr ? 'شراء فوري' : 'Buy now'}
+                  {getTranslation('marketplace.requestOrder', isAr ? 'ar' : 'en')}
                 </Button>
               )}
             </>
@@ -447,7 +445,7 @@ export default function MarketplacePage() {
               onClick={() => updateParams({ pricing: 'FIXED' })}
               activeClass="bg-blue-600 text-white"
             >
-              {isAr ? 'سعر ثابت (شراء فوري)' : 'Fixed price (Buy now)'}
+              {getTranslation('marketplace.fixedPriceFilter', isAr ? 'ar' : 'en')}
             </FilterPill>
             <FilterPill
               active={pricing === 'NEGOTIABLE'}

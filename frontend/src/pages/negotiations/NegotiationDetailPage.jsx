@@ -3,7 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Handshake, Clock, Building2, Calendar, MapPin, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
-import { useTranslation } from '../../hooks/useTranslation'
+import { useTranslation, getTranslation } from '../../hooks/useTranslation'
+import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useToast } from '../../hooks/useToast'
@@ -24,6 +25,15 @@ const STATUS_META = {
   Accepted: { ar: 'تم القبول', en: 'Accepted', variant: 'success' },
   Rejected: { ar: 'مرفوض', en: 'Rejected', variant: 'error' },
   Cancelled: { ar: 'ملغي من المشتري', en: 'Cancelled by buyer', variant: 'navy' },
+}
+
+function NoteHint({ text, lang }) {
+  const err = negotiationNoteError(text)
+  return (
+    <p className={`mt-1 text-[11px] ${err ? 'text-red-600' : 'text-slate-500'}`}>
+      {getTranslation(err || 'negotiation.note.help', lang)} ({(text || '').length}/{NEGOTIATION_NOTE_MAX})
+    </p>
+  )
 }
 
 function ActionModal({ isOpen, title, onClose, error, isAr, confirmLabel, confirmVariant = 'primary', pending, confirmDisabled, onConfirm, children }) {
@@ -350,7 +360,7 @@ export default function NegotiationDetailPage() {
         error={actionError}
         isAr={isAr}
         pending={counterMutation.isPending}
-        confirmDisabled={!(Number(counterPrice) > 0) || !(Number(counterQty) > 0)}
+        confirmDisabled={!(Number(counterPrice) > 0) || !(Number(counterQty) > 0) || Boolean(negotiationNoteError(counterNotes))}
         confirmLabel={t('إرسال العرض المضاد', 'Send counteroffer')}
         onConfirm={() => counterMutation.mutate()}
       >
@@ -366,7 +376,8 @@ export default function NegotiationDetailPage() {
         </div>
         <div>
           <label className="block font-bold text-[#06245B] mb-1">{t('ملاحظات (اختياري)', 'Notes (optional)')}</label>
-          <textarea rows={2} value={counterNotes} onChange={(e) => setCounterNotes(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
+          <textarea rows={2} value={counterNotes} maxLength={NEGOTIATION_NOTE_MAX} onChange={(e) => setCounterNotes(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
+          <NoteHint text={counterNotes} lang={language} />
         </div>
       </ActionModal>
 
@@ -397,11 +408,13 @@ export default function NegotiationDetailPage() {
         confirmVariant="danger"
         pending={rejectMutation.isPending}
         confirmLabel={t('تأكيد الرفض', 'Confirm reject')}
+        confirmDisabled={Boolean(negotiationNoteError(rejectReason))}
         onConfirm={() => rejectMutation.mutate()}
       >
         <div>
           <label className="block font-bold text-[#06245B] mb-1">{t('سبب الرفض (اختياري)', 'Reason (optional)')}</label>
-          <textarea rows={2} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
+          <textarea rows={2} value={rejectReason} maxLength={NEGOTIATION_NOTE_MAX} onChange={(e) => setRejectReason(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
+          <NoteHint text={rejectReason} lang={language} />
         </div>
       </ActionModal>
 

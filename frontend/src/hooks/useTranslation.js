@@ -293,6 +293,12 @@ const en = {
   'phone.notSet': "Not set",
   'phone.missingBanner': "Add your mobile number in your profile so we can reach you about your orders.",
   'phone.addNow': "Add mobile number",
+  'marketplace.requestOrder': "Request order",
+  'marketplace.sendOrder': "Send order",
+  'marketplace.fixedPriceFilter': "Fixed price (direct order)",
+  'negotiation.note.tooLong': "Notes must not exceed 300 characters.",
+  'negotiation.note.contact': "Remove phone numbers, emails and links. Contact details are shared after both parties confirm the order.",
+  'negotiation.note.help': "Short note only (max 300 characters). No phone numbers, emails or links.",
 }
 
 const ar = {

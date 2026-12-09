@@ -1,3 +1,4 @@
+using DealZone.Application.Purchasing.Validators;
 using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
@@ -43,6 +44,7 @@ public class NegotiationService : INegotiationService
         CreateProductNegotiationRequest request,
         CancellationToken cancellationToken = default)
     {
+        EnsureNoteAllowed(nameof(request.Notes), request.Notes);
         var now = _dateTimeProvider.UtcNow;
         var userId = _currentUser.Id ?? throw new UnauthorizedException("User is not authenticated.");
 
@@ -258,6 +260,7 @@ public class NegotiationService : INegotiationService
         CounterNegotiationRequest request,
         CancellationToken cancellationToken = default)
     {
+        EnsureNoteAllowed(nameof(request.Notes), request.Notes);
         var now = _dateTimeProvider.UtcNow;
         var userId = _currentUser.Id ?? throw new UnauthorizedException("User is not authenticated.");
 
@@ -531,6 +534,7 @@ public class NegotiationService : INegotiationService
         RejectNegotiationRequest request,
         CancellationToken cancellationToken = default)
     {
+        EnsureNoteAllowed(nameof(request.Reason), request.Reason);
         var now = _dateTimeProvider.UtcNow;
         var userId = _currentUser.Id ?? throw new UnauthorizedException("User is not authenticated.");
 
@@ -720,6 +724,14 @@ public class NegotiationService : INegotiationService
             .FirstOrDefaultAsync(cancellationToken);
 
         return ownerMember?.UserId ?? Guid.Empty;
+    }
+
+    /// <summary>Short structured note only: max length, no phone/email/link (never a chat channel).</summary>
+    private static void EnsureNoteAllowed(string field, string? text)
+    {
+        var error = NegotiationNote.Validate(text);
+        if (error is not null)
+            throw new DealZone.Application.Common.Exceptions.ValidationException(field, error);
     }
 
     private Task<Dictionary<Guid, Guid?>> GetProposerAvatarsAsync(IEnumerable<Guid> userIds, CancellationToken ct)
