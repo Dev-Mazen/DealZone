@@ -188,6 +188,25 @@ public class DocumentCounterConfiguration : IEntityTypeConfiguration<DocumentCou
     }
 }
 
+public class DisputeEvidenceConfiguration : IEntityTypeConfiguration<DisputeEvidence>
+{
+    public void Configure(EntityTypeBuilder<DisputeEvidence> builder)
+    {
+        builder.ToTable("DisputeEvidence");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Note).HasMaxLength(1000);
+        builder.Property(e => e.StorageKey).HasMaxLength(500).IsRequired();
+        builder.Property(e => e.FileName).HasMaxLength(260).IsRequired();
+        builder.Property(e => e.ContentType).HasMaxLength(100).IsRequired();
+        builder.HasIndex(e => e.DisputeId);
+
+        builder.HasOne(e => e.UploadedByCompany)
+            .WithMany()
+            .HasForeignKey(e => e.UploadedByCompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class DealDisputeConfiguration : IEntityTypeConfiguration<DealDispute>
 {
     public void Configure(EntityTypeBuilder<DealDispute> builder)
@@ -207,8 +226,16 @@ public class DealDisputeConfiguration : IEntityTypeConfiguration<DealDispute>
         builder.Property(dp => dp.ResolutionNotes)
             .HasMaxLength(2000);
 
+        builder.Property(dp => dp.ResponseNote)
+            .HasMaxLength(2000);
+
         builder.HasIndex(dp => dp.DealId);
         builder.HasIndex(dp => dp.Status);
+
+        builder.HasMany(dp => dp.Evidence)
+            .WithOne(e => e.Dispute)
+            .HasForeignKey(e => e.DisputeId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(dp => dp.OpenedByCompany)
             .WithMany()

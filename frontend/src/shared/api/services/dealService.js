@@ -34,6 +34,25 @@ export const dealService = {
     }).then((r) => r.data)
   },
 
+  // Disputes (item 20): the other party's reply and evidence from both sides
+  getDispute: (id, disputeId) =>
+    api.get(`/deals/${id}/disputes/${disputeId}`).then((r) => r.data),
+
+  respondToDispute: (id, disputeId, note) =>
+    api.post(`/deals/${id}/disputes/${disputeId}/respond`, { note }).then((r) => r.data),
+
+  addDisputeEvidence: (id, disputeId, { note, file }) => {
+    const form = new FormData()
+    if (note) form.append('note', note)
+    form.append('file', file)
+    return api.post(`/deals/${id}/disputes/${disputeId}/evidence`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data)
+  },
+
+  downloadDisputeEvidence: (id, disputeId, evidenceId) =>
+    api.get(`/deals/${id}/disputes/${disputeId}/evidence/${evidenceId}/file`, { responseType: 'blob' }).then((r) => r.data),
+
   // Shipment tracking (item 16): one timeline, whatever the source
   getTracking: (id) =>
     api.get(`/deals/${id}/tracking`).then((r) => r.data),
@@ -120,7 +139,14 @@ export const adminDisputeService = {
   get: (id) =>
     api.get(`/admin/disputes/${id}`).then((r) => r.data),
 
-  resolve: (id, action, resolutionNotes) =>
-    api.post(`/admin/disputes/${id}/resolve`, { action, resolutionNotes }).then((r) => r.data),
+  // Enums travel as numbers. action: 1 = continue, 2 = cancel, 3 = return to targetStatus (30 Confirmed, 40 DepositPaid,
+  // 50 Delivered, 60 Completed); favor: 0 = neither, 1 = the company that opened it, 2 = the other party.
+  resolve: (id, action, resolutionNotes, { targetStatus, favor } = {}) =>
+    api.post(`/admin/disputes/${id}/resolve`, {
+      action,
+      resolutionNotes,
+      targetStatus: action === 3 ? targetStatus : undefined,
+      favor: favor ?? 0,
+    }).then((r) => r.data),
 }
 

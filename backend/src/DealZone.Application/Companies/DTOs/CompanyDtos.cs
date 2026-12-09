@@ -125,7 +125,11 @@ public record PublicCompanyProfileResponse(
     int ActiveProductCount = 0,
     List<string>? SectorsSourced = null,
     List<PublicRfqSummaryDto>? OpenPublicRfqs = null,
-    SupplierProfileInfo? Profile = null);
+    SupplierProfileInfo? Profile = null,
+    CompanyDisputeStats? Disputes = null);
+
+/// <summary>Disputes the admin resolved for and against the company. Information only: no effect on ratings.</summary>
+public record CompanyDisputeStats(int ResolvedInFavor, int ResolvedAgainst, int ResolvedNeutral);
 
 public record PublicRfqSummaryDto(
     Guid Id,

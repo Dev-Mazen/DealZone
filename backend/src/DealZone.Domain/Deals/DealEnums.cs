@@ -54,8 +54,21 @@ public enum DisputeCategory
 
 public enum DisputeResolutionAction
 {
+    /// <summary>Continue the deal from the status it had before the dispute.</summary>
     ResumeDeal = 1,
-    CancelDeal = 2
+    CancelDeal = 2,
+    /// <summary>Move the deal back to an earlier status chosen by the admin.</summary>
+    ReturnToStatus = 3
+}
+
+/// <summary>Who the admin sided with. Counted on the company profile; no automatic effect on ratings.</summary>
+public enum DisputeFavor
+{
+    Neutral = 0,
+    /// <summary>The company that opened the dispute.</summary>
+    Opener = 1,
+    /// <summary>The other party of the deal.</summary>
+    OtherParty = 2
 }
 
 public enum DealSource

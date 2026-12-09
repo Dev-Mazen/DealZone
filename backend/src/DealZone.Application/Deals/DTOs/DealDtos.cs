@@ -38,7 +38,28 @@ public record CancelDealRequest(string Reason);
 
 public record CreateDisputeRequest(DisputeCategory Category, string Description);
 
-public record ResolveDisputeRequest(DisputeResolutionAction Action, string ResolutionNotes);
+/// <summary>Admin outcome. <paramref name="TargetStatus"/> is required (and only used) with ReturnToStatus.</summary>
+public record ResolveDisputeRequest(
+    DisputeResolutionAction Action,
+    string ResolutionNotes,
+    OrderStatus? TargetStatus = null,
+    DisputeFavor Favor = DisputeFavor.Neutral);
+
+/// <summary>The other party's reply to a dispute.</summary>
+public record DisputeResponseRequest(string Note);
+
+public record DisputeEvidenceResponse(
+    Guid Id,
+    Guid UploadedByCompanyId,
+    string UploadedByCompanyName,
+    bool IsMine,
+    string? Note,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    DateTimeOffset UploadedAtUtc);
+
+public record DisputeEvidenceFileResult(Stream Content, string ContentType, string FileName);
 
 public record DisputeSummaryResponse(
     Guid Id,
@@ -52,7 +73,10 @@ public record DisputeSummaryResponse(
     string Status,
     DateTimeOffset OpenedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
-    string? ResolutionNotes);
+    string? ResolutionNotes,
+    string? ResolutionAction = null,
+    string? ResponseNote = null,
+    DateTimeOffset? RespondedAtUtc = null);
 
 public record DisputeDetailResponse(
     Guid Id,
@@ -69,7 +93,15 @@ public record DisputeDetailResponse(
     Guid? ResolvedByUserId,
     DateTimeOffset OpenedAtUtc,
     DateTimeOffset? ResolvedAtUtc,
-    DealSummaryResponse? Deal);
+    DealSummaryResponse? Deal,
+    string? ResolutionTargetStatus = null,
+    string? ResolutionFavor = null,
+    Guid? RespondedByCompanyId = null,
+    string? ResponseNote = null,
+    DateTimeOffset? RespondedAtUtc = null,
+    IReadOnlyList<DisputeEvidenceResponse>? Evidence = null,
+    bool CanRespond = false,
+    bool CanAddEvidence = false);
 
 public record DealSummaryResponse(
     Guid Id,

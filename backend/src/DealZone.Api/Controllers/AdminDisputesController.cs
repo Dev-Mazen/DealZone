@@ -41,14 +41,16 @@ public class AdminDisputesController : ApiControllerBase
     /// Get details of a specific dispute and its associated deal.
     /// </summary>
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetDisputeById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDisputeById(Guid id, [FromServices] IDisputeEvidenceService evidence, CancellationToken cancellationToken)
     {
-        var response = await _dealService.GetAdminDisputeByIdAsync(id, cancellationToken);
-        return Ok(response);
+        // Both sides' reply and evidence (the deal summary comes from the list/detail of the deal).
+        var summary = await _dealService.GetAdminDisputeByIdAsync(id, cancellationToken);
+        var full = await evidence.GetAsync(summary.DealId, id, cancellationToken);
+        return Ok(full with { Deal = summary.Deal });
     }
 
     /// <summary>
-    /// Resolve a dispute by either resuming the deal to its previous status or cancelling the deal.
+    /// Resolve a dispute: continue the deal, cancel it, or return it to an earlier status. Written to the status history.
     /// </summary>
     [HttpPost("{id:guid}/resolve")]
     public async Task<IActionResult> ResolveDispute(

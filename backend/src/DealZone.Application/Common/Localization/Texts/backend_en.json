@@ -183,5 +183,16 @@
   "notif.shipmentDelivered.title": "Order {number}: please confirm receipt",
   "notif.shipmentDelivered.message": "The supplier marked the shipment of order {number} as delivered. Please confirm that you received it and that it matches the specification.",
   "notif.shipmentEtaOverdue.title": "Shipment overdue: order {number}",
-  "notif.shipmentEtaOverdue.message": "The expected delivery time of order {number} has passed with no shipment update."
+  "notif.shipmentEtaOverdue.message": "The expected delivery time of order {number} has passed with no shipment update.",
+  "notif.disputeOpened.title": "Order {number}: a dispute was opened",
+  "notif.disputeOpened.message": "The other party opened a dispute on order {number} (category: {category}). Open the order to reply and add your evidence.",
+  "notif.disputeResponded.title": "Order {number}: the other party replied to your dispute",
+  "notif.disputeResponded.message": "The other party replied to the dispute on order {number}. The DealZone team will review both sides.",
+  "notif.disputeEvidence.title": "Order {number}: new dispute evidence",
+  "notif.disputeEvidence.message": "The other party added evidence to the dispute on order {number}. Open the order to see it.",
+  "notif.disputeResolved.title": "Order {number}: dispute resolved",
+  "notif.disputeResolved.message": "The DealZone team resolved the dispute on order {number}. Outcome: {outcome}. The order status is now: {status}.",
+  "dispute.outcome.ResumeDeal": "the order continues",
+  "dispute.outcome.CancelDeal": "the order is cancelled",
+  "dispute.outcome.ReturnToStatus": "the order was returned to an earlier status"
 }

@@ -547,6 +547,16 @@ export default function CompanyProfilePage() {
                 </div>
               )}
 
+              {profile.disputes && (profile.disputes.resolvedInFavor + profile.disputes.resolvedAgainst + profile.disputes.resolvedNeutral) > 0 && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1" data-testid="dispute-stats">
+                  <span className="text-slate-600 block">{t('profile.disputes.title')}</span>
+                  <div className="flex justify-between"><span>{t('profile.disputes.inFavor')}</span><strong>{profile.disputes.resolvedInFavor}</strong></div>
+                  <div className="flex justify-between"><span>{t('profile.disputes.against')}</span><strong>{profile.disputes.resolvedAgainst}</strong></div>
+                  <div className="flex justify-between"><span>{t('profile.disputes.neutral')}</span><strong>{profile.disputes.resolvedNeutral}</strong></div>
+                  <p className="text-xs text-slate-500">{t('profile.disputes.note')}</p>
+                </div>
+              )}
+
               {profile.completedDealCount > 0 && (
                 <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 flex justify-between items-center">
                   <span className="text-slate-600">{isAr ? 'الصفقات التجارية المنجزة:' : 'Completed Deals:'}</span>

@@ -1,6 +1,7 @@
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Deals.DTOs;
 using DealZone.Domain.Deals;
+using DealZone.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -145,5 +146,49 @@ public class DealsController : ApiControllerBase
         var response = await _dealService.GetDealDisputesAsync(id, cancellationToken);
         return Ok(response);
     }
-}
 
+    // ----- Dispute: the other party's reply and evidence from both sides -----
+
+    /// <summary>One dispute with both sides' reply and evidence (the two parties and the admin).</summary>
+    [Authorize]
+    [HttpGet("{id:guid}/disputes/{disputeId:guid}")]
+    public async Task<IActionResult> GetDispute(Guid id, Guid disputeId, [FromServices] IDisputeEvidenceService evidence, CancellationToken cancellationToken) =>
+        Ok(await evidence.GetAsync(id, disputeId, cancellationToken));
+
+    /// <summary>The party that did not open the dispute replies, once.</summary>
+    [Authorize(Policy = "VerifiedCompany")]
+    [HttpPost("{id:guid}/disputes/{disputeId:guid}/respond")]
+    public async Task<IActionResult> RespondToDispute(
+        Guid id, Guid disputeId, [FromBody] DisputeResponseRequest request,
+        [FromServices] IDisputeEvidenceService evidence, CancellationToken cancellationToken) =>
+        Ok(await evidence.RespondAsync(id, disputeId, request, cancellationToken));
+
+    /// <summary>Either party adds an evidence file (JPG, PNG or PDF, same limit as receipts) with an optional note.</summary>
+    [Authorize(Policy = "VerifiedCompany")]
+    [HttpPost("{id:guid}/disputes/{disputeId:guid}/evidence")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    public async Task<IActionResult> AddDisputeEvidence(
+        Guid id, Guid disputeId, [FromForm] string? note, IFormFile? file,
+        [FromServices] IDisputeEvidenceService evidence, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            throw new DealZone.Application.Common.Exceptions.ValidationException("File", "An evidence file is required.", ErrorCodes.DisputeEvidenceEmpty);
+
+        await using var stream = file.OpenReadStream();
+        var response = await evidence.AddEvidenceAsync(id, disputeId, note, stream, file.FileName, file.Length, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, response);
+    }
+
+    /// <summary>Download an evidence file (the two parties and the admin only).</summary>
+    [Authorize]
+    [HttpGet("{id:guid}/disputes/{disputeId:guid}/evidence/{evidenceId:guid}/file")]
+    public async Task<IActionResult> DownloadDisputeEvidence(
+        Guid id, Guid disputeId, Guid evidenceId, [FromServices] IDisputeEvidenceService evidence, CancellationToken cancellationToken)
+    {
+        var file = await evidence.GetFileAsync(id, disputeId, evidenceId, cancellationToken);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+}

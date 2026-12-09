@@ -183,5 +183,16 @@
   "notif.shipmentDelivered.title": "الطلب {number}: من فضلك أكّد الاستلام",
   "notif.shipmentDelivered.message": "المورّد سجّل إن شحنة الطلب {number} اتسلّمت. من فضلك أكّد إنك استلمتها وإنها مطابقة للمواصفات.",
   "notif.shipmentEtaOverdue.title": "شحنة متأخرة: الطلب {number}",
-  "notif.shipmentEtaOverdue.message": "موعد التسليم المتوقع للطلب {number} عدّى من غير أي تحديث للشحنة."
+  "notif.shipmentEtaOverdue.message": "موعد التسليم المتوقع للطلب {number} عدّى من غير أي تحديث للشحنة.",
+  "notif.disputeOpened.title": "الطلب {number}: اتفتح نزاع",
+  "notif.disputeOpened.message": "الطرف التاني فتح نزاع على الطلب {number} (النوع: {category}). افتح الطلب عشان ترد وتضيف أدلتك.",
+  "notif.disputeResponded.title": "الطلب {number}: الطرف التاني رد على النزاع",
+  "notif.disputeResponded.message": "الطرف التاني رد على النزاع بتاع الطلب {number}. فريق ديل زون هيراجع الطرفين.",
+  "notif.disputeEvidence.title": "الطلب {number}: أدلة جديدة في النزاع",
+  "notif.disputeEvidence.message": "الطرف التاني أضاف أدلة على النزاع بتاع الطلب {number}. افتح الطلب عشان تشوفها.",
+  "notif.disputeResolved.title": "الطلب {number}: اتحل النزاع",
+  "notif.disputeResolved.message": "فريق ديل زون حل النزاع على الطلب {number}. النتيجة: {outcome}. حالة الطلب دلوقتي: {status}.",
+  "dispute.outcome.ResumeDeal": "الطلب بيكمل",
+  "dispute.outcome.CancelDeal": "الطلب اتلغى",
+  "dispute.outcome.ReturnToStatus": "الطلب رجع لمرحلة سابقة"
 }

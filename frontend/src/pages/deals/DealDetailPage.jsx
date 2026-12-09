@@ -27,6 +27,7 @@ import ShipmentTrackingCard from '../../components/orders/ShipmentTrackingCard'
 import PurchaseOrderCard from '../../components/orders/PurchaseOrderCard'
 import DealContactCard from '../../components/orders/DealContactCard'
 import DirectOrderCard from '../../components/orders/DirectOrderCard'
+import DisputeCard from '../../components/orders/DisputeCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
@@ -348,6 +349,7 @@ export default function DealDetailPage() {
   const canDispute =
     isParticipant &&
     canManageDeals &&
+    poConfirmed &&
     ['Confirmed', 'DepositPaid', 'Delivered', 'Completed'].includes(deal.status)
 
   const hasReviewed = reviews.some(
@@ -733,52 +735,11 @@ export default function DealDetailPage() {
       {/* Disputes */}
       {disputes.length > 0 && (
         <Card>
-          <CardHeader title={isAr ? 'النزاعات' : 'Disputes'} />
+          <CardHeader title={t('dispute.title')} />
 
           <div className="space-y-3">
             {disputes.map((dispute) => (
-              <div
-                key={dispute.id}
-                className="p-4 bg-red-50 rounded-xl border border-red-100"
-              >
-                <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                  <span className="font-medium text-sm text-[#06245B]">
-                    {dispute.category || (isAr ? 'نزاع' : 'Dispute')}
-                  </span>
-
-                  <Badge
-                    variant={
-                      dispute.status === 'Open'
-                        ? 'error'
-                        : dispute.status === 'Resolved'
-                          ? 'success'
-                          : 'warning'
-                    }
-                  >
-                    {dispute.status || '—'}
-                  </Badge>
-                </div>
-
-                <p className="text-sm text-[#475569] whitespace-pre-wrap break-words">
-                  {dispute.description || '—'}
-                </p>
-
-                <p className="text-xs text-[#64748B] mt-2">
-                  {isAr ? 'بواسطة:' : 'By:'}{' '}
-                  {dispute.openedByCompanyName || '—'}
-                  {' · '}
-                  {dispute.openedAtUtc
-                    ? formatDate(dispute.openedAtUtc)
-                    : '—'}
-                </p>
-
-                {dispute.resolutionNotes && (
-                  <p className="text-sm text-emerald-700 mt-3 font-medium">
-                    {isAr ? 'قرار النزاع:' : 'Resolution:'}{' '}
-                    {dispute.resolutionNotes}
-                  </p>
-                )}
-              </div>
+              <DisputeCard key={dispute.id} dealId={deal.id} dispute={dispute} />
             ))}
           </div>
         </Card>

@@ -1086,15 +1086,34 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Property<int?>("ResolutionAction")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ResolutionFavor")
+                        .HasColumnType("int");
+
                     b.Property<string>("ResolutionNotes")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("ResolutionTargetStatus")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("ResolvedAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid?>("ResolvedByUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("RespondedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("RespondedByCompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RespondedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResponseNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -1112,6 +1131,55 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("DealDisputes", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Deals.DisputeEvidence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("DisputeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UploadedByCompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisputeId");
+
+                    b.HasIndex("UploadedByCompanyId");
+
+                    b.ToTable("DisputeEvidence", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Deals.DocumentCounter", b =>
@@ -3194,6 +3262,25 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("ResolvedByUser");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Deals.DisputeEvidence", b =>
+                {
+                    b.HasOne("DealZone.Domain.Deals.DealDispute", "Dispute")
+                        .WithMany("Evidence")
+                        .HasForeignKey("DisputeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DealZone.Domain.Companies.Company", "UploadedByCompany")
+                        .WithMany()
+                        .HasForeignKey("UploadedByCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dispute");
+
+                    b.Navigation("UploadedByCompany");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Deals.OrderStatusHistory", b =>
                 {
                     b.HasOne("DealZone.Domain.Deals.Deal", "Deal")
@@ -3564,6 +3651,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("Receipts");
 
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Deals.DealDispute", b =>
+                {
+                    b.Navigation("Evidence");
                 });
 
             modelBuilder.Entity("DealZone.Domain.Identity.User", b =>

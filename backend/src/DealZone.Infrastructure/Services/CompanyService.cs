@@ -583,6 +583,8 @@ public class CompanyService : ICompanyService
             .AsNoTracking()
             .CountAsync(d => (d.BuyerCompanyId == companyId || d.SupplierCompanyId == companyId) && (d.Status == Domain.Deals.OrderStatus.Completed || d.Status == Domain.Deals.OrderStatus.Rated), cancellationToken);
 
+        var disputes = await DisputeStatsAsync(companyId, cancellationToken);
+
         int activeProductCount = 0;
         List<string>? sectorsSourced = null;
         List<PublicRfqSummaryDto>? openPublicRfqs = null;
@@ -642,8 +644,33 @@ public class CompanyService : ICompanyService
             activeProductCount,
             sectorsSourced,
             openPublicRfqs,
-            ProfileOf(company, _dateTimeProvider.UtcNow)
+            ProfileOf(company, _dateTimeProvider.UtcNow),
+            disputes
         );
+    }
+
+    /// <summary>Resolved disputes of the company's deals, split by the admin's recorded side. Never changes ratings.</summary>
+    private async Task<CompanyDisputeStats> DisputeStatsAsync(Guid companyId, CancellationToken cancellationToken)
+    {
+        var rows = await _context.DealDisputes
+            .AsNoTracking()
+            .Where(d => d.Status == Domain.Deals.DisputeStatus.Resolved &&
+                        (d.Deal.BuyerCompanyId == companyId || d.Deal.SupplierCompanyId == companyId))
+            .Select(d => new { d.OpenedByCompanyId, d.ResolutionFavor })
+            .ToListAsync(cancellationToken);
+
+        int inFavor = 0, against = 0, neutral = 0;
+        foreach (var r in rows)
+        {
+            var opener = r.OpenedByCompanyId == companyId;
+            switch (r.ResolutionFavor)
+            {
+                case Domain.Deals.DisputeFavor.Opener: if (opener) inFavor++; else against++; break;
+                case Domain.Deals.DisputeFavor.OtherParty: if (opener) against++; else inFavor++; break;
+                default: neutral++; break;
+            }
+        }
+        return new CompanyDisputeStats(inFavor, against, neutral);
     }
 
     private CompanyResponse ToResponse(Company c) => new(

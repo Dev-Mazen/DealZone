@@ -23,6 +23,19 @@ public class DealDispute : BaseEntity
     public DisputeResolutionAction? ResolutionAction { get; set; }
     public string? ResolutionNotes { get; set; }
 
+    /// <summary>Set when <see cref="ResolutionAction"/> is ReturnToStatus: the status the admin moved the deal back to.</summary>
+    public OrderStatus? ResolutionTargetStatus { get; set; }
+    /// <summary>Who the admin sided with. Only informs the company profile counts; it never changes ratings.</summary>
+    public DisputeFavor? ResolutionFavor { get; set; }
+
+    // The other party's reply (one per dispute; more material goes in as evidence)
+    public Guid? RespondedByCompanyId { get; set; }
+    public Guid? RespondedByUserId { get; set; }
+    public string? ResponseNote { get; set; }
+    public DateTimeOffset? RespondedAtUtc { get; set; }
+
+    public ICollection<DisputeEvidence> Evidence { get; set; } = [];
+
     public Guid? ResolvedByUserId { get; set; }
     public User? ResolvedByUser { get; set; }
 

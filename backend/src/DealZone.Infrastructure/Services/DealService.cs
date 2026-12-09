@@ -759,7 +759,15 @@ public class DealService : IDealService
 
         if (deal.Status == OrderStatus.Disputed)
         {
-            throw new ConflictException("An active dispute already exists for this deal.");
+            throw new ConflictException("An active dispute already exists for this deal.")
+                .WithCode(ErrorCodes.DisputeAlreadyOpen);
+        }
+
+        // "After Confirmed": the purchase order must be confirmed by both parties first.
+        if (deal.Status == OrderStatus.Confirmed && !deal.IsPurchaseOrderConfirmed)
+        {
+            throw new ConflictException("A dispute can be opened only after both parties confirm the purchase order.")
+                .WithCode(ErrorCodes.DisputeNotAllowedNow);
         }
 
         // Allowed from any status after Confirmed (table); previous status is kept for resumption.
@@ -784,12 +792,15 @@ public class DealService : IDealService
             deal.DealNumber, company.Id, request.Category);
 
         var otherCompanyId = isBuyer ? deal.SupplierCompanyId : deal.BuyerCompanyId;
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             otherCompanyId,
             null,
             NotificationType.DealDisputeOpened,
-            "Dispute Opened",
-            $"A formal dispute was opened on Deal {deal.DealNumber}. Category: {request.Category}",
+            new LocalizedText("notif.disputeOpened", new Dictionary<string, string>
+            {
+                ["number"] = deal.DealNumber,
+                ["category"] = $"@legacy.disputeCategory.{request.Category}",
+            }),
             "Deal",
             deal.Id,
             $"dispute_opened_{dispute.Id}",
@@ -933,87 +944,58 @@ public class DealService : IDealService
 
         if (dispute.Status == DisputeStatus.Resolved || dispute.Status == DisputeStatus.Dismissed)
         {
-            throw new ConflictException("Dispute has already been resolved or closed.");
+            throw new ConflictException("Dispute has already been resolved or closed.")
+                .WithCode(ErrorCodes.DisputeClosed);
         }
 
         var deal = dispute.Deal
             ?? throw new NotFoundException($"Associated deal with ID '{dispute.DealId}' was not found.");
 
+        // Every outcome goes through the transition table and is written to the status history.
+        switch (request.Action)
+        {
+            case DisputeResolutionAction.ResumeDeal:
+                deal.TransitionTo(deal.PreviousStatus ?? OrderStatus.Confirmed, OrderActor.Admin, adminUserId, now, "dispute.resumed");
+                break;
+            case DisputeResolutionAction.ReturnToStatus:
+                deal.TransitionTo(request.TargetStatus!.Value, OrderActor.Admin, adminUserId, now, "dispute.returned");
+                break;
+            case DisputeResolutionAction.CancelDeal:
+                deal.TransitionTo(OrderStatus.Cancelled, OrderActor.Admin, adminUserId, now, "dispute.cancelled");
+                deal.CancelledAtUtc = now;
+                deal.CancelledByUserId = adminUserId;
+                deal.CancellationReason = $"Resolved by administrator: {request.ResolutionNotes}";
+                break;
+        }
+
         dispute.Status = DisputeStatus.Resolved;
         dispute.ResolutionAction = request.Action;
         dispute.ResolutionNotes = request.ResolutionNotes;
+        dispute.ResolutionFavor = request.Favor;
+        dispute.ResolutionTargetStatus = request.Action == DisputeResolutionAction.CancelDeal ? null : deal.Status;
         dispute.ResolvedAtUtc = now;
         dispute.ResolvedByUserId = adminUserId;
 
-        if (request.Action == DisputeResolutionAction.ResumeDeal)
-        {
-            // Resume deal to previous state or safely derive from confirmation status
-            deal.TransitionTo(deal.PreviousStatus ?? OrderStatus.Confirmed, OrderActor.Admin, adminUserId, now, "dispute.resumed");
+        if (request.Action != DisputeResolutionAction.CancelDeal)
             await RecordCommissionIfDeliveredAsync(deal, cancellationToken);
-            _logger.LogInformation("Dispute {DisputeId} resolved: Deal {DealNumber} resumed to status {Status}.",
-                dispute.Id, deal.DealNumber, deal.Status);
-        }
-        else if (request.Action == DisputeResolutionAction.CancelDeal)
-        {
-            deal.TransitionTo(OrderStatus.Cancelled, OrderActor.Admin, adminUserId, now, "dispute.cancelled");
-            deal.CancelledAtUtc = now;
-            deal.CancelledByUserId = adminUserId;
-            deal.CancellationReason = $"Resolved by administrator: {request.ResolutionNotes}";
-            _logger.LogInformation("Dispute {DisputeId} resolved: Deal {DealNumber} cancelled.",
-                dispute.Id, deal.DealNumber);
-        }
 
         await _context.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Dispute {DisputeId} resolved with {Action}: Deal {DealNumber} is now {Status}.",
+            dispute.Id, request.Action, deal.DealNumber, deal.Status);
 
-        // Notify both parties of dispute resolution
-        var disputeNum = dispute.Id.ToString()[..8];
-        var actionText = request.Action.ToString();
-
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
-            deal.BuyerCompanyId,
-            null,
-            NotificationType.DealDisputeResolved,
-            "Dispute Resolved",
-            $"Dispute on Deal {deal.DealNumber} has been resolved by platform admins. Resolution: {actionText}.",
-            "Deal",
-            deal.Id,
-            $"dispute_resolved_{dispute.Id}_buyer",
-            cancellationToken);
-
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
-            deal.SupplierCompanyId,
-            null,
-            NotificationType.DealDisputeResolved,
-            "Dispute Resolved",
-            $"Dispute on Deal {deal.DealNumber} has been resolved by platform admins. Resolution: {actionText}.",
-            "Deal",
-            deal.Id,
-            $"dispute_resolved_{dispute.Id}_supplier",
-            cancellationToken);
-
-        if (deal.BuyerCompany?.PrimaryContactUser?.Email != null)
+        // Both parties are told in-site and by e-mail (outbox), in their own language. No contact data.
+        var template = new LocalizedText("notif.disputeResolved", new Dictionary<string, string>
         {
-            await _emailService.SendDisputeResolutionAsync(
-                deal.BuyerCompany.PrimaryContactUser.Email,
-                deal.BuyerCompany.LegalName,
-                deal.DealNumber,
-                disputeNum,
-                actionText,
-                request.ResolutionNotes,
-                cancellationToken);
-        }
-
-        if (deal.SupplierCompany?.PrimaryContactUser?.Email != null)
-        {
-            await _emailService.SendDisputeResolutionAsync(
-                deal.SupplierCompany.PrimaryContactUser.Email,
-                deal.SupplierCompany.LegalName,
-                deal.DealNumber,
-                disputeNum,
-                actionText,
-                request.ResolutionNotes,
-                cancellationToken);
-        }
+            ["number"] = deal.DealNumber,
+            ["outcome"] = $"@dispute.outcome.{request.Action}",
+            ["status"] = $"@orderStatus.{deal.Status}",
+        });
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+            deal.BuyerCompanyId, null, NotificationType.DealDisputeResolved, template,
+            "Deal", deal.Id, $"dispute_resolved_{dispute.Id}_buyer", cancellationToken);
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+            deal.SupplierCompanyId, null, NotificationType.DealDisputeResolved, template,
+            "Deal", deal.Id, $"dispute_resolved_{dispute.Id}_supplier", cancellationToken);
 
         return MapToDisputeDetailResponse(dispute, deal, null);
     }
@@ -1242,7 +1224,10 @@ public class DealService : IDealService
             dispute.Status.ToString(),
             dispute.OpenedAtUtc,
             dispute.ResolvedAtUtc,
-            dispute.ResolutionNotes);
+            dispute.ResolutionNotes,
+            dispute.ResolutionAction?.ToString(),
+            dispute.ResponseNote,
+            dispute.RespondedAtUtc);
     }
 
     private static DisputeDetailResponse MapToDisputeDetailResponse(DealDispute dispute, Deal deal, Guid? callerCompanyId)
@@ -1270,7 +1255,12 @@ public class DealService : IDealService
             dispute.ResolvedByUserId,
             dispute.OpenedAtUtc,
             dispute.ResolvedAtUtc,
-            dealSummary);
+            dealSummary,
+            dispute.ResolutionTargetStatus?.ToString(),
+            dispute.ResolutionFavor?.ToString(),
+            dispute.RespondedByCompanyId,
+            dispute.ResponseNote,
+            dispute.RespondedAtUtc);
     }
 
     private static string GetSanitizedCompanyName(Company? company, bool isCallerCompany)

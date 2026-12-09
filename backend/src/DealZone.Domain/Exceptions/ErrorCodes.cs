@@ -68,6 +68,20 @@ public static class ErrorCodes
     public const string CommissionMinGreaterThanMax = "commission.minGreaterThanMax";
     public const string CommissionFreeDealsInvalid = "commission.freeDealsInvalid";
 
+    public const string DisputeNotAllowedNow = "dispute.notAllowedNow";
+    public const string DisputeAlreadyOpen = "dispute.alreadyOpen";
+    public const string DisputeClosed = "dispute.closed";
+    public const string DisputeEvidenceEmpty = "dispute.evidenceEmpty";
+    public const string DisputeEvidenceLimit = "dispute.evidenceLimit";
+    public const string DisputeEvidenceNoteInvalid = "dispute.evidenceNoteInvalid";
+    public const string DisputeResponseInvalid = "dispute.responseInvalid";
+    public const string DisputeAlreadyResponded = "dispute.alreadyResponded";
+    public const string DisputeOwnDispute = "dispute.ownDispute";
+    public const string DisputeTargetInvalid = "dispute.targetInvalid";
+    public const string DisputeOutcomeInvalid = "dispute.outcomeInvalid";
+    public const string DisputeNotesRequired = "dispute.notesRequired";
+    public const string DisputeDescriptionInvalid = "dispute.descriptionInvalid";
+
     public const string ShipmentDealNotReady = "shipment.dealNotReady";
     public const string ShipmentAlreadyActive = "shipment.alreadyActive";
     public const string ShipmentTransitionInvalid = "shipment.transitionInvalid";
