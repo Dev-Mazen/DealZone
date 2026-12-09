@@ -21,5 +21,8 @@ public class VerificationDecision : BaseEntity
     public string? Reason { get; set; }
 
     public DateTimeOffset DecidedAtUtc { get; set; }
+
+    /// <summary>Badge level after this decision (item 14). Null for decisions recorded before levels existed.</summary>
+    public VerificationLevel? Level { get; set; }
 }
 

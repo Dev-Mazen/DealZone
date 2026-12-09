@@ -13,7 +13,7 @@ import Badge from '../../components/ui/Badge'
 import { PageSpinner } from '../../components/ui/Spinner'
 
 const docTypes = [
-  { value: 1, typeKey: 'CommercialRegister', labelEn: 'Commercial Register', labelAr: 'السجل التجاري', required: true },
+  { value: 1, typeKey: 'CommercialRegister', labelEn: 'Commercial Register', labelAr: 'السجل التجاري', required: false },
   { value: 2, typeKey: 'TaxCard', labelEn: 'Tax Card', labelAr: 'البطاقة الضريبية', required: true },
   { value: 3, typeKey: 'IndustrialRegister', labelEn: 'Industrial Register', labelAr: 'السجل الصناعي', required: false },
   { value: 4, typeKey: 'QualityCertificate', labelEn: 'Quality Certificate', labelAr: 'شهادة الجودة', required: false },
@@ -81,13 +81,11 @@ export default function VerificationPage() {
     companyStatus === 'ChangesRequired'
 
   // Match either exact enum value or friendly string
-  const hasCommercialRegister = status?.documents?.some(
-    (d) => d.documentType === 'CommercialRegister' || d.documentType === 'Commercial Register'
-  )
   const hasTaxCard = status?.documents?.some(
     (d) => d.documentType === 'TaxCard' || d.documentType === 'Tax Card'
   )
-  const hasRequiredDocs = hasCommercialRegister && hasTaxCard
+  // Item 14: level 1 needs the tax card only; the commercial register is optional (no register → field visit).
+  const hasRequiredDocs = hasTaxCard
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -303,10 +301,9 @@ export default function VerificationPage() {
           <div className="border-t pt-5 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-slate-500 text-center sm:text-start">
               {!hasRequiredDocs ? (
-                <span className="text-rose-600 font-semibold">
-                  {isAr
-                    ? '⚠️ يجب رفع السجل التجاري والبطاقة الضريبية لتفعيل الحساب'
-                    : '⚠️ Commercial Register and Tax Card are required to activate account'}
+                <span className="text-rose-600 font-semibold block">
+                  ⚠️ {t('verification.taxCardNeeded')}
+                  <span className="block text-slate-500 font-normal mt-1">{t('verification.fieldVisitHint')}</span>
                 </span>
               ) : (
                 <span className="text-emerald-700 font-semibold">

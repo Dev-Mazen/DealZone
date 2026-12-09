@@ -177,6 +177,7 @@ public static class DependencyInjection
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IFieldVerificationService, FieldVerificationService>();
         services.AddScoped<ICatalogService, CatalogService>();
         services.AddScoped<IRfqService, RfqService>();
         services.AddScoped<IRfqSupplierRouter, RfqSupplierRouter>();

@@ -29,11 +29,13 @@ import Card, { CardHeader } from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { formatDate } from '../../utils/format'
+import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
+import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
 
 export default function CompanyProfilePage() {
   const { companyId } = useParams()
   const navigate = useNavigate()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const { isBuyer, hasCompany, canActAsBuyer } = usePermissions()
 
@@ -128,10 +130,7 @@ export default function CompanyProfilePage() {
                 <h1 className="text-2xl md:text-3xl font-extrabold text-[#06245B]">
                   {profile.tradeName}
                 </h1>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  <ShieldCheck size={14} className="text-emerald-600" />
-                  <span>{isAr ? 'منشأة موثقة رسمياً' : 'Verified Enterprise'}</span>
-                </span>
+                <VerificationLevelBadge level={profile.profile?.verificationLevel} size="md" />
               </div>
 
               {profile.legalName && (
@@ -478,20 +477,26 @@ export default function CompanyProfilePage() {
             </div>
 
             <div className="mt-4 pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <CheckCircle size={14} className="text-emerald-500 shrink-0" />
-                <span>{isAr ? 'السجل التجاري ساري ومفحوص' : 'Valid Commercial Registration'}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle size={14} className="text-emerald-500 shrink-0" />
-                <span>{isAr ? 'البطاقة الضريبية معتمدة' : 'Verified Tax Identification'}</span>
-              </div>
+              {/* Item 14: say only what was actually checked (level 1 = tax card, level 2 = field visit). */}
+              {profile.profile?.verificationLevel && profile.profile.verificationLevel !== 'None' && (
+                <div className="flex items-center gap-2">
+                  <CheckCircle size={14} className="text-emerald-500 shrink-0" />
+                  <span>{t(`verification.level.${profile.profile.verificationLevel}.detail`)}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <CheckCircle size={14} className="text-emerald-500 shrink-0" />
                 <span>{isAr ? 'مخول بالتعاقد التجاري الملزم' : 'Authorized for Binding Deals'}</span>
               </div>
             </div>
           </Card>
+
+          {profile.companyType === 'Supplier' && (
+            <Card>
+              <CardHeader title={t('profile.facts.title')} />
+              <SupplierProfileFacts profile={profile.profile} />
+            </Card>
+          )}
 
           {/* Commercial Capability Card */}
           <Card>

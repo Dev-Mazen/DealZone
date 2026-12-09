@@ -27,6 +27,27 @@ export const adminService = {
       })
       .then((r) => r.data),
 
+  // Field visit (level 2 verification, item 14)
+  getFieldVisit: (companyId) =>
+    api.get(`/admin/verification/${companyId}/field-visit`).then((r) => r.data || null),
+
+  recordFieldVisitCheck: (companyId, check) =>
+    api.post(`/admin/verification/${companyId}/field-visit/checks`, check).then((r) => r.data),
+
+  uploadFieldVisitPhoto: (companyId, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api
+      .post(`/admin/verification/${companyId}/field-visit/photo`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+      .then((r) => r.data)
+  },
+
+  getFieldVisitPhoto: (companyId) =>
+    api.get(`/admin/verification/${companyId}/field-visit/photo`, { responseType: 'blob' }).then((r) => r.data),
+
+  completeFieldVisit: (companyId) =>
+    api.post(`/admin/verification/${companyId}/field-visit/complete`).then((r) => r.data),
+
   // Analytics & Reporting
   getAnalytics: (params) =>
     api.get('/admin/analytics', { params }).then((r) => r.data),

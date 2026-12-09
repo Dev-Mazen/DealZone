@@ -225,19 +225,18 @@ public class VerificationService : IVerificationService
                 $"Cannot submit for review. Current status: {company.VerificationStatus}.");
         }
 
-        // Require CommercialRegister and TaxCard
+        // Level 1 (item 14): the tax card is required; the commercial register is optional.
+        // Suppliers with neither are verified by an admin field visit (level 2) instead.
         var docs = await _context.VerificationDocuments
             .Where(d => d.CompanyId == companyId)
             .ToListAsync(cancellationToken);
 
-        var hasCommercialRegister = docs.Any(d => d.DocumentType == VerificationDocumentType.CommercialRegister);
-        var hasTaxCard = docs.Any(d => d.DocumentType == VerificationDocumentType.TaxCard);
-
-        if (!hasCommercialRegister || !hasTaxCard)
+        if (!docs.Any(d => d.DocumentType == VerificationDocumentType.TaxCard))
         {
             throw new ValidationException(
                 "Documents",
-                "Both CommercialRegister and TaxCard documents are required before submission.");
+                "The tax card is required before submission. The commercial register is optional.",
+                ErrorCodes.VerificationTaxCardRequired);
         }
 
         company.VerificationStatus = CompanyVerificationStatus.UnderReview;

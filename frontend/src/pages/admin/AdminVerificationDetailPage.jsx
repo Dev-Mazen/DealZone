@@ -22,6 +22,8 @@ import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
+import FieldVisitPanel from '../../components/verification/FieldVisitPanel'
+import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 
 const docTypeLabels = {
   CommercialRegister: { en: 'Commercial Registration (السجل التجاري)', ar: 'السجل التجاري' },
@@ -234,7 +236,15 @@ export default function AdminVerificationDetailPage() {
             {detail.rejectionReason}
           </div>
         )}
+        {detail.verificationStatus === 'Approved' && detail.verificationLevel && detail.verificationLevel !== 'None' && (
+          <div className="mt-3">
+            <VerificationLevelBadge level={detail.verificationLevel} showDetail />
+          </div>
+        )}
       </Card>
+
+      {/* Level 2: field visit for suppliers (no commercial register needed) */}
+      <FieldVisitPanel companyId={companyId} companyType={detail.companyType} />
 
       {/* Uploaded Verification Documents */}
       <Card>
@@ -330,6 +340,7 @@ export default function AdminVerificationDetailPage() {
                     <Badge variant={statusVariants[item.decision] ?? 'gray'} size="sm">
                       {item.decision}
                     </Badge>
+                    {item.level && item.level !== 'None' && <VerificationLevelBadge level={item.level} />}
                     <Avatar userId={item.reviewedByUserId} src={item.reviewedByAvatarUrl} name={item.reviewedByUserEmail} size="xs" />
                     <span className="text-xs text-[#64748B] break-all">{item.reviewedByUserEmail}</span>
                   </div>

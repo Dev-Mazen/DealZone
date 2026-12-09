@@ -29,6 +29,19 @@ public static class ErrorCodes
     public const string QuoteDeliveryCostInvalid = "quote.deliveryCost.invalid";
     public const string QuotePriceDecimals = "quote.price.decimals";
 
+    public const string VerificationTaxCardRequired = "verification.taxCardRequired";
+    public const string FieldVisitSupplierOnly = "fieldVisit.supplierOnly";
+    public const string FieldVisitIncomplete = "fieldVisit.incomplete";
+    public const string FieldVisitOwnerIdNoData = "fieldVisit.ownerIdNoData";
+    public const string FieldVisitGpsInvalid = "fieldVisit.gpsInvalid";
+    public const string FieldVisitPhotoRequired = "fieldVisit.photoRequired";
+    public const string FieldVisitPhotoType = "fieldVisit.photoType";
+    public const string FieldVisitYearsInvalid = "fieldVisit.yearsInvalid";
+    public const string FieldVisitReferencesRequired = "fieldVisit.referencesRequired";
+    public const string FieldVisitInvoicesAnswer = "fieldVisit.invoicesAnswer";
+    public const string FieldVisitPointInvalid = "fieldVisit.pointInvalid";
+    public const string ProfileEstablishedYearInvalid = "profile.establishedYearInvalid";
+
     public const string DirectOrderNotAwaitingSupplier = "directOrder.notAwaitingSupplier";
     public const string DirectOrderNotAwaitingBuyer = "directOrder.notAwaitingBuyer";
     public const string DirectOrderNotDirect = "directOrder.notDirect";

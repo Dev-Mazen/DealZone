@@ -1072,11 +1072,12 @@ public class OfferService : IOfferService
         }).ToList();
     }
 
-    // Supplier profile fields are filled by item 14 (two-level verification and supplier profile).
-    private static string? SupplierVerificationLevelOf(Company c) => null;
-    private static string? SupplierMinOrderOf(Company c) => null;
-    private static bool? SupplierIssuesInvoicesOf(Company c) => null;
-    private static int? SupplierYearsActiveOf(Company c) => null;
+    // Supplier profile fields (item 14).
+    private static string? SupplierVerificationLevelOf(Company c) =>
+        c.VerificationStatus == CompanyVerificationStatus.Approved && c.VerificationLevel != VerificationLevel.None ? c.VerificationLevel.ToString() : null;
+    private static string? SupplierMinOrderOf(Company c) => c.MinimumOrder;
+    private static bool? SupplierIssuesInvoicesOf(Company c) => c.IssuesInvoices;
+    private int? SupplierYearsActiveOf(Company c) => SupplierProfileRules.YearsActive(c.EstablishedYear, _dateTimeProvider.UtcNow);
 
     private static string GenerateOfferNumber(DateTimeOffset date)
     {

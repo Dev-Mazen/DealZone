@@ -383,6 +383,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<int?>("EstablishedYear")
+                        .HasColumnType("int");
+
                     b.Property<string>("Governorate")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -407,6 +410,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<bool?>("IssuesInvoices")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset?>("LastModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -418,6 +424,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MinimumOrder")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<Guid>("PrimaryContactUserId")
                         .HasColumnType("uniqueidentifier");
@@ -436,6 +446,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("VerificationLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int>("VerificationStatus")
                         .HasColumnType("int");
@@ -480,7 +495,6 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(250)");
 
                     b.Property<string>("CommercialRegistrationNumber")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -512,7 +526,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasKey("CompanyId");
 
                     b.HasIndex("CommercialRegistrationNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[CommercialRegistrationNumber] IS NOT NULL");
 
                     b.HasIndex("TaxIdNumber")
                         .IsUnique();
@@ -558,6 +573,93 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("CompanyMembers", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("PhotoContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhotoStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StartedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Status");
+
+                    b.ToTable("SupplierFieldVisits", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisitCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CheckedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CheckedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("CheckedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Point")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckedByUserId");
+
+                    b.HasIndex("VisitId", "Point")
+                        .IsUnique();
+
+                    b.ToTable("SupplierFieldVisitChecks", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Companies.VerificationDecision", b =>
                 {
                     b.Property<Guid>("Id")
@@ -571,6 +673,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("Decision")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Level")
                         .HasColumnType("int");
 
                     b.Property<string>("Reason")
@@ -2626,6 +2731,36 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
+                {
+                    b.HasOne("DealZone.Domain.Companies.Company", "Company")
+                        .WithMany("FieldVisits")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisitCheck", b =>
+                {
+                    b.HasOne("DealZone.Domain.Identity.User", "CheckedByUser")
+                        .WithMany()
+                        .HasForeignKey("CheckedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DealZone.Domain.Companies.SupplierFieldVisit", "Visit")
+                        .WithMany("Checks")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CheckedByUser");
+
+                    b.Navigation("Visit");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Companies.VerificationDecision", b =>
                 {
                     b.HasOne("DealZone.Domain.Companies.Company", "Company")
@@ -3084,11 +3219,18 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("ContactDetails");
 
+                    b.Navigation("FieldVisits");
+
                     b.Navigation("Members");
 
                     b.Navigation("VerificationDecisions");
 
                     b.Navigation("VerificationDocuments");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
+                {
+                    b.Navigation("Checks");
                 });
 
             modelBuilder.Entity("DealZone.Domain.Deals.Deal", b =>

@@ -27,6 +27,7 @@ import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
+import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 
 export default function SupplierDirectoryPage() {
   const { language } = useTranslation()
@@ -223,10 +224,7 @@ export default function SupplierDirectoryPage() {
                     </div>
 
                     <div className="flex flex-col items-end gap-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-0.5 rounded-full">
-                        <ShieldCheck size={12} className="text-emerald-600" />
-                        <span>{isAr ? 'موثق رسمياً' : 'Verified'}</span>
-                      </span>
+                      <VerificationLevelBadge level={supplier.profile?.verificationLevel} />
                     </div>
                   </div>
 

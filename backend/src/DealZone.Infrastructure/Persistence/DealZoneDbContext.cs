@@ -43,6 +43,8 @@ public class DealZoneDbContext : DbContext
     public DbSet<CompanyMember> CompanyMembers => Set<CompanyMember>();
     public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
     public DbSet<VerificationDecision> VerificationDecisions => Set<VerificationDecision>();
+    public DbSet<SupplierFieldVisit> SupplierFieldVisits => Set<SupplierFieldVisit>();
+    public DbSet<SupplierFieldVisitCheck> SupplierFieldVisitChecks => Set<SupplierFieldVisitCheck>();
     public DbSet<MaterialCategory> MaterialCategories => Set<MaterialCategory>();
     public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
     public DbSet<Material> Materials => Set<Material>();

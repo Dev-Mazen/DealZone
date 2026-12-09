@@ -31,6 +31,7 @@ import { verificationStatusVariant, formatDate } from '../../utils/format'
 import { useGovernorates } from '../../hooks/useGovernorates'
 import { PageSpinner } from '../../components/ui/Spinner'
 import CompanyMembersTab from './CompanyMembersTab'
+import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
 
 const profileSchema = z.object({
   tradeName: z.string().min(1, 'Trade name is required'),
@@ -38,12 +39,26 @@ const profileSchema = z.object({
   governorate: z.string().min(1, 'Governorate is required'),
   description: z.string().optional().nullable(),
   website: z.string().url('Enter a valid URL').optional().or(z.literal('')).nullable(),
+  // Item 14 (suppliers): minimum order, invoices, founding year (years active is computed from it).
+  minimumOrder: z.string().max(60, 'profile.edit.moqTooLong').optional().nullable(),
+  issuesInvoices: z.enum(['', 'yes', 'no']).optional(),
+  establishedYear: z
+    .string()
+    .optional()
+    .refine((v) => !v || (/^\d{4}$/.test(v) && Number(v) >= 1900 && Number(v) <= new Date().getFullYear()), 'profile.edit.establishedYearInvalid'),
+})
+
+const toProfileRequest = (values) => ({
+  ...values,
+  minimumOrder: values.minimumOrder?.trim() || null,
+  issuesInvoices: values.issuesInvoices === 'yes' ? true : values.issuesInvoices === 'no' ? false : null,
+  establishedYear: values.establishedYear ? Number(values.establishedYear) : null,
 })
 
 export default function CompanySettingsPage() {
   const toast = useToast()
   const qc = useQueryClient()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const { options: governorateOptions, normalize: normalizeGovernorate } = useGovernorates(isAr)
   const { canEditCompanyProfile, hasCompany } = usePermissions()
@@ -83,6 +98,9 @@ export default function CompanySettingsPage() {
           governorate: normalizeGovernorate(company.governorate) || company.governorate || '',
           description: company.description || '',
           website: company.website || '',
+          minimumOrder: company.profile?.minimumOrder || '',
+          issuesInvoices: company.profile?.issuesInvoices === true ? 'yes' : company.profile?.issuesInvoices === false ? 'no' : '',
+          establishedYear: company.profile?.establishedYear ? String(company.profile.establishedYear) : '',
         }
       : undefined,
   })
@@ -100,7 +118,7 @@ export default function CompanySettingsPage() {
   })
 
   const onSubmit = (values) => {
-    updateMutation.mutate(values)
+    updateMutation.mutate(toProfileRequest(values))
   }
 
   const cancelEdit = () => {
@@ -313,6 +331,38 @@ export default function CompanySettingsPage() {
                   />
                 </div>
 
+                {company?.companyType === 'Supplier' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Input
+                      label={t('profile.edit.moq')}
+                      placeholder={t('profile.edit.moqPlaceholder')}
+                      error={errors.minimumOrder?.message && t(errors.minimumOrder.message)}
+                      {...register('minimumOrder')}
+                    />
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1" htmlFor="issuesInvoices">
+                        {t('profile.edit.invoices')}
+                      </label>
+                      <select
+                        id="issuesInvoices"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
+                        {...register('issuesInvoices')}
+                      >
+                        <option value="">{t('profile.facts.notStated')}</option>
+                        <option value="yes">{t('profile.facts.yes')}</option>
+                        <option value="no">{t('profile.facts.no')}</option>
+                      </select>
+                    </div>
+                    <Input
+                      label={t('profile.edit.establishedYear')}
+                      inputMode="numeric"
+                      dir="ltr"
+                      error={errors.establishedYear?.message && t(errors.establishedYear.message)}
+                      {...register('establishedYear')}
+                    />
+                  </div>
+                )}
+
                 <Textarea
                   label={isAr ? 'نبذة عن الشركة والمنتجات' : 'Company Overview & Capabilities'}
                   rows={3}
@@ -393,6 +443,8 @@ export default function CompanySettingsPage() {
                     {company?.description || (isAr ? 'لم تتم إضافة وصف تجاري بعد' : 'No description provided')}
                   </p>
                 </div>
+
+                {company?.companyType === 'Supplier' && <SupplierProfileFacts profile={company.profile} />}
               </div>
             )}
           </Card>

@@ -45,11 +45,11 @@ public class CompanyService : ICompanyService
             throw new ConflictException("User already belongs to an active company.");
         }
 
-        var crLower = request.CommercialRegistrationNumber.Trim();
+        var crLower = string.IsNullOrWhiteSpace(request.CommercialRegistrationNumber) ? null : request.CommercialRegistrationNumber.Trim();
         var taxLower = request.TaxIdNumber.Trim();
 
         var regConflict = await _context.CompanyContactDetails
-            .AnyAsync(c => c.CommercialRegistrationNumber == crLower || c.TaxIdNumber == taxLower, cancellationToken);
+            .AnyAsync(c => (crLower != null && c.CommercialRegistrationNumber == crLower) || c.TaxIdNumber == taxLower, cancellationToken);
 
         if (regConflict)
         {
@@ -109,19 +109,7 @@ public class CompanyService : ICompanyService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return new CompanyResponse(
-            company.Id,
-            company.LegalName,
-            company.TradeName,
-            company.IndustrySector,
-            company.City,
-            company.Governorate,
-            company.Description,
-            company.Website,
-            company.VerificationStatus.ToString(),
-            company.CanPerformCommercialActivities,
-            company.CreatedAtUtc,
-            company.CompanyType.ToString());
+        return ToResponse(company);
     }
 
     public async Task<CompanyResponse> GetMyCompanyAsync(CancellationToken cancellationToken = default)
@@ -142,19 +130,7 @@ public class CompanyService : ICompanyService
         }
 
         var c = member.Company;
-        return new CompanyResponse(
-            c.Id,
-            c.LegalName,
-            c.TradeName,
-            c.IndustrySector,
-            c.City,
-            c.Governorate,
-            c.Description,
-            c.Website,
-            c.VerificationStatus.ToString(),
-            c.CanPerformCommercialActivities,
-            c.CreatedAtUtc,
-            c.CompanyType.ToString());
+        return ToResponse(c);
     }
 
     public async Task<CompanyResponse> UpdateMyCompanyProfileAsync(UpdateCompanyProfileRequest request, CancellationToken cancellationToken = default)
@@ -185,23 +161,14 @@ public class CompanyService : ICompanyService
         member.Company.GovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.Governorate, cancellationToken);
         member.Company.Description = request.Description?.Trim();
         member.Company.Website = request.Website?.Trim();
+        member.Company.MinimumOrder = string.IsNullOrWhiteSpace(request.MinimumOrder) ? null : request.MinimumOrder.Trim();
+        member.Company.IssuesInvoices = request.IssuesInvoices;
+        member.Company.EstablishedYear = request.EstablishedYear;
 
         await _context.SaveChangesAsync(cancellationToken);
 
         var c = member.Company;
-        return new CompanyResponse(
-            c.Id,
-            c.LegalName,
-            c.TradeName,
-            c.IndustrySector,
-            c.City,
-            c.Governorate,
-            c.Description,
-            c.Website,
-            c.VerificationStatus.ToString(),
-            c.CanPerformCommercialActivities,
-            c.CreatedAtUtc,
-            c.CompanyType.ToString());
+        return ToResponse(c);
     }
 
     public async Task<CompanyContactDetailsResponse> GetMyCompanyContactDetailsAsync(CancellationToken cancellationToken = default)
@@ -563,7 +530,8 @@ public class CompanyService : ICompanyService
                 c.CompanyType.ToString(),
                 true,
                 stats.Count > 0 ? Math.Round(stats.Avg, 1) : null,
-                stats.Count
+                stats.Count,
+                ProfileOf(c, _dateTimeProvider.UtcNow)
             );
         }).ToList();
 
@@ -673,8 +641,22 @@ public class CompanyService : ICompanyService
             completedDealCount,
             activeProductCount,
             sectorsSourced,
-            openPublicRfqs
+            openPublicRfqs,
+            ProfileOf(company, _dateTimeProvider.UtcNow)
         );
     }
+
+    private CompanyResponse ToResponse(Company c) => new(
+        c.Id, c.LegalName, c.TradeName, c.IndustrySector, c.City, c.Governorate, c.Description, c.Website,
+        c.VerificationStatus.ToString(), c.CanPerformCommercialActivities, c.CreatedAtUtc, c.CompanyType.ToString(),
+        ProfileOf(c, _dateTimeProvider.UtcNow));
+
+    /// <summary>Item 14: level badge only while approved; MOQ, invoices and years active as the supplier stated (invoices confirmed by the field visit).</summary>
+    internal static SupplierProfileInfo ProfileOf(Company c, DateTimeOffset now) => new(
+        c.VerificationStatus == CompanyVerificationStatus.Approved && c.VerificationLevel != VerificationLevel.None ? c.VerificationLevel.ToString() : null,
+        c.MinimumOrder,
+        c.IssuesInvoices,
+        SupplierProfileRules.YearsActive(c.EstablishedYear, now),
+        c.EstablishedYear);
 }
 

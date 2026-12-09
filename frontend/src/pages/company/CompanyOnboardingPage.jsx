@@ -26,7 +26,7 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { useGovernorates } from '../../hooks/useGovernorates'
 
-const getCompanySchema = (isAr) =>
+const getCompanySchema = (isAr, t) =>
   z.object({
     legalName: z
       .string()
@@ -61,11 +61,13 @@ const getCompanySchema = (isAr) =>
           ? 'الرقم الضريبي المصري يتكون من 9 أرقام (مثال: 123-456-789 أو 123456789)'
           : 'Egyptian Tax ID must be 9 digits (e.g. 123-456-789 or 123456789)'
       ),
+    // Item 14: optional. Suppliers without a commercial register are verified by a field visit.
     commercialRegistrationNumber: z
       .string()
       .trim()
-      .min(1, isAr ? 'رقم السجل التجاري مطلوب' : 'Commercial registration number is required')
-      .regex(/^\d{4,10}$/, isAr ? 'رقم السجل التجاري يجب أن يتكون من أرقام (4-10 أرقام)' : 'Commercial register must be 4-10 numeric digits'),
+      .regex(/^\d{4,10}$/, t('company.crInvalid'))
+      .or(z.literal(''))
+      .optional(),
     corporateEmail: z
       .string()
       .trim()
@@ -122,7 +124,7 @@ export default function CompanyOnboardingPage() {
     watch,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(getCompanySchema(isAr)),
+    resolver: zodResolver(getCompanySchema(isAr, t)),
     mode: 'onChange',
     defaultValues: {
       industrySector: '',
@@ -144,6 +146,7 @@ export default function CompanyOnboardingPage() {
       }
       const payload = {
         ...data,
+        commercialRegistrationNumber: data.commercialRegistrationNumber?.trim() || null,
         companyType: typeMapping[userIntent] || 'Buyer',
       }
       await companyService.create(payload)
@@ -340,10 +343,10 @@ export default function CompanyOnboardingPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <Input
                 {...register('commercialRegistrationNumber')}
-                label={isAr ? 'رقم السجل التجاري' : 'Commercial Registration (CR) Number'}
+                label={t('company.crOptional')}
                 placeholder="123456"
+                hint={t('company.crHint')}
                 error={errors.commercialRegistrationNumber?.message}
-                required
               />
               <Input
                 {...register('taxIdNumber')}

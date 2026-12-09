@@ -9,7 +9,7 @@ public record CreateCompanyRequest(
     string? Description,
     string? Website,
     string TaxIdNumber,
-    string CommercialRegistrationNumber,
+    string? CommercialRegistrationNumber,
     string CorporateEmail,
     string CorporatePhone,
     string AddressLine1,
@@ -22,7 +22,13 @@ public record UpdateCompanyProfileRequest(
     string City,
     string Governorate,
     string? Description,
-    string? Website);
+    string? Website,
+    string? MinimumOrder = null,
+    bool? IssuesInvoices = null,
+    int? EstablishedYear = null);
+
+/// <summary>Item 14: what the supplier profile shows before confirmation (level badge, MOQ, invoices, years active).</summary>
+public record SupplierProfileInfo(string? VerificationLevel, string? MinimumOrder, bool? IssuesInvoices, int? YearsActive, int? EstablishedYear = null);
 
 public record CompanyResponse(
     Guid Id,
@@ -36,12 +42,13 @@ public record CompanyResponse(
     string VerificationStatus,
     bool CanPerformCommercialActivities,
     DateTimeOffset CreatedAtUtc,
-    string CompanyType);
+    string CompanyType,
+    SupplierProfileInfo? Profile = null);
 
 public record CompanyContactDetailsResponse(
     Guid CompanyId,
     string TaxIdNumber,
-    string CommercialRegistrationNumber,
+    string? CommercialRegistrationNumber,
     string CorporateEmail,
     string CorporatePhone,
     string AddressLine1,
@@ -94,7 +101,8 @@ public record PublicSupplierSummaryResponse(
     string CompanyType,
     bool IsVerified,
     decimal? AverageRating,
-    int ReviewCount);
+    int ReviewCount,
+    SupplierProfileInfo? Profile = null);
 
 /// <summary>LegalName only for the company itself or the admin; others see it after a confirmed PO.</summary>
 public record PublicCompanyProfileResponse(
@@ -116,7 +124,8 @@ public record PublicCompanyProfileResponse(
     int CompletedDealCount = 0,
     int ActiveProductCount = 0,
     List<string>? SectorsSourced = null,
-    List<PublicRfqSummaryDto>? OpenPublicRfqs = null);
+    List<PublicRfqSummaryDto>? OpenPublicRfqs = null,
+    SupplierProfileInfo? Profile = null);
 
 public record PublicRfqSummaryDto(
     Guid Id,

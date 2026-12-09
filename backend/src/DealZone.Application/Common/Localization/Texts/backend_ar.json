@@ -81,5 +81,7 @@
   "po.notConfirmed": "لم يؤكّد بعد",
   "po.confirmationRecord": "ضغطة كل طرف على \"أؤكد أمر الشراء\" في DealZone هي السجل الرسمي للطلب ده.",
   "po.footer": "DealZone، منصة توريد بين الشركات. المستند ده صادر من المنصة.",
-  "po.currency.EGP": "جنيه"
+  "po.currency.EGP": "جنيه",
+  "notif.verification.fieldVerified.title": "تم التحقق الميداني من شركتك",
+  "notif.verification.fieldVerified.message": "زار أحد مسؤولي DealZone شركتك وأكمل قائمة التحقق. ملفك الآن يظهر عليه شارة \"تم التحقق ميدانيًا\" وتقدر تستقبل طلبات عروض الأسعار المناسبة."
 }

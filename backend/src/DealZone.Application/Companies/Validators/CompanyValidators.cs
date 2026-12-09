@@ -47,8 +47,8 @@ public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequ
             .NotEmpty().WithMessage("Tax ID number is required.")
             .MaximumLength(50).WithMessage("Tax ID cannot exceed 50 characters.");
 
+        // Item 14: optional. Suppliers without a commercial register are verified by a field visit.
         RuleFor(x => x.CommercialRegistrationNumber)
-            .NotEmpty().WithMessage("Commercial registration number is required.")
             .MaximumLength(50).WithMessage("Commercial registration number cannot exceed 50 characters.");
 
         RuleFor(x => x.CorporateEmail)
@@ -86,6 +86,14 @@ public class UpdateCompanyProfileRequestValidator : AbstractValidator<UpdateComp
     public UpdateCompanyProfileRequestValidator(IGovernorateDirectory? governorates = null)
     {
         _governorates = governorates;
+        RuleFor(x => x.MinimumOrder)
+            .MaximumLength(60).WithMessage("Minimum order cannot exceed 60 characters.");
+
+        RuleFor(x => x.EstablishedYear)
+            .Must(y => y is null || (y >= 1900 && y <= DateTime.UtcNow.Year))
+            .WithMessage("Enter a valid founding year.")
+            .WithErrorCode(ErrorCodes.ProfileEstablishedYearInvalid);
+
         RuleFor(x => x.TradeName)
             .NotEmpty().WithMessage("Trade name is required.")
             .MaximumLength(200).WithMessage("Trade name cannot exceed 200 characters.");

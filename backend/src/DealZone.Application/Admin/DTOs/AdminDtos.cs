@@ -20,7 +20,9 @@ public record CompanyVerificationDetailDto(
     string VerificationStatus,
     string? RejectionReason,
     IReadOnlyList<VerificationDocumentDto> Documents,
-    IReadOnlyList<VerificationDecisionDto> DecisionHistory);
+    IReadOnlyList<VerificationDecisionDto> DecisionHistory,
+    string? CompanyType = null,
+    string VerificationLevel = "None");
 
 public record VerificationDecisionDto(
     Guid Id,
@@ -29,7 +31,8 @@ public record VerificationDecisionDto(
     string ReviewedByUserEmail,
     DateTimeOffset DecidedAtUtc,
     string? ReviewedByAvatarUrl = null,
-    Guid? ReviewedByUserId = null);
+    Guid? ReviewedByUserId = null,
+    string? Level = null);
 
 public record RejectCompanyRequest(string Reason);
 

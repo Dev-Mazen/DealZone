@@ -114,7 +114,8 @@ public class AdminService : IAdminService
                 d.ReviewedByUser.Email,
                 d.DecidedAtUtc,
                 DealZone.Application.Auth.DTOs.AvatarUrl.FromKey(d.ReviewedByUser.AvatarKey),
-                d.ReviewedByUserId))
+                d.ReviewedByUserId,
+                d.Level?.ToString()))
             .ToList();
 
         return new CompanyVerificationDetailDto(
@@ -124,7 +125,9 @@ public class AdminService : IAdminService
             company.VerificationStatus.ToString(),
             company.RejectionReason,
             docs,
-            decisions);
+            decisions,
+            company.CompanyType.ToString(),
+            company.VerificationLevel.ToString());
     }
 
     // -------------------------------------------------------------------------
@@ -139,14 +142,12 @@ public class AdminService : IAdminService
         if (company.VerificationStatus == CompanyVerificationStatus.Approved)
             throw new ConflictException("Company is already verified and approved.");
 
-        // Require both mandatory documents
-        var hasCommercialRegister = company.VerificationDocuments
-            .Any(d => d.DocumentType == VerificationDocumentType.CommercialRegister);
+        // Level 1 (item 14): the tax card is required; the commercial register is optional.
         var hasTaxCard = company.VerificationDocuments
             .Any(d => d.DocumentType == VerificationDocumentType.TaxCard);
 
-        if (!hasCommercialRegister || !hasTaxCard)
-            throw new ConflictException("Cannot approve: CommercialRegister and TaxCard documents are required.").WithCode(ErrorCodes.VerificationDocumentsRequired);
+        if (!hasTaxCard)
+            throw new ConflictException("Cannot approve on documents: the tax card is required (the commercial register is optional). Use a field visit for suppliers without documents.").WithCode(ErrorCodes.VerificationTaxCardRequired);
 
         // Every uploaded document must physically exist; never approve on a missing file.
         var missing = new List<string>();
@@ -165,6 +166,9 @@ public class AdminService : IAdminService
         company.VerifiedAtUtc = now;
         company.VerifiedByUserId = adminId;
         company.RejectionReason = null;
+        // A field-verified supplier keeps level 2; otherwise documents give level 1.
+        if (company.VerificationLevel != VerificationLevel.FieldVerified)
+            company.VerificationLevel = VerificationLevel.Documents;
 
         foreach (var doc in company.VerificationDocuments)
             doc.Status = VerificationDocumentStatus.Approved;
@@ -206,6 +210,7 @@ public class AdminService : IAdminService
         company.VerificationStatus = CompanyVerificationStatus.Rejected;
         company.RejectionReason = reason;
         company.VerifiedByUserId = adminId;
+        company.VerificationLevel = VerificationLevel.None;
 
         foreach (var doc in company.VerificationDocuments)
             doc.Status = VerificationDocumentStatus.Rejected;
@@ -320,7 +325,8 @@ public class AdminService : IAdminService
             ReviewedByUserId = adminId,
             Decision = decision,
             Reason = reason,
-            DecidedAtUtc = now
+            DecidedAtUtc = now,
+            Level = company.VerificationLevel, // every level change is logged with the decision
         };
         _context.VerificationDecisions.Add(record);
     }

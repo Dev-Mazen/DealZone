@@ -35,6 +35,18 @@ public class CompanyValidatorTests
         Assert.True(result.IsValid);
     }
 
+    [Fact]
+    public async Task CreateCompanyRequestValidator_WithoutCommercialRegister_ShouldPass()
+    {
+        // Item 14: a small workshop without a commercial register can register (level 2 = field visit).
+        var request = new CreateCompanyRequest("Shubra Knitting", "Shubra Knitting", "Textiles", "Cairo", "Cairo", null, null,
+            "123-456-789", null, "info@shubra-knit.test", "+201001234567", "Shubra El Kheima", null, null, "Supplier");
+
+        var result = await _createValidator.ValidateAsync(request);
+
+        Assert.True(result.IsValid, string.Join("; ", result.Errors.Select(e => e.ErrorMessage)));
+    }
+
     [Theory]
     [InlineData("", "Company legal name is required.")]
     public async Task CreateCompanyRequestValidator_MissingLegalName_ShouldFail(string legalName, string expectedMessage)

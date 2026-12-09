@@ -46,6 +46,13 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(c => c.RejectionReason)
             .HasMaxLength(500);
 
+        builder.Property(c => c.VerificationLevel)
+            .HasConversion<int>()
+            .HasDefaultValue(VerificationLevel.None);
+
+        builder.Property(c => c.MinimumOrder)
+            .HasMaxLength(60);
+
         builder.Property(c => c.CreatedBy)
             .HasMaxLength(100);
 
@@ -115,11 +122,12 @@ public class CompanyContactDetailsConfiguration : IEntityTypeConfiguration<Compa
             .IsUnique();
 
         builder.Property(cd => cd.CommercialRegistrationNumber)
-            .HasMaxLength(50)
-            .IsRequired();
+            .HasMaxLength(50);
 
+        // Optional since item 14: unique only when present.
         builder.HasIndex(cd => cd.CommercialRegistrationNumber)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[CommercialRegistrationNumber] IS NOT NULL");
 
         builder.Property(cd => cd.CorporateEmail)
             .HasMaxLength(256)
@@ -217,6 +225,9 @@ public class VerificationDecisionConfiguration : IEntityTypeConfiguration<Verifi
         builder.Property(d => d.Reason)
             .HasMaxLength(1000);
 
+        builder.Property(d => d.Level)
+            .HasConversion<int?>();
+
         builder.Property(d => d.DecidedAtUtc)
             .IsRequired();
 
@@ -231,5 +242,38 @@ public class VerificationDecisionConfiguration : IEntityTypeConfiguration<Verifi
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasQueryFilter(d => !d.Company.IsDeleted);
+    }
+}
+
+public class SupplierFieldVisitConfiguration : IEntityTypeConfiguration<SupplierFieldVisit>
+{
+    public void Configure(EntityTypeBuilder<SupplierFieldVisit> builder)
+    {
+        builder.ToTable("SupplierFieldVisits");
+        builder.HasKey(v => v.Id);
+        builder.Property(v => v.Status).HasConversion<int>();
+        builder.Property(v => v.PhotoStorageKey).HasMaxLength(500);
+        builder.Property(v => v.PhotoContentType).HasMaxLength(100);
+        builder.Property(v => v.Latitude).HasPrecision(9, 6);
+        builder.Property(v => v.Longitude).HasPrecision(9, 6);
+        builder.HasOne(v => v.Company).WithMany(c => c.FieldVisits).HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(v => new { v.CompanyId, v.Status });
+        builder.HasQueryFilter(v => !v.Company.IsDeleted);
+    }
+}
+
+public class SupplierFieldVisitCheckConfiguration : IEntityTypeConfiguration<SupplierFieldVisitCheck>
+{
+    public void Configure(EntityTypeBuilder<SupplierFieldVisitCheck> builder)
+    {
+        builder.ToTable("SupplierFieldVisitChecks");
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Point).HasConversion<int>();
+        builder.Property(c => c.Value).HasMaxLength(300);
+        builder.Property(c => c.CheckedByName).HasMaxLength(200).IsRequired();
+        builder.HasOne(c => c.Visit).WithMany(v => v.Checks).HasForeignKey(c => c.VisitId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(c => c.CheckedByUser).WithMany().HasForeignKey(c => c.CheckedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => new { c.VisitId, c.Point }).IsUnique();
+        builder.HasQueryFilter(c => !c.Visit.Company.IsDeleted);
     }
 }

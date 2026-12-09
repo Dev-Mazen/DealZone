@@ -23,6 +23,17 @@ public class Company : AuditableEntity, ISoftDelete, IConcurrencyToken
     public User? VerifiedByUser { get; set; }
     public string? RejectionReason { get; set; }
 
+    /// <summary>Badge level (item 14). Changed only by the verification services, each change logged in <see cref="VerificationDecisions"/>.</summary>
+    public VerificationLevel VerificationLevel { get; set; } = VerificationLevel.None;
+
+    // Supplier profile (item 14): shown before confirmation.
+    /// <summary>Minimum order, free text such as "500 m" or "1 ton".</summary>
+    public string? MinimumOrder { get; set; }
+    /// <summary>Self-declared, then confirmed by the field visit's "invoices" point.</summary>
+    public bool? IssuesInvoices { get; set; }
+    /// <summary>Founding year; years active are computed from it.</summary>
+    public int? EstablishedYear { get; set; }
+
     public Guid PrimaryContactUserId { get; set; }
     public User PrimaryContactUser { get; set; } = null!;
 
@@ -41,6 +52,7 @@ public class Company : AuditableEntity, ISoftDelete, IConcurrencyToken
     public ICollection<CompanyMember> Members { get; set; } = [];
     public ICollection<VerificationDocument> VerificationDocuments { get; set; } = [];
     public ICollection<VerificationDecision> VerificationDecisions { get; set; } = [];
+    public ICollection<SupplierFieldVisit> FieldVisits { get; set; } = [];
 
     public bool CanPerformCommercialActivities => IsActive && !IsDeleted && VerificationStatus == CompanyVerificationStatus.Approved;
 }

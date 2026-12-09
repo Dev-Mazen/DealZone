@@ -119,3 +119,17 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
 - **Migration `AddDirectOrderConfirmation`:** additive (3 nullable columns), with a Down. Tested up → down → up on `DealZoneDb_P1Test`; 3 purchases, 12 products and 15 deals intact.
 - **Flagged, not changed:** the order modal's VAT estimate still uses a fixed 14% in the frontend, while the backend reads `PricingSettings:VatRate`. Exposing the rate to the frontend is a small follow-up.
 - **Fixed in passing:** direct-purchase responses returned the legal name. They now use the trade name, per the legal-name rule.
+
+## Item 14: two-level supplier verification
+
+- **Level 1 (Documents):** the tax card is required; the commercial register is optional. The CR number at registration is optional too (nullable column, unique only when present).
+- **Level 2 (FieldVerified):** an admin field visit with the 6-point checklist (shop photo + GPS, owner's ID seen, years active, 3 references, sample, invoices). Each point is stored with its date and the admin's name. Completing the visit needs all 6 points plus the photo. It approves the supplier, sets the level and logs a decision.
+- **Owner's ID:** neither the image nor the number is ever stored. The point is only "seen and the name matches". Any value sent is rejected (`fieldVisit.ownerIdNoData`), and the model has no column for it. A test checks this.
+- **Badge level:** stored on the company but changed only by the services (document approval, field visit, rejection). Every change adds a `VerificationDecision` row with `Level`. The badge shows only when the company is Approved.
+- **Migration backfill:** companies already Approved get Level = Documents, because they were approved under the old CR + tax card rule. This is derived from existing state, not guessed. Old decision rows keep `Level = NULL` (unknown at the time).
+- **Migration Down:** if any company has no CR number, Down stops with an error instead of inventing a value.
+- **Profile:** minimum order (text, max 60), issues invoices (yes/no/not stated) and founding year. Years active are computed from the founding year. A passed Invoices point in a field visit updates the profile answer.
+- **Shop photo:** JPG/PNG checked by content, max 5 MB, admin-only download.
+- **References and sample notes:** business names only. The contact-info filter blocks phone numbers, emails and links.
+- **Routing:** unchanged rule (Approved suppliers). Both levels receive RFQs; a test checks a field-verified supplier without a CR.
+- **Legacy (not changed):** the old English-only approval notification and the inline AR/EN texts in older verification pages. All new texts are in i18n.
