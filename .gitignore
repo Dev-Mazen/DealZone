@@ -19,6 +19,9 @@ frontend/.output/
 
 # ── Local Storage & Uploads ──
 backend/private-storage/
+# Development e-mail files (written instead of sending)
+dev-emails/
+backend/**/dev-emails/
 private-storage/
 *.mdf
 *.ldf

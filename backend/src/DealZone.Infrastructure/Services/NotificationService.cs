@@ -18,17 +18,20 @@ public class NotificationService : INotificationService
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<NotificationService> _logger;
+    private readonly IEmailOutboxEnqueuer _emailOutbox;
 
     public NotificationService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IDateTimeProvider dateTimeProvider,
-        ILogger<NotificationService> logger)
+        ILogger<NotificationService> logger,
+        IEmailOutboxEnqueuer emailOutbox)
     {
         _context = context;
         _currentUser = currentUser;
         _dateTimeProvider = dateTimeProvider;
         _logger = logger;
+        _emailOutbox = emailOutbox;
     }
 
     public async Task<PagedResult<NotificationResponse>> GetUserNotificationsAsync(
@@ -173,7 +176,8 @@ public class NotificationService : INotificationService
         Guid? relatedEntityId = null,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
-        => CreateCoreAsync(userId, type, title, message, relatedEntityType, relatedEntityId, idempotencyKey, null, cancellationToken);
+        => CreateCoreAsync(userId, type, title, message, relatedEntityType, relatedEntityId, idempotencyKey,
+            LegacyNotificationMapper.TryMap(title, message), cancellationToken);
 
     private async Task CreateCoreAsync(
         Guid userId,
@@ -237,6 +241,8 @@ public class NotificationService : INotificationService
             _logger.LogError(ex, "DbUpdateException saving notification for user {UserId}", userId);
             throw;
         }
+
+        await SafeEnqueueEmailAsync([notification], cancellationToken);
     }
 
     public Task CreateNotificationsForCompanyMembersAsync(
@@ -249,7 +255,8 @@ public class NotificationService : INotificationService
         Guid? relatedEntityId = null,
         string? idempotencyKey = null,
         CancellationToken cancellationToken = default)
-        => CreateForMembersCoreAsync(companyId, targetRoles, type, title, message, relatedEntityType, relatedEntityId, idempotencyKey, null, cancellationToken);
+        => CreateForMembersCoreAsync(companyId, targetRoles, type, title, message, relatedEntityType, relatedEntityId, idempotencyKey,
+            LegacyNotificationMapper.TryMap(title, message), cancellationToken);
 
     private async Task CreateForMembersCoreAsync(
         Guid companyId,
@@ -337,6 +344,21 @@ public class NotificationService : INotificationService
                 _logger.LogError(ex, "DbUpdateException saving notifications for company {CompanyId}", companyId);
                 throw;
             }
+
+            await SafeEnqueueEmailAsync(toAdd, cancellationToken);
+        }
+    }
+
+    /// <summary>E-mail is a side effect: whatever happens here must never fail the operation that created the notification.</summary>
+    private async Task SafeEnqueueEmailAsync(IReadOnlyCollection<Notification> notifications, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _emailOutbox.EnqueueAsync(notifications, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Queuing notification e-mails failed; the in-site notifications were created.");
         }
     }
 

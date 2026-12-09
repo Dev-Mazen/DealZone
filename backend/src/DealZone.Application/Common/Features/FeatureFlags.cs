@@ -23,6 +23,9 @@ public static class FeatureFlagNames
     /// <summary>DealZone commission (and VAT on it in the PO). OFF until the company is registered.</summary>
     public const string Commission = "Commission";
 
+    /// <summary>E-mail copies of in-site notifications. OFF unless explicitly on and an SMTP host (or the development file sink) exists.</summary>
+    public const string EmailNotifications = "EmailNotifications";
+
     public static readonly IReadOnlyList<string> All =
     [
         ProductCatalog,
@@ -30,6 +33,7 @@ public static class FeatureFlagNames
         ProductNegotiation,
         OffScopeSupplierSectors,
         Commission,
+        EmailNotifications,
     ];
 
     /// <summary>A flag is only ON when every flag it depends on is also ON.</summary>

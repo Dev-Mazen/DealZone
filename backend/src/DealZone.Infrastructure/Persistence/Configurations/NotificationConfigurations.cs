@@ -43,3 +43,21 @@ public class NotificationConfigurations : IEntityTypeConfiguration<Notification>
     }
 }
 
+
+public class EmailOutboxConfiguration : IEntityTypeConfiguration<EmailOutbox>
+{
+    public void Configure(EntityTypeBuilder<EmailOutbox> builder)
+    {
+        builder.ToTable("EmailOutbox");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.EventKey).IsRequired().HasMaxLength(250);
+        builder.Property(e => e.TemplateKey).HasMaxLength(100);
+        builder.Property(e => e.TemplateArgsJson).HasMaxLength(2000);
+        builder.Property(e => e.LinkPath).IsRequired().HasMaxLength(200);
+        builder.Property(e => e.LastError).HasMaxLength(500);
+
+        // The same event is never e-mailed twice to the same user.
+        builder.HasIndex(e => e.EventKey).IsUnique();
+        builder.HasIndex(e => new { e.Status, e.NextAttemptAtUtc });
+    }
+}

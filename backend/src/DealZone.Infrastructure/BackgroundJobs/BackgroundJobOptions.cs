@@ -36,4 +36,19 @@ public class BackgroundJobOptions
     /// Retention in days for revoked or expired tokens before deletion. Default: 30 days.
     /// </summary>
     public int TokenRetentionDays { get; set; } = 30;
+
+    /// <summary>Enable the worker that sends queued notification e-mails.</summary>
+    public bool EnableEmailOutboxJob { get; set; } = true;
+
+    /// <summary>Seconds between e-mail outbox runs.</summary>
+    public int EmailOutboxIntervalSeconds { get; set; } = 15;
+
+    /// <summary>Maximum e-mails sent per run.</summary>
+    public int EmailOutboxBatchSize { get; set; } = 20;
+
+    /// <summary>A failing e-mail is retried until this many attempts, then marked Failed.</summary>
+    public int EmailOutboxMaxAttempts { get; set; } = 5;
+
+    /// <summary>First retry delay in seconds; it doubles on every further attempt (capped at 6 hours).</summary>
+    public int EmailOutboxBaseDelaySeconds { get; set; } = 60;
 }

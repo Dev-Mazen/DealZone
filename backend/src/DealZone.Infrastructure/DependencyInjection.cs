@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
 namespace DealZone.Infrastructure;
@@ -175,6 +176,23 @@ public static class DependencyInjection
         {
             services.AddScoped<IEmailService, SmtpEmailService>();
         }
+
+        // Notification e-mails: outbox + sender. Active only when Features:EmailNotifications is ON and there is a
+        // transport (SMTP host, or the development file sink). Auth e-mails keep using IEmailService above.
+        var useSmtpSender = hasSmtpHost && !string.Equals(emailProvider, "Development", StringComparison.OrdinalIgnoreCase);
+        var hasEmailTransport = useSmtpSender || isDevelopment || string.Equals(emailProvider, "Development", StringComparison.OrdinalIgnoreCase);
+        var devEmailDirectory = configuration["Email:DevOutputDirectory"];
+        if (string.IsNullOrWhiteSpace(devEmailDirectory))
+            devEmailDirectory = Path.Combine(environment?.ContentRootPath ?? AppContext.BaseDirectory, "dev-emails");
+        services.AddSingleton(sp => new EmailDeliveryGate(sp.GetRequiredService<IFeatureFlags>(), hasEmailTransport));
+        if (useSmtpSender)
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender>(sp => new FileEmailSender(devEmailDirectory!, sp.GetRequiredService<ILogger<FileEmailSender>>()));
+        services.AddScoped<IEmailOutboxEnqueuer, EmailOutboxEnqueuer>();
+        services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
+        services.AddHostedService<EmailOutboxBackgroundService>();
+        services.AddHostedService<NotificationTemplateBackfillHostedService>();
 
         // Application Services implemented by Infrastructure
         services.AddScoped<IPasswordHasher, PasswordHasherService>();
