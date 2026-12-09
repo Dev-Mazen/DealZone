@@ -14,5 +14,11 @@
   "orderStatus.Rated": "تم التقييم",
   "orderStatus.Disputed": "عليه نزاع",
   "orderStatus.Cancelled": "ملغي",
-  "orderStatus.Legacy": "محتاج مراجعة الأدمن"
+  "orderStatus.Legacy": "محتاج مراجعة الأدمن",
+  "notif.receiptUploaded.title": "الطلب {number}: تم رفع إيصال {kind}",
+  "notif.receiptUploaded.message": "المشتري رفع إيصال {kind} بمبلغ {amount} {currency} للطلب {number}. من فضلك أكّد إذا كان المبلغ وصلك.",
+  "notif.receiptNotReceived.title": "الطلب {number}: {kind} لم يصل",
+  "notif.receiptNotReceived.message": "المورّد بيقول إن {kind} الطلب {number} لم يصل. السبب: {reason}. تقدر ترفع إيصال جديد.",
+  "receipt.kind.Deposit": "المقدّم",
+  "receipt.kind.Balance": "باقي المبلغ"
 }

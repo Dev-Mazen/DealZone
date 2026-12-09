@@ -130,6 +130,7 @@ public static class DependencyInjection
         // Admin settings
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
         services.Configure<PricingSettings>(configuration.GetSection(PricingSettings.SectionName));
+        services.Configure<PaymentSettings>(configuration.GetSection(PaymentSettings.SectionName));
         services.Configure<RoutingSettings>(configuration.GetSection(RoutingSettings.SectionName));
 
         // Feature flags and configurable lists (missing flag = OFF)
@@ -174,6 +175,7 @@ public static class DependencyInjection
         services.AddScoped<IRfqSupplierRouter, RfqSupplierRouter>();
         services.AddScoped<IOfferService, OfferService>();
         services.AddScoped<IDealService, DealService>();
+        services.AddScoped<IPaymentReceiptService, PaymentReceiptService>();
         services.AddScoped<IShippingService, ShippingService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<INotificationService, NotificationService>();

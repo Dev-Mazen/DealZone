@@ -18,6 +18,31 @@ export const dealService = {
   adminChangeStatus: (id, status, note) =>
     api.post(`/deals/${id}/admin-status`, { status, note }).then((r) => r.data),
 
+  // Payments (information only; DealZone never holds money)
+  getPayments: (id) =>
+    api.get(`/deals/${id}/payments`).then((r) => r.data),
+
+  uploadReceipt: (id, { kind, amount, method, transactionReference, file }) => {
+    const form = new FormData()
+    form.append('kind', kind)
+    form.append('amount', String(amount))
+    form.append('method', method)
+    if (transactionReference) form.append('transactionReference', transactionReference)
+    form.append('file', file)
+    return api.post(`/deals/${id}/receipts`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data)
+  },
+
+  confirmReceipt: (id, receiptId) =>
+    api.post(`/deals/${id}/receipts/${receiptId}/confirm`).then((r) => r.data),
+
+  markReceiptNotReceived: (id, receiptId, reason) =>
+    api.post(`/deals/${id}/receipts/${receiptId}/not-received`, { reason }).then((r) => r.data),
+
+  downloadReceipt: (id, receiptId) =>
+    api.get(`/deals/${id}/receipts/${receiptId}/file`, { responseType: 'blob' }).then((r) => r.data),
+
   complete: (id) =>
     api.post(`/deals/${id}/complete`).then((r) => r.data),
 

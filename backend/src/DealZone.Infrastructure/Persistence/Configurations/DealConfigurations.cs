@@ -129,6 +129,30 @@ public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderSta
     }
 }
 
+public class PaymentReceiptConfiguration : IEntityTypeConfiguration<PaymentReceipt>
+{
+    public void Configure(EntityTypeBuilder<PaymentReceipt> builder)
+    {
+        builder.ToTable("PaymentReceipts");
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
+        builder.Property(r => r.Amount).HasPrecision(18, 2);
+        builder.Property(r => r.ExpectedAmount).HasPrecision(18, 2);
+        builder.Property(r => r.Currency).HasMaxLength(3).IsRequired();
+        builder.Property(r => r.TransactionReference).HasMaxLength(64);
+        builder.Property(r => r.StorageKey).HasMaxLength(500).IsRequired();
+        builder.Property(r => r.FileName).HasMaxLength(255).IsRequired();
+        builder.Property(r => r.ContentType).HasMaxLength(100).IsRequired();
+        builder.Property(r => r.NotReceivedReason).HasMaxLength(500);
+        // Financial records are never deleted with the deal.
+        builder.HasOne(r => r.Deal)
+            .WithMany(d => d.Receipts)
+            .HasForeignKey(r => r.DealId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(r => new { r.DealId, r.Kind, r.Status });
+    }
+}
+
 public class DealDisputeConfiguration : IEntityTypeConfiguration<DealDispute>
 {
     public void Configure(EntityTypeBuilder<DealDispute> builder)

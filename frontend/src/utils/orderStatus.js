@@ -31,7 +31,8 @@ export const orderStatusLabel = (status, lang) =>
 const KNOWN_EVENTS = new Set([
   'order.created', 'po.confirmedByBuyer', 'po.confirmedBySupplier', 'delivery.receivedMatchesSpec',
   'balance.confirmed', 'deposit.confirmed', 'cancel.beforePoConfirmed', 'cancel.mutual', 'dispute.opened',
-  'dispute.resumed', 'dispute.cancelled', 'review.bothParties', 'admin.change',
+  'dispute.resumed', 'dispute.cancelled', 'review.bothParties', 'admin.change', 'order.completedNoBalance',
+  'receipt.depositUploaded', 'receipt.balanceUploaded', 'receipt.depositNotReceived', 'receipt.balanceNotReceived',
 ])
 
 export function orderEventLabel(note, lang) {

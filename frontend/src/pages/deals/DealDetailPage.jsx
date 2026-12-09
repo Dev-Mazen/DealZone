@@ -22,6 +22,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import { formatCurrency, formatDate } from '../../utils/format'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import OrderTimeline from '../../components/orders/OrderTimeline'
+import PaymentReceiptsCard from '../../components/orders/PaymentReceiptsCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
@@ -110,6 +111,13 @@ export default function DealDetailPage() {
     queryKey: ['deals', dealId, 'shipments'],
     queryFn: () => dealService.getDealShipments(dealId),
     enabled: Boolean(dealId),
+  })
+
+  // Same query key as PaymentReceiptsCard (shared cache): needed to know whether a balance is due.
+  const { data: payments } = useQuery({
+    queryKey: ['deals', dealId, 'payments'],
+    queryFn: () => dealService.getPayments(dealId),
+    enabled: Boolean(dealId) && Boolean(deal?.purchaseOrderConfirmed),
   })
 
   const shipments = useMemo(
@@ -326,7 +334,7 @@ export default function DealDetailPage() {
 
   // Supplier closes the order after delivery (Delivered -> Completed). The backend enforces the transition table.
   const canComplete =
-    isSupplier && canManageDeals && deal.status === 'Delivered'
+    isSupplier && canManageDeals && deal.status === 'Delivered' && Number(payments?.expectedBalance) === 0
 
   const canCancel =
     isParticipant &&
@@ -486,6 +494,11 @@ export default function DealDetailPage() {
         )}
         <OrderTimeline deal={deal} />
       </Card>
+
+      {/* Payments: deposit / balance receipts (after both parties confirmed the PO) */}
+      {poConfirmed && !['Cancelled', 'Legacy'].includes(deal.status) && (
+        <PaymentReceiptsCard dealId={dealId} onChanged={() => refreshDealData({ includeReviews: false })} />
+      )}
 
       {/* Commercial Terms */}
       {terms && (

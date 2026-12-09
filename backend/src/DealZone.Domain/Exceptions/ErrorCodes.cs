@@ -21,6 +21,18 @@ public static class ErrorCodes
 
     public const string FeatureDisabled = "feature.disabled";
 
+    public const string ReceiptFileRequired = "receipt.fileRequired";
+    public const string ReceiptFileTooLarge = "receipt.fileTooLarge";
+    public const string ReceiptFileType = "receipt.fileType";
+    public const string ReceiptAmountInvalid = "receipt.amountInvalid";
+    public const string ReceiptMethodInvalid = "receipt.methodInvalid";
+    public const string ReceiptReferenceInvalid = "receipt.referenceInvalid";
+    public const string ReceiptReasonRequired = "receipt.reasonRequired";
+    public const string ReceiptNotAllowedNow = "receipt.notAllowedNow";
+    public const string ReceiptPendingExists = "receipt.pendingExists";
+    public const string ReceiptAlreadyReviewed = "receipt.alreadyReviewed";
+    public const string ReceiptBalanceRequired = "receipt.balanceRequired";
+
     /// <summary>Attaches a code to any exception; the global handler copies it to the response.</summary>
     public static TException WithCode<TException>(this TException exception, string code) where TException : Exception
     {

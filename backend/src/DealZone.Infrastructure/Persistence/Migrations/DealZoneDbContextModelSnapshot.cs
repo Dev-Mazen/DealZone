@@ -874,7 +874,6 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("DealZone.Domain.Deals.OrderStatusHistory", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Actor")
@@ -904,6 +903,81 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("DealId", "ChangedAtUtc");
 
                     b.ToTable("OrderStatusHistory", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Deals.PaymentReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("DealId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ExpectedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NotReceivedReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("TransactionReference")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DealId", "Kind", "Status");
+
+                    b.ToTable("PaymentReceipts", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Identity.EmailVerification", b =>
@@ -2258,6 +2332,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("Deal");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Deals.PaymentReceipt", b =>
+                {
+                    b.HasOne("DealZone.Domain.Deals.Deal", "Deal")
+                        .WithMany("Receipts")
+                        .HasForeignKey("DealId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Deal");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Identity.EmailVerification", b =>
                 {
                     b.HasOne("DealZone.Domain.Identity.User", "User")
@@ -2549,6 +2634,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("DealZone.Domain.Deals.Deal", b =>
                 {
                     b.Navigation("Disputes");
+
+                    b.Navigation("Receipts");
 
                     b.Navigation("StatusHistory");
                 });

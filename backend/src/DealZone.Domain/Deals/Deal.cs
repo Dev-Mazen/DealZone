@@ -46,6 +46,9 @@ public class Deal : AuditableEntity, IConcurrencyToken
 
     public ICollection<OrderStatusHistory> StatusHistory { get; set; } = [];
 
+    // Payment receipts uploaded by the buyer (information only; the platform never holds money)
+    public ICollection<PaymentReceipt> Receipts { get; set; } = [];
+
     /// <summary>Both parties confirmed the purchase order; deposit upload and contact details open after this.</summary>
     public bool IsPurchaseOrderConfirmed => ConfirmedByBuyerAtUtc.HasValue && ConfirmedBySupplierAtUtc.HasValue;
 

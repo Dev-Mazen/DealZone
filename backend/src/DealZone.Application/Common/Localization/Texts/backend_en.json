@@ -14,5 +14,11 @@
   "orderStatus.Rated": "Rated",
   "orderStatus.Disputed": "Disputed",
   "orderStatus.Cancelled": "Cancelled",
-  "orderStatus.Legacy": "Needs admin review"
+  "orderStatus.Legacy": "Needs admin review",
+  "notif.receiptUploaded.title": "Order {number}: {kind} receipt uploaded",
+  "notif.receiptUploaded.message": "The buyer uploaded a {kind} receipt of {amount} {currency} for order {number}. Please confirm whether you received it.",
+  "notif.receiptNotReceived.title": "Order {number}: {kind} not received",
+  "notif.receiptNotReceived.message": "The supplier says the {kind} for order {number} did not arrive. Reason: {reason}. You can upload a new receipt.",
+  "receipt.kind.Deposit": "deposit",
+  "receipt.kind.Balance": "balance"
 }

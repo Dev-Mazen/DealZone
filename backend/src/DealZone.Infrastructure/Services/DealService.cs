@@ -13,6 +13,8 @@ using DealZone.Infrastructure.Persistence;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using DealZone.Infrastructure.Options;
 
 namespace DealZone.Infrastructure.Services;
 
@@ -28,6 +30,8 @@ public class DealService : IDealService
     private readonly IValidator<CreateDisputeRequest> _createDisputeValidator;
     private readonly IValidator<ResolveDisputeRequest> _resolveDisputeValidator;
 
+    private readonly PaymentSettings _paymentSettings;
+
     public DealService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
@@ -37,8 +41,10 @@ public class DealService : IDealService
         ILogger<DealService> logger,
         IValidator<CancelDealRequest> cancelDealValidator,
         IValidator<CreateDisputeRequest> createDisputeValidator,
-        IValidator<ResolveDisputeRequest> resolveDisputeValidator)
+        IValidator<ResolveDisputeRequest> resolveDisputeValidator,
+        IOptions<PaymentSettings>? paymentSettings = null)
     {
+        _paymentSettings = paymentSettings?.Value ?? new PaymentSettings();
         _context = context;
         _currentUser = currentUser;
         _notificationService = notificationService;
@@ -437,7 +443,15 @@ public class DealService : IDealService
             }
         }
 
-        deal.TransitionTo(OrderStatus.Completed, isBuyer ? OrderActor.Buyer : OrderActor.Supplier, userId, now, "balance.confirmed");
+        // Normally the order completes when the supplier confirms the balance receipt (PaymentReceiptService).
+        // This direct step is only for orders with nothing left to pay (deposit = 100%).
+        if (PaymentReceiptService.ComputeBalance(deal.AgreedPrice, _paymentSettings.EffectiveDepositPercent) > 0)
+        {
+            throw new ConflictException("The order completes when the supplier confirms the balance receipt.")
+                .WithCode(ErrorCodes.ReceiptBalanceRequired);
+        }
+
+        deal.TransitionTo(OrderStatus.Completed, isBuyer ? OrderActor.Buyer : OrderActor.Supplier, userId, now, "order.completedNoBalance");
         deal.CompletedAtUtc = now;
         deal.CompletedByUserId = userId;
         if (deal.DirectPurchase != null)
