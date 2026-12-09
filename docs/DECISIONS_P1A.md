@@ -80,6 +80,14 @@ Each line is a decision I made myself and why. When I wasn't sure, I picked the 
 - **Visual check:** I rendered both languages to images and checked them. Arabic: letters joined, page right-to-left, and the mobile number, PO number and amounts kept their order (wrapped in Unicode isolates). Data typed in the other language keeps its own direction. Numbers use Western digits with standard separators in both languages, as on Egyptian invoices; dates use the language's month names.
 - **Font (needs a decision):** no Arabic font is bundled with the repo yet. I tested with a Windows font from a temp folder outside the repo (its licence doesn't allow committing it). Until the brand font Cairo (OFL) is placed in `Infrastructure/Documents/Fonts/` or set via `PurchaseOrders:FontDirectory`, the **Arabic PDF is refused** with a clear message (`pdf.fontMissing`) rather than delivered broken. The English PDF works.
 
+## Item 11: contact after confirmation + WhatsApp
+- **Single rule, both directions:** `ContactVisibility.CanSeeCompanyContact` (the P0 rule, extended from "buyer only" to either party). A company always sees its own data, the admin sees everything, and the other party sees mobile, WhatsApp and detailed address only once both parties confirmed the PO and the order is still active (Confirmed … Rated, or a dispute raised after that). Cancelled and Legacy hide it again. Enforced in the API response (`contacts` in the deal detail), not only in the UI.
+- The company name and area (governorate/city) are always visible, as CLAUDE.md says.
+- **Mobile source:** the company's corporate phone, else the primary contact user's mobile. It is normalized to `+20…` with the existing `EgyptianMobile` helper. The WhatsApp number is the same without "+". If the number isn't a valid Egyptian mobile, it is shown as entered but there is no WhatsApp button.
+- **WhatsApp:** a plain `https://wa.me/<number>?text=…` link (no API, no cost) with a ready message in the user's language that names the PO number (or the deal number before a PO exists). It opens in a new tab with `noopener`.
+- Each party sees the **other** party's card; the admin sees both.
+- "Payment details" (from CLAUDE.md) aren't stored anywhere: per your instruction we store no account numbers. The parties exchange them over WhatsApp after confirmation.
+
 ## Deferred
 - About 40 older notifications are stored as fixed text (mixed Arabic/English) in Offer, Shipping, Admin, Review and Verification. They should move to `LocalizedText` the same way.
 - Inline `isAr ? … : …` texts across older pages should move to i18n gradually.

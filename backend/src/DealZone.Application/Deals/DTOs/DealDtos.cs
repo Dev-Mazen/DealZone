@@ -130,7 +130,27 @@ public record DealDetailResponse(
     Guid? DirectPurchaseId = null,
     string? DirectPurchaseNumber = null,
     bool PurchaseOrderConfirmed = false,
-    IReadOnlyList<OrderStatusHistoryResponse>? StatusHistory = null);
+    IReadOnlyList<OrderStatusHistoryResponse>? StatusHistory = null,
+    DealContactsResponse? Contacts = null);
+
+/// <summary>
+/// Contact data of both parties. Mobile, WhatsApp number and detailed address are null unless the viewer may see them
+/// (own company, admin, or both parties confirmed the PO). Enforced here on the backend, not only in the UI.
+/// </summary>
+public record DealContactsResponse(
+    string? PurchaseOrderNumber,
+    bool Unlocked,
+    DealPartyContact Buyer,
+    DealPartyContact Supplier);
+
+/// <summary>WhatsAppNumber is the international number without "+" (for a plain wa.me link; no WhatsApp API).</summary>
+public record DealPartyContact(
+    string CompanyName,
+    string? Governorate,
+    string? City,
+    string? Mobile,
+    string? WhatsAppNumber,
+    string? Address);
 
 /// <summary>One entry of the order timeline (status names are OrderStatus values; the UI translates them).</summary>
 public record OrderStatusHistoryResponse(

@@ -1,3 +1,5 @@
+using DealZone.Application.Common.Validation;
+using DealZone.Application.Common.Privacy;
 using DealZone.Application.Common.Localization;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
@@ -146,7 +148,41 @@ public class DealService : IDealService
             }
         }
 
-        return MapToDetailResponse(deal, callerCompanyId);
+        var response = MapToDetailResponse(deal, callerCompanyId);
+        return response with { Contacts = await LoadContactsAsync(deal, callerCompanyId, cancellationToken) };
+    }
+
+    /// <summary>Both parties' contact data under the single visibility rule (see <see cref="ContactVisibility"/>).</summary>
+    private async Task<DealContactsResponse> LoadContactsAsync(Deal deal, Guid? callerCompanyId, CancellationToken cancellationToken)
+    {
+        var isAdmin = _currentUser.IsSystemAdmin;
+        var companies = await _context.Companies.AsNoTracking()
+            .Include(c => c.ContactDetails)
+            .Include(c => c.PrimaryContactUser)
+            .Where(c => c.Id == deal.BuyerCompanyId || c.Id == deal.SupplierCompanyId)
+            .ToListAsync(cancellationToken);
+        var poNumber = await _context.PurchaseOrders.AsNoTracking()
+            .Where(p => p.DealId == deal.Id && p.Status == PurchaseOrderStatus.Active)
+            .Select(p => p.Number)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        DealPartyContact Party(Guid companyId)
+        {
+            var c = companies.FirstOrDefault(x => x.Id == companyId);
+            var name = c is null ? "—" : (string.IsNullOrWhiteSpace(c.TradeName) ? c.LegalName : c.TradeName);
+            if (c is null || !ContactVisibility.CanSeeCompanyContact(callerCompanyId, companyId, isAdmin, deal))
+                return new DealPartyContact(name, c?.Governorate, c?.City, null, null, null);
+
+            var mobile = !string.IsNullOrWhiteSpace(c.ContactDetails?.CorporatePhone) ? c.ContactDetails!.CorporatePhone : c.PrimaryContactUser?.PhoneNumber;
+            var normalized = EgyptianMobile.Normalize(mobile);
+            var address = string.Join(", ", new[] { c.ContactDetails?.AddressLine1, c.ContactDetails?.AddressLine2 }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            return new DealPartyContact(name, c.Governorate, c.City,
+                string.IsNullOrWhiteSpace(mobile) ? null : (normalized ?? mobile.Trim()),
+                normalized?.TrimStart('+'),
+                address.Length > 0 ? address : null);
+        }
+
+        return new DealContactsResponse(poNumber, isAdmin || ContactVisibility.IsDealConfirmed(deal), Party(deal.BuyerCompanyId), Party(deal.SupplierCompanyId));
     }
 
     // -------------------------------------------------------------------------

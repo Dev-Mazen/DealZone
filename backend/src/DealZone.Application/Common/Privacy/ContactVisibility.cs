@@ -22,7 +22,14 @@ public static class ContactVisibility
     /// only after the deal is confirmed.
     /// </summary>
     public static bool CanSeeBuyerContact(Guid? viewerCompanyId, Guid buyerCompanyId, bool viewerIsSystemAdmin, Deal? deal) =>
+        CanSeeCompanyContact(viewerCompanyId, buyerCompanyId, viewerIsSystemAdmin, deal);
+
+    /// <summary>
+    /// The same rule in both directions (buyer ↔ supplier): a company always sees its own contact data,
+    /// admins see everything, and the other party sees it only after both confirmed the purchase order.
+    /// </summary>
+    public static bool CanSeeCompanyContact(Guid? viewerCompanyId, Guid ownerCompanyId, bool viewerIsSystemAdmin, Deal? deal) =>
         viewerIsSystemAdmin
-        || (viewerCompanyId.HasValue && viewerCompanyId.Value == buyerCompanyId)
+        || (viewerCompanyId.HasValue && viewerCompanyId.Value == ownerCompanyId)
         || IsDealConfirmed(deal);
 }

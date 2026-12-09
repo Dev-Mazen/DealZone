@@ -24,6 +24,7 @@ import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import OrderTimeline from '../../components/orders/OrderTimeline'
 import PaymentReceiptsCard from '../../components/orders/PaymentReceiptsCard'
 import PurchaseOrderCard from '../../components/orders/PurchaseOrderCard'
+import DealContactCard from '../../components/orders/DealContactCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
@@ -495,6 +496,13 @@ export default function DealDetailPage() {
         )}
         <OrderTimeline deal={deal} />
       </Card>
+
+      {/* Contacts: mobile / WhatsApp / address after both confirm the PO (enforced by the API) */}
+      <DealContactCard
+        contacts={deal.contacts}
+        dealNumber={deal.dealNumber}
+        viewer={isBuyer ? 'buyer' : isSupplier ? 'supplier' : 'admin'}
+      />
 
       {/* Numbered purchase order + PDF */}
       {!['Cancelled', 'Legacy'].includes(deal.status) && (

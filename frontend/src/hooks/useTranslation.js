@@ -422,6 +422,11 @@ const en = {
   'po.notAvailable': "This order has no purchase order.",
   'po.reasonRequired': "Write a reason (5–300 characters).",
   'orderEvent.po.reissued': "Purchase order reissued with a new number",
+  'contact.title': "Contact details",
+  'contact.locked': "Mobile, WhatsApp and detailed address appear after both parties confirm the purchase order.",
+  'contact.whatsapp.button': "Contact on WhatsApp",
+  'contact.whatsapp.message': "Hello, I'm contacting you through DealZone about purchase order {number}.",
+  'common.listSeparator': ", ",
 }
 
 const ar = {
@@ -843,6 +848,11 @@ const ar = {
   'po.notAvailable': "الطلب ده ملوش أمر شراء.",
   'po.reasonRequired': "اكتب السبب (من 5 لـ 300 حرف).",
   'orderEvent.po.reissued': "أمر الشراء اتصدر برقم جديد",
+  'contact.title': "بيانات التواصل",
+  'contact.locked': "الموبايل والواتساب والعنوان التفصيلي بيظهروا بعد ما الطرفين يأكّدوا أمر الشراء.",
+  'contact.whatsapp.button': "كلّمه على واتساب",
+  'contact.whatsapp.message': "أهلاً، بكلّمك من DealZone بخصوص أمر الشراء رقم {number}.",
+  'common.listSeparator': "، ",
 }
 
 export const translations = { en, ar }
