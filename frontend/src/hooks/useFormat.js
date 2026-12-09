@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useUIStore } from '../store/uiStore'
 import {
-  formatCurrency, formatDate, formatDateTime, formatNumber, formatQuantity, formatRelativeTime, currencyLabel, localeOf,
+  formatCurrency, formatDate, formatDateTime, formatMonth, formatNumber, formatQuantity, formatRelativeTime, currencyLabel, localeOf,
 } from '../utils/format'
 
 /**
@@ -15,6 +15,7 @@ export function useFormat() {
     locale: localeOf(lang),
     date: (iso) => formatDate(iso, lang),
     dateTime: (iso) => formatDateTime(iso, lang),
+    month: (iso) => formatMonth(iso, lang),
     relative: (iso) => formatRelativeTime(iso, lang),
     number: (v, maxDecimals = 2) => formatNumber(v, lang, maxDecimals),
     quantity: (v) => formatQuantity(v, lang),

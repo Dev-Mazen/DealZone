@@ -80,6 +80,16 @@ export function formatDate(iso, lang = currentLang()) {
   }
 }
 
+/** P2 T-08: "Dec 2026" / «ديسمبر 2026» for a month-start date sent by the server (read in UTC so the month never shifts). */
+export function formatMonth(iso, lang = currentLang()) {
+  if (!iso) return '—'
+  try {
+    return new Intl.DateTimeFormat(localeOf(lang), { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
 export function formatDateTime(iso, lang = currentLang()) {
   if (!iso) return '—'
   try {

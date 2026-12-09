@@ -25,10 +25,12 @@ import BarChart from '../../components/charts/BarChart'
 import DonutChart from '../../components/charts/DonutChart'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { formatCurrency, formatDate } from '../../utils/format'
+import { useFormat } from '../../hooks/useFormat'
 
 export default function AdminAnalyticsPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const fmt = useFormat()
   const toast = useToast()
 
   const [dateRange, setDateRange] = useState('all') // 'all', '30d', '90d', 'year'
@@ -107,8 +109,9 @@ export default function AdminAnalyticsPage() {
   const activity = data?.activity || []
 
   // Transform activity data for BarChart
+  // P2 T-08: the month name is written here, in the user's language (the server sends the month's start date).
   const activityChartData = activity.map((a) => ({
-    label: a.period,
+    label: a.periodStartUtc ? fmt.month(a.periodStartUtc) : a.period,
     value: a.newDeals,
   }))
 

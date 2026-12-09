@@ -376,115 +376,112 @@ public class AdminService : IAdminService
     // Analytics & Reports
     // -------------------------------------------------------------------------
 
+    /// <summary>
+    /// P2 L-01: one rule for "traded volume" everywhere (total and per month): the PO is confirmed by both parties
+    /// and the order is not cancelled, disputed or legacy.
+    /// </summary>
+    internal static bool CountsAsTradedVolume(OrderStatus status, bool poConfirmedByBoth) =>
+        poConfirmedByBoth && status is OrderStatus.Confirmed or OrderStatus.DepositPaid or OrderStatus.Delivered
+            or OrderStatus.Completed or OrderStatus.Rated;
+
     public async Task<AdminAnalyticsResponse> GetAnalyticsAsync(
         DateTimeOffset? fromDate = null,
         DateTimeOffset? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        // 1. Companies stats
+        // P2 L-01: the date filter applies to every KPI (by each record's creation/submission date).
+        // P2 S-06: grouped queries instead of one COUNT per number (about 50 round trips → 12).
+
+        // 1. Companies
         var companiesQuery = _context.Companies.AsNoTracking();
         if (fromDate.HasValue) companiesQuery = companiesQuery.Where(c => c.CreatedAtUtc >= fromDate.Value);
         if (toDate.HasValue) companiesQuery = companiesQuery.Where(c => c.CreatedAtUtc <= toDate.Value);
+        var companyByStatus = await companiesQuery
+            .GroupBy(c => c.VerificationStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int CompanyCount(CompanyVerificationStatus s) => companyByStatus.Where(x => x.Status == s).Sum(x => x.Count);
 
-        var totalCompanies = await companiesQuery.CountAsync(cancellationToken);
-        var verifiedCompanies = await companiesQuery.CountAsync(c => c.VerificationStatus == CompanyVerificationStatus.Approved, cancellationToken);
-        var pendingCompanies = await companiesQuery.CountAsync(c => c.VerificationStatus == CompanyVerificationStatus.Pending, cancellationToken);
-        var changesRequiredCompanies = await companiesQuery.CountAsync(c => c.VerificationStatus == CompanyVerificationStatus.ChangesRequired, cancellationToken);
-        var rejectedCompanies = await companiesQuery.CountAsync(c => c.VerificationStatus == CompanyVerificationStatus.Rejected, cancellationToken);
-
-        // Buyer vs Supplier companies
-        var buyerCompaniesCount = await _context.Rfqs.AsNoTracking()
-            .Select(r => r.BuyerCompanyId)
-            .Distinct()
-            .CountAsync(cancellationToken);
-
-        var supplierCompaniesCount = await _context.Offers.AsNoTracking()
-            .Select(o => o.SupplierCompanyId)
-            .Distinct()
-            .CountAsync(cancellationToken);
-
-        // 2. RFQ stats
+        // 2. RFQs
         var rfqsQuery = _context.Rfqs.AsNoTracking().Where(r => !r.IsDeleted);
         if (fromDate.HasValue) rfqsQuery = rfqsQuery.Where(r => r.CreatedAtUtc >= fromDate.Value);
         if (toDate.HasValue) rfqsQuery = rfqsQuery.Where(r => r.CreatedAtUtc <= toDate.Value);
+        var rfqByStatus = await rfqsQuery
+            .GroupBy(r => r.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int RfqCount(RfqStatus s) => rfqByStatus.Where(x => x.Status == s).Sum(x => x.Count);
 
-        var totalRfqs = await rfqsQuery.CountAsync(cancellationToken);
-        var openRfqs = await rfqsQuery.CountAsync(r => r.Status == RfqStatus.Published, cancellationToken);
-        var closedRfqs = await rfqsQuery.CountAsync(r => r.Status == RfqStatus.Closed, cancellationToken);
-        var draftRfqs = await rfqsQuery.CountAsync(r => r.Status == RfqStatus.Draft, cancellationToken);
-
-        // 3. Offers stats
+        // 3. Offers
         var offersQuery = _context.Offers.AsNoTracking();
         if (fromDate.HasValue) offersQuery = offersQuery.Where(o => o.SubmittedAtUtc >= fromDate.Value);
         if (toDate.HasValue) offersQuery = offersQuery.Where(o => o.SubmittedAtUtc <= toDate.Value);
+        var offerByStatus = await offersQuery
+            .GroupBy(o => o.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int OfferCount(params OfferStatus[] s) => offerByStatus.Where(x => s.Contains(x.Status)).Sum(x => x.Count);
 
-        var totalOffers = await offersQuery.CountAsync(cancellationToken);
-        var submittedOffers = await offersQuery.CountAsync(o => o.Status == OfferStatus.Submitted || o.Status == OfferStatus.UnderReview, cancellationToken);
-        var acceptedOffers = await _context.Offers.AsNoTracking().CountAsync(o => o.Status == OfferStatus.Accepted, cancellationToken);
-        var rejectedOffers = await _context.Offers.AsNoTracking().CountAsync(o => o.Status == OfferStatus.Rejected, cancellationToken);
+        // Active buyers / suppliers in the period: companies that sent an RFQ / a quote.
+        var buyerCompaniesCount = await rfqsQuery.Select(r => r.BuyerCompanyId).Distinct().CountAsync(cancellationToken);
+        var supplierCompaniesCount = await offersQuery.Select(o => o.SupplierCompanyId).Distinct().CountAsync(cancellationToken);
 
-        // 4. Deals stats
+        // 4. Deals: one grouped query gives every count and the volume.
         var dealsQuery = _context.Deals.AsNoTracking();
         if (fromDate.HasValue) dealsQuery = dealsQuery.Where(d => d.CreatedAtUtc >= fromDate.Value);
         if (toDate.HasValue) dealsQuery = dealsQuery.Where(d => d.CreatedAtUtc <= toDate.Value);
+        var dealGroups = await dealsQuery
+            .GroupBy(d => new { d.Status, Both = d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null })
+            .Select(g => new { g.Key.Status, g.Key.Both, Count = g.Count(), Volume = g.Sum(d => d.AgreedPrice) })
+            .ToListAsync(cancellationToken);
+        int DealCount(Func<OrderStatus, bool, bool> match) => dealGroups.Where(x => match(x.Status, x.Both)).Sum(x => x.Count);
 
-        var totalDeals = await dealsQuery.CountAsync(cancellationToken);
-        // Mapped onto the unified OrderStatus: "awaiting" = PO not yet confirmed by both, "in progress" = deposit paid / delivered.
-        var awaitingDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Confirmed && (d.ConfirmedByBuyerAtUtc == null || d.ConfirmedBySupplierAtUtc == null), cancellationToken);
-        var confirmedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Confirmed && d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null, cancellationToken);
-        var inProgressDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.DepositPaid || d.Status == OrderStatus.Delivered || d.Status == OrderStatus.Legacy, cancellationToken);
-        var completedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Completed || d.Status == OrderStatus.Rated, cancellationToken);
-        var cancelledDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Cancelled, cancellationToken);
-        var disputedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Disputed, cancellationToken);
+        var totalVolume = dealGroups.Where(x => CountsAsTradedVolume(x.Status, x.Both)).Sum(x => x.Volume);
 
-        var totalVolume = await dealsQuery
-            .Where(d => d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null
-                && (d.Status == OrderStatus.Confirmed || d.Status == OrderStatus.DepositPaid || d.Status == OrderStatus.Delivered
-                    || d.Status == OrderStatus.Completed || d.Status == OrderStatus.Rated))
-            .SumAsync(d => (decimal?)d.AgreedPrice, cancellationToken) ?? 0m;
-
-        // 5. Disputes stats
-        var disputesQuery = _context.DealDisputes.AsNoTracking();
-        var totalDisputes = await disputesQuery.CountAsync(cancellationToken);
-        var openDisputes = await disputesQuery.CountAsync(d => d.Status == DisputeStatus.Open || d.Status == DisputeStatus.UnderReview, cancellationToken);
-        var resolvedDisputes = await disputesQuery.CountAsync(d => d.Status == DisputeStatus.Resolved, cancellationToken);
+        // 5. Disputes. The table has no creation date, so these are always all-time totals.
+        var disputeByStatus = await _context.DealDisputes.AsNoTracking()
+            .GroupBy(d => d.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int DisputeCount(params DisputeStatus[] s) => disputeByStatus.Where(x => s.Contains(x.Status)).Sum(x => x.Count);
 
         var kpis = new PlatformOverviewKpiDto(
-            totalCompanies,
-            verifiedCompanies,
-            pendingCompanies,
-            changesRequiredCompanies,
-            rejectedCompanies,
+            companyByStatus.Sum(x => x.Count),
+            CompanyCount(CompanyVerificationStatus.Approved),
+            CompanyCount(CompanyVerificationStatus.Pending),
+            CompanyCount(CompanyVerificationStatus.ChangesRequired),
+            CompanyCount(CompanyVerificationStatus.Rejected),
             buyerCompaniesCount,
             supplierCompaniesCount,
-            totalRfqs,
-            openRfqs,
-            closedRfqs,
-            draftRfqs,
-            totalOffers,
-            submittedOffers,
-            acceptedOffers,
-            rejectedOffers,
-            totalDeals,
-            awaitingDeals,
-            confirmedDeals,
-            inProgressDeals,
-            completedDeals,
-            cancelledDeals,
-            disputedDeals,
+            rfqByStatus.Sum(x => x.Count),
+            RfqCount(RfqStatus.Published),
+            RfqCount(RfqStatus.Closed),
+            RfqCount(RfqStatus.Draft),
+            offerByStatus.Sum(x => x.Count),
+            OfferCount(OfferStatus.Submitted, OfferStatus.UnderReview),
+            OfferCount(OfferStatus.Accepted),
+            OfferCount(OfferStatus.Rejected),
+            dealGroups.Sum(x => x.Count),
+            // "awaiting" = PO not yet confirmed by both, "confirmed" = confirmed by both, "in progress" = deposit paid / delivered.
+            DealCount((s, both) => s == OrderStatus.Confirmed && !both),
+            DealCount((s, both) => s == OrderStatus.Confirmed && both),
+            DealCount((s, _) => s is OrderStatus.DepositPaid or OrderStatus.Delivered or OrderStatus.Legacy),
+            DealCount((s, _) => s is OrderStatus.Completed or OrderStatus.Rated),
+            DealCount((s, _) => s == OrderStatus.Cancelled),
+            DealCount((s, _) => s == OrderStatus.Disputed),
             totalVolume,
-            totalDisputes,
-            openDisputes,
-            resolvedDisputes);
+            disputeByStatus.Sum(x => x.Count),
+            DisputeCount(DisputeStatus.Open, DisputeStatus.UnderReview),
+            DisputeCount(DisputeStatus.Resolved));
 
-        // 6. Sector distribution
-        var sectorGroups = await _context.Companies.AsNoTracking()
+        // 6. Sector distribution (same date filter)
+        var sectorGroups = await companiesQuery
             .GroupBy(c => c.IndustrySector)
             .Select(g => new { Sector = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
 
-        var rfqSectorGroups = await _context.Rfqs.AsNoTracking()
-            .Where(r => !r.IsDeleted && r.BuyerCompany != null)
+        var rfqSectorGroups = await rfqsQuery
+            .Where(r => r.BuyerCompany != null)
             .GroupBy(r => r.BuyerCompany!.IndustrySector)
             .Select(g => new { Sector = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
@@ -501,29 +498,44 @@ public class AdminService : IAdminService
             rfqSectorGroups.FirstOrDefault(x => x.Sector == s)?.Count ?? 0
         )).ToList();
 
-        // 7. Recent activity (last 6 months)
+        // 7. Timeline: always the last 6 calendar months (UTC), one grouped query per table.
+        // P2 T-08: the server sends the month's start date; the frontend writes the month name in the user's language.
+        var now = _dateTimeProvider.UtcNow;
+        var thisMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var windowStart = thisMonth.AddMonths(-5);
+        var windowEnd = thisMonth.AddMonths(1);
+
+        var companyMonths = await _context.Companies.AsNoTracking()
+            .Where(c => c.CreatedAtUtc >= windowStart && c.CreatedAtUtc < windowEnd)
+            .GroupBy(c => new { c.CreatedAtUtc.Year, c.CreatedAtUtc.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var rfqMonths = await _context.Rfqs.AsNoTracking()
+            .Where(r => !r.IsDeleted && r.CreatedAtUtc >= windowStart && r.CreatedAtUtc < windowEnd)
+            .GroupBy(r => new { r.CreatedAtUtc.Year, r.CreatedAtUtc.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var dealMonths = await _context.Deals.AsNoTracking()
+            .Where(d => d.CreatedAtUtc >= windowStart && d.CreatedAtUtc < windowEnd)
+            .GroupBy(d => new { d.CreatedAtUtc.Year, d.CreatedAtUtc.Month, d.Status, Both = d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null })
+            .Select(g => new { g.Key.Year, g.Key.Month, g.Key.Status, g.Key.Both, Count = g.Count(), Volume = g.Sum(d => d.AgreedPrice) })
+            .ToListAsync(cancellationToken);
+
         var activity = new List<ActivityTimelineDto>();
-        var now = DateTimeOffset.UtcNow;
-        for (int i = 5; i >= 0; i--)
+        for (var start = windowStart; start < windowEnd; start = start.AddMonths(1))
         {
-            var start = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero).AddMonths(-i);
-            var end = start.AddMonths(1);
-            var label = start.ToString("MMM yyyy");
-
-            var cCount = await _context.Companies.AsNoTracking()
-                .CountAsync(c => c.CreatedAtUtc >= start && c.CreatedAtUtc < end, cancellationToken);
-            var rCount = await _context.Rfqs.AsNoTracking()
-                .CountAsync(r => !r.IsDeleted && r.CreatedAtUtc >= start && r.CreatedAtUtc < end, cancellationToken);
-            var dCount = await _context.Deals.AsNoTracking()
-                .CountAsync(d => d.CreatedAtUtc >= start && d.CreatedAtUtc < end, cancellationToken);
-            var vol = await _context.Deals.AsNoTracking()
-                .Where(d => d.CreatedAtUtc >= start && d.CreatedAtUtc < end)
-                .SumAsync(d => (decimal?)d.AgreedPrice, cancellationToken) ?? 0m;
-
-            activity.Add(new ActivityTimelineDto(label, cCount, rCount, dCount, vol));
+            var (y, m) = (start.Year, start.Month);
+            var monthDeals = dealMonths.Where(x => x.Year == y && x.Month == m).ToList();
+            activity.Add(new ActivityTimelineDto(
+                start.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture),
+                companyMonths.Where(x => x.Year == y && x.Month == m).Sum(x => x.Count),
+                rfqMonths.Where(x => x.Year == y && x.Month == m).Sum(x => x.Count),
+                monthDeals.Sum(x => x.Count),
+                monthDeals.Where(x => CountsAsTradedVolume(x.Status, x.Both)).Sum(x => x.Volume),
+                start));
         }
 
-        return new AdminAnalyticsResponse(kpis, sectors, activity, DateTimeOffset.UtcNow);
+        return new AdminAnalyticsResponse(kpis, sectors, activity, now);
     }
 
         public async Task<byte[]> ExportCompaniesCsvAsync(CancellationToken cancellationToken = default)

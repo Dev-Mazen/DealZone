@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { renderHook } from '@testing-library/react'
-import { formatCurrency, formatDate, formatNumber, currencyLabel } from './format'
+import { formatCurrency, formatDate, formatMonth, formatNumber, currencyLabel } from './format'
 import { useFormat } from '../hooks/useFormat'
 import { useUIStore } from '../store/uiStore'
 
@@ -38,6 +38,13 @@ describe('format (decision T-04 option a)', () => {
       expect(result.current.date(ISO)).toMatch(month)
       expect(formatCurrency(11000)).toBe(money)
     })
+  })
+})
+
+describe('formatMonth (T-08)', () => {
+  it('writes the month name by language with Latin digits, read in UTC', () => {
+    expect(formatMonth('2026-12-01T00:00:00+00:00', 'en')).toBe('Dec 2026')
+    expect(formatMonth('2026-12-01T00:00:00+00:00', 'ar')).toMatch(/^ديسمبر 2026$/)
   })
 })
 
