@@ -1207,7 +1207,10 @@ public class DealService : IDealService
             deal.StatusHistory
                 .OrderBy(h => h.ChangedAtUtc)
                 .Select(h => new OrderStatusHistoryResponse(h.FromStatus?.ToString(), h.ToStatus.ToString(), h.Actor.ToString(), h.Note, h.ChangedAtUtc))
-                .ToList());
+                .ToList(),
+            DirectOrder: deal.DirectPurchase is { } dp
+                ? new DirectOrderInfo(dp.ListedUnitPrice ?? dp.UnitPrice, dp.UnitPrice, dp.Quantity, dp.VatRate, dp.TotalPrice, dp.SupplierResponseNote)
+                : null);
     }
 
     private static DisputeSummaryResponse MapToDisputeSummaryResponse(DealDispute dispute, Guid? callerCompanyId)

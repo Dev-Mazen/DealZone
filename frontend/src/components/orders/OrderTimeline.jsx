@@ -36,7 +36,7 @@ export default function OrderTimeline({ deal }) {
           <li>
             <span className="inline-flex items-center gap-1">
               {deal.status === 'Disputed' && <AlertTriangle size={12} className="text-red-600" />}
-              <OrderStatusBadge status={deal.status} />
+              <OrderStatusBadge status={deal.status} source={deal.dealSource} />
             </span>
           </li>
         )}
@@ -67,7 +67,7 @@ export default function OrderTimeline({ deal }) {
             {history.map((h, i) => (
               <li key={`${h.changedAtUtc}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#475569]">
                 <span className="font-mono text-[#94A3B8]" dir="ltr">{formatDateTime(h.changedAtUtc, language)}</span>
-                <OrderStatusBadge status={h.toStatus} />
+                <OrderStatusBadge status={h.toStatus} source={deal.dealSource} />
                 <span>{t(`order.actor.${h.actor}`)}</span>
                 {orderEventLabel(h.note, language) && <span className="text-[#64748B]">· {orderEventLabel(h.note, language)}</span>}
               </li>

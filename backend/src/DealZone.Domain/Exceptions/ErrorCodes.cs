@@ -29,6 +29,12 @@ public static class ErrorCodes
     public const string QuoteDeliveryCostInvalid = "quote.deliveryCost.invalid";
     public const string QuotePriceDecimals = "quote.price.decimals";
 
+    public const string DirectOrderNotAwaitingSupplier = "directOrder.notAwaitingSupplier";
+    public const string DirectOrderNotAwaitingBuyer = "directOrder.notAwaitingBuyer";
+    public const string DirectOrderNotDirect = "directOrder.notDirect";
+    public const string DirectOrderPriceInvalid = "directOrder.priceInvalid";
+    public const string DirectOrderReasonRequired = "directOrder.reasonRequired";
+
     public const string ReceiptFileRequired = "receipt.fileRequired";
     public const string ReceiptFileTooLarge = "receipt.fileTooLarge";
     public const string ReceiptFileType = "receipt.fileType";

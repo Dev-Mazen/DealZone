@@ -986,6 +986,7 @@ public class CatalogService : ICatalogService
             Specifications = string.IsNullOrWhiteSpace(request.Specifications) ? null : request.Specifications.Trim(),
             PricingMode = (ProductPricingMode)request.PricingMode,
             UnitPrice = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : request.UnitPrice,
+            PriceUpdatedAtUtc = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : DateTimeOffset.UtcNow,
             Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
             AvailableQuantity = request.AvailableQuantity,
             MinimumOrderQuantity = request.MinimumOrderQuantity,
@@ -1073,7 +1074,10 @@ public class CatalogService : ICatalogService
         product.DescriptionEn = string.IsNullOrWhiteSpace(request.DescriptionEn) ? null : request.DescriptionEn.Trim();
         product.Specifications = string.IsNullOrWhiteSpace(request.Specifications) ? null : request.Specifications.Trim();
         product.PricingMode = (ProductPricingMode)request.PricingMode;
-        product.UnitPrice = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : request.UnitPrice;
+        var newPrice = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : request.UnitPrice;
+        if (newPrice != product.UnitPrice)
+            product.PriceUpdatedAtUtc = newPrice is null ? null : DateTimeOffset.UtcNow; // item 12: "price updated on"
+        product.UnitPrice = newPrice;
         product.Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant();
         product.AvailableQuantity = request.AvailableQuantity;
         product.MinimumOrderQuantity = request.MinimumOrderQuantity;
@@ -1175,7 +1179,9 @@ public class CatalogService : ICatalogService
             p.SupplierCompany?.City,
             p.SupplierCompany?.Governorate,
             p.SupplierCompany != null && p.SupplierCompany.VerificationStatus == CompanyVerificationStatus.Approved,
-            rating);
+            rating,
+            // Older rows have no price date: the listing's last change is the latest the price can date from.
+            p.UnitPrice is null ? null : p.PriceUpdatedAtUtc ?? p.LastModifiedAtUtc ?? p.CreatedAtUtc);
     }
 }
 

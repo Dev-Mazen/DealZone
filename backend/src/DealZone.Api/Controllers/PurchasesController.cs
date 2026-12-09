@@ -11,7 +11,7 @@ namespace DealZone.Api.Controllers;
 
 /// <summary>
 /// Direct catalog purchasing endpoints for verified buyers to procure industrial materials
-/// directly without RFQs. Creates an atomic Deal in AwaitingConfirmation for full lifecycle integration.
+/// directly without RFQs. Creates a Deal awaiting the supplier's confirmation (status AwaitingQuotes), then the same PO flow.
 /// Route: /api/v1/purchases
 /// </summary>
 [Tags("Purchases")]
@@ -75,6 +75,52 @@ public class PurchasesController : ApiControllerBase
     {
         var result = await _purchasingService.GetDirectPurchaseByIdAsync(id, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>Supplier confirms a direct order as listed, or with a new unit price that the buyer must accept. Id = deal or purchase id.</summary>
+    [RequireFeature(FeatureFlagNames.DirectPurchase)]
+    [HttpPost("orders/{id:guid}/respond")]
+    [Authorize(Policy = "VerifiedCompany")]
+    [ProducesResponseType(typeof(DirectPurchaseResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RespondToOrder(
+        Guid id,
+        [FromBody] SupplierOrderResponseRequest request,
+        [FromServices] IValidator<SupplierOrderResponseRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
+        return Ok(await _purchasingService.RespondToOrderAsync(id, request, cancellationToken));
+    }
+
+    /// <summary>Buyer accepts the supplier's new price.</summary>
+    [RequireFeature(FeatureFlagNames.DirectPurchase)]
+    [HttpPost("orders/{id:guid}/accept-price")]
+    [Authorize(Policy = "VerifiedCompany")]
+    [ProducesResponseType(typeof(DirectPurchaseResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AcceptRevisedPrice(Guid id, CancellationToken cancellationToken) =>
+        Ok(await _purchasingService.AcceptRevisedPriceAsync(id, cancellationToken));
+
+    /// <summary>Supplier declines, or buyer withdraws / rejects the new price, before the order is confirmed.</summary>
+    [RequireFeature(FeatureFlagNames.DirectPurchase)]
+    [HttpPost("orders/{id:guid}/decline")]
+    [Authorize(Policy = "VerifiedCompany")]
+    [ProducesResponseType(typeof(DirectPurchaseResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeclineOrder(
+        Guid id,
+        [FromBody] DeclineDirectOrderRequest request,
+        [FromServices] IValidator<DeclineDirectOrderRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
+        return Ok(await _purchasingService.DeclineOrderAsync(id, request, cancellationToken));
     }
 }
 

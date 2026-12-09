@@ -24,8 +24,14 @@ const VARIANTS = {
 
 export const orderStatusVariant = (status) => VARIANTS[status] ?? 'navy'
 
-export const orderStatusLabel = (status, lang) =>
-  ORDER_STATUSES.includes(status) ? getTranslation(`orderStatus.${status}`, lang) : String(status ?? '')
+// Direct orders reuse AwaitingQuotes / QuotesReceived with their own wording (item 12).
+const DIRECT_PRE_CONFIRMATION = ['AwaitingQuotes', 'QuotesReceived']
+
+export const orderStatusLabel = (status, lang, source) => {
+  if (!ORDER_STATUSES.includes(status)) return String(status ?? '')
+  if (source === 'DirectPurchase' && DIRECT_PRE_CONFIRMATION.includes(status)) return getTranslation(`orderStatus.direct.${status}`, lang)
+  return getTranslation(`orderStatus.${status}`, lang)
+}
 
 // History notes written by the backend; unknown notes are not shown as text.
 const KNOWN_EVENTS = new Set([
@@ -33,6 +39,7 @@ const KNOWN_EVENTS = new Set([
   'balance.confirmed', 'deposit.confirmed', 'cancel.beforePoConfirmed', 'cancel.mutual', 'dispute.opened',
   'dispute.resumed', 'dispute.cancelled', 'review.bothParties', 'admin.change', 'order.completedNoBalance', 'po.reissued',
   'receipt.depositUploaded', 'receipt.balanceUploaded', 'receipt.depositNotReceived', 'receipt.balanceNotReceived',
+  'directOrder.supplierConfirmed', 'directOrder.priceChanged', 'directOrder.priceAccepted', 'directOrder.declined', 'directOrder.withdrawn',
 ])
 
 export function orderEventLabel(note, lang) {

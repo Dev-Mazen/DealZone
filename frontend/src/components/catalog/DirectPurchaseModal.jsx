@@ -9,6 +9,7 @@ import { useToast } from '../../hooks/useToast'
 import Button from '../ui/Button'
 import Alert from '../ui/Alert'
 import { NumberField } from '../ui/FormControls'
+import { negotiationNoteError, NEGOTIATION_NOTE_MAX } from '../../shared/validation/negotiationNote'
 
 const VAT_RATE = 0.14
 
@@ -43,6 +44,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
   // All hooks first, early return after
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
+  const locale = isAr ? 'ar-EG' : 'en-US'
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -90,7 +92,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
   const catName = isAr
     ? (currentProduct.categoryNameAr || currentProduct.categoryNameEn)
     : (currentProduct.categoryNameEn || currentProduct.categoryNameAr)
-  const unitName = currentProduct.unit || (isAr ? 'طن متري' : 'Metric Ton')
+  const unitName = currentProduct.unit || t('order.modal.unitFallback')
   const supplierName = currentProduct.supplierCompanyName || ''
 
   const minOrderQty = currentProduct.minimumOrderQuantity ?? 1
@@ -107,15 +109,16 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
     e.preventDefault()
 
     if (numericQty < minOrderQty) {
-      setErrorMsg(
-        isAr
-          ? `الحد الأدنى للطلب هو ${minOrderQty} ${unitName}.`
-          : `Minimum order is ${minOrderQty} ${unitName}.`
-      )
+      setErrorMsg(t('order.modal.minError', { qty: minOrderQty, unit: unitName }))
       return
     }
     if (!deliveryAddress.trim()) {
-      setErrorMsg(isAr ? 'اكتب عنوان التسليم.' : 'Enter the delivery address.')
+      setErrorMsg(t('order.modal.addressRequired'))
+      return
+    }
+    const noteError = negotiationNoteError(notes)
+    if (noteError) {
+      setErrorMsg(t(noteError))
       return
     }
 
@@ -135,23 +138,13 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
       const dealId = response?.dealId
 
       queryClient.invalidateQueries({ queryKey: ['deals'] })
-      toast.success(
-        isAr
-          ? 'تم إرسال أمر الشراء. جاري تحويلك للصفقة.'
-          : 'Order placed. Taking you to the deal.'
-      )
+      toast.success(t('order.modal.sent'))
       onClose()
       if (onSuccess) onSuccess(dealId)
       else navigate(dealId ? `/deals/${dealId}` : '/deals')
     } catch (err) {
-      const detail =
-        err?.problem?.detail || err?.response?.data?.detail || err?.response?.data?.title || err?.message
-      setErrorMsg(
-        detail ||
-          (isAr
-            ? 'تعذّر إرسال أمر الشراء. راجع البيانات وحاول مرة أخرى.'
-            : 'Could not place the order. Check the details and try again.')
-      )
+      // err.message is already translated from the API error code when one is known
+      setErrorMsg(err?.message || t('order.modal.failed'))
     } finally {
       setIsSubmitting(false)
     }
@@ -170,13 +163,13 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
       <div className="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden animate-scale-in">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-[#06245B] via-[#0A3078] to-[#1266D6] text-white flex items-center justify-between shrink-0">
-          <h2 className="text-lg font-bold">{isAr ? 'شراء مباشر' : 'Direct purchase'}</h2>
+          <h2 className="text-lg font-bold">{t('order.modal.title')}</h2>
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
             className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors disabled:opacity-50"
-            aria-label={isAr ? 'إغلاق' : 'Close'}
+            aria-label={t('common.close')}
           >
             <X size={18} />
           </button>
@@ -200,7 +193,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
               </div>
               <div className="text-end shrink-0">
                 <div className="text-base font-extrabold text-[#06245B]">
-                  {hasValidPrice ? `${unitPrice.toLocaleString()} EGP` : '—'}
+                  {hasValidPrice ? `${unitPrice.toLocaleString(locale)} ${t('order.modal.currency')}` : '—'}
                 </div>
                 <div className="text-xs text-slate-400">/ {unitName}</div>
               </div>
@@ -209,7 +202,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
             {/* Quantity */}
             <div>
               <label htmlFor="dp-qty" className="block text-xs font-bold text-[#06245B] mb-1.5">
-                {isAr ? 'الكمية' : 'Quantity'} <span className="text-red-500">*</span>
+                {t('order.modal.quantity')} <span className="text-red-500">*</span>
               </label>
               <NumberField
                 id="dp-qty"
@@ -222,24 +215,20 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
                 disabled={isSubmitting}
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                {isAr ? `الحد الأدنى: ${minOrderQty} ${unitName}` : `Minimum: ${minOrderQty} ${unitName}`}
+                {t('order.modal.minimum', { qty: minOrderQty, unit: unitName })}
               </p>
             </div>
 
             {/* Delivery address — single free-text field, works for any factory/site */}
             <div>
               <label htmlFor="dp-address" className="block text-xs font-bold text-[#06245B] mb-1.5">
-                {isAr ? 'عنوان التسليم' : 'Delivery address'} <span className="text-red-500">*</span>
+                {t('order.modal.address')} <span className="text-red-500">*</span>
               </label>
               <input
                 id="dp-address"
                 type="text"
                 autoComplete="street-address"
-                placeholder={
-                  isAr
-                    ? 'المحافظة، المدينة، الشارع أو بوابة المصنع'
-                    : 'Governorate, city, street or factory gate'
-                }
+                placeholder={t('order.modal.addressPlaceholder')}
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 disabled={isSubmitting}
@@ -251,21 +240,19 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
             {/* Notes */}
             <div>
               <label htmlFor="dp-notes" className="block text-xs font-bold text-[#06245B] mb-1.5">
-                {isAr ? 'ملاحظات (اختياري)' : 'Notes (optional)'}
+                {t('order.modal.notes')}
               </label>
               <textarea
                 id="dp-notes"
                 rows={2}
-                placeholder={
-                  isAr
-                    ? 'شهادات جودة، مواعيد التفريغ، متطلبات الفحص...'
-                    : 'Test certificates, offloading hours, inspection needs...'
-                }
+                placeholder={t('order.modal.notesPlaceholder')}
+                maxLength={NEGOTIATION_NOTE_MAX}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 disabled={isSubmitting}
                 className="w-full p-3 rounded-xl border border-slate-300 focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/20 text-slate-800 text-sm transition-all resize-none"
               />
+              <p className="text-[11px] text-slate-400 mt-1">{t('negotiation.note.help')}</p>
             </div>
 
             {/* Estimate */}
@@ -273,28 +260,24 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
               {hasValidPrice ? (
                 <>
                   <div className="flex justify-between text-slate-600">
-                    <span>{isAr ? 'قيمة البضاعة' : 'Subtotal'}</span>
-                    <span className="font-semibold">{subtotal.toLocaleString()} EGP</span>
+                    <span>{t('order.modal.subtotal')}</span>
+                    <span className="font-semibold">{subtotal.toLocaleString(locale)} {t('order.modal.currency')}</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>{isAr ? 'ضريبة القيمة المضافة (14%)' : 'VAT (14%)'}</span>
-                    <span className="font-semibold">{vat.toLocaleString()} EGP</span>
+                    <span>{t('order.modal.vat')}</span>
+                    <span className="font-semibold">{vat.toLocaleString(locale)} {t('order.modal.currency')}</span>
                   </div>
                   <div className="pt-2 mt-1 border-t border-slate-200 flex justify-between items-center font-bold text-[#06245B]">
-                    <span>{isAr ? 'الإجمالي التقديري' : 'Estimated total'}</span>
-                    <span className="text-base text-[#1266D6]">{total.toLocaleString()} EGP</span>
+                    <span>{t('order.modal.total')}</span>
+                    <span className="text-base text-[#1266D6]">{total.toLocaleString(locale)} {t('order.modal.currency')}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 pt-1">
-                    {isAr
-                      ? 'الأرقام تقديرية، والحساب النهائي يتم على الخادم.'
-                      : 'Estimates only. The final amount is calculated by the server.'}
+                    {t('order.modal.estimateNote')}
                   </p>
                 </>
               ) : (
                 <p className="text-center py-1 text-amber-700 font-bold">
-                  {isAr
-                    ? 'السعر عند الطلب. الشراء المباشر غير متاح، اطلب عرض سعر بدلاً منه.'
-                    : 'Price on request. Direct purchase is unavailable — request a quote instead.'}
+                  {t('order.modal.noPrice')}
                 </p>
               )}
             </div>
@@ -302,6 +285,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
 
           {/* Footer — error lives here so it's always visible, even when the body is scrolled */}
           <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-100 space-y-3 shrink-0">
+            <p className="text-[11px] text-slate-500">{t('order.modal.howItWorks')}</p>
             {errorMsg && (
               <Alert variant="danger">
                 <p className="text-xs" role="alert">
@@ -311,7 +295,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
             )}
             <div className="flex items-center justify-end gap-3">
               <Button type="button" variant="outline" size="md" onClick={onClose} disabled={isSubmitting}>
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"

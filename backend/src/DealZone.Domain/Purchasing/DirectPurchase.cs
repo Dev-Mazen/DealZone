@@ -55,6 +55,12 @@ public class DirectPurchase : AuditableEntity, IConcurrencyToken
     public string? DeliveryAddress { get; set; }
     public string? Notes { get; set; }
 
+    /// <summary>Unit price listed when the buyer ordered (the supplier may confirm a different one; the buyer must accept it).</summary>
+    public decimal? ListedUnitPrice { get; set; }
+
+    /// <summary>Short note from the supplier when confirming, changing the price or declining (contact filter applies).</summary>
+    public string? SupplierResponseNote { get; set; }
+
     /// <summary>
     /// Frozen snapshot of product, material, specifications, and trading unit.
     /// Ensures subsequent edits to the catalog product do not mutate historical purchase records.

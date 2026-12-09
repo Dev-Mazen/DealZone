@@ -43,6 +43,16 @@ export const catalogService = {
   directPurchaseProduct: (payload) =>
     api.post(`/purchases/direct`, payload).then((r) => r.data),
 
+  // Item 12: the supplier confirms the direct order (unitPrice = new price, or omit to confirm as listed)
+  respondToOrder: (dealId, { unitPrice, note } = {}) =>
+    api.post(`/purchases/orders/${dealId}/respond`, { unitPrice: unitPrice ?? null, note: note || null }).then((r) => r.data),
+
+  acceptOrderPrice: (dealId) =>
+    api.post(`/purchases/orders/${dealId}/accept-price`).then((r) => r.data),
+
+  declineOrder: (dealId, reason) =>
+    api.post(`/purchases/orders/${dealId}/decline`, { reason }).then((r) => r.data),
+
   // Admin catalog
   createCategory: (data) =>
     api.post('/admin/catalog/categories', data).then((r) => r.data),

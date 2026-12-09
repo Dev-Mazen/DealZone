@@ -61,6 +61,12 @@ public class DirectPurchaseConfiguration : IEntityTypeConfiguration<DirectPurcha
         builder.Property(p => p.Notes)
             .HasMaxLength(1000);
 
+        builder.Property(p => p.ListedUnitPrice)
+            .HasPrecision(18, 2);
+
+        builder.Property(p => p.SupplierResponseNote)
+            .HasMaxLength(300);
+
         builder.Property(p => p.ProductSnapshotJson)
             .IsRequired();
 

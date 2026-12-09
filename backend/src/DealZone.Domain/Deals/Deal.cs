@@ -97,12 +97,13 @@ public class Deal : AuditableEntity, IConcurrencyToken
     public ICollection<DealDispute> Disputes { get; set; } = [];
 
     /// <summary>Records the creation of the order (no previous status).</summary>
-    public void RecordCreated(Guid? userId, DateTimeOffset now, OrderActor actor = OrderActor.Buyer)
+    /// <summary>Logs creation. Direct orders start at <see cref="OrderStatus.AwaitingQuotes"/> (awaiting the supplier's confirmation).</summary>
+    public void RecordCreated(Guid? userId, DateTimeOffset now, OrderActor actor = OrderActor.Buyer, OrderStatus initial = OrderStatus.Confirmed)
     {
-        Status = OrderStatus.Confirmed;
+        Status = initial;
         StatusHistory.Add(new OrderStatusHistory
         {
-            DealId = Id, FromStatus = null, ToStatus = OrderStatus.Confirmed,
+            DealId = Id, FromStatus = null, ToStatus = initial,
             Actor = actor, ChangedByUserId = userId, ChangedAtUtc = now, Note = "order.created"
         });
     }

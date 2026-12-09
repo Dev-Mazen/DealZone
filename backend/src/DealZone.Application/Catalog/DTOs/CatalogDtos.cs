@@ -158,7 +158,8 @@ public record CatalogProductResponse(
     string? SupplierCity = null,
     string? SupplierGovernorate = null,
     bool SupplierIsVerified = false,
-    decimal SupplierRating = 0);
+    decimal SupplierRating = 0,
+    DateTimeOffset? PriceUpdatedAtUtc = null);
 
 [method: JsonConstructor]
 public record CreateCatalogProductRequest(

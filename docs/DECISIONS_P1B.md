@@ -86,3 +86,36 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
   - The supplier also sees the warning when their governorate selection leaves out the buyer.
   - The unused English-only `offerSchema` / `reviseOfferSchema` were removed from `contracts.js`.
 - **Not yet in this item:** deals created from direct purchase / negotiation do not carry quote terms. That is item 12.
+
+## Item 12: direct purchase and negotiation through the same deal flow
+- **No new status.** The existing statuses are reused, with their own wording in the UI and in notifications for direct orders:
+  - "Order" creates the deal at `AwaitingQuotes`, shown as "awaiting supplier confirmation".
+  - When the supplier changes the price, the deal moves to `QuotesReceived`, shown as "new price awaiting the buyer".
+  - New transitions:
+    - `AwaitingQuotes → Confirmed` (supplier)
+    - `AwaitingQuotes → QuotesReceived` (supplier)
+    - `QuotesReceived → Confirmed` (buyer, already existed)
+    - `AwaitingQuotes/QuotesReceived → Cancelled` (either party or admin)
+  - Disputes stay possible only after `Confirmed`.
+- **Supplier's answer:** confirm as listed (price, availability and quantity), or set a new unit price (up to 2 decimals) with an optional note, or decline with a reason.
+  - A new price recomputes the order (VAT rate frozen at order time). The buyer must explicitly accept it or reject it, which cancels the order.
+  - The quantity is not edited by the supplier. If the quantity is not available, the supplier declines and says why; the buyer can order again.
+- **After confirmation:** the same flow as an RFQ deal, with no new code: numbered PO, both confirm, deposit receipt, delivery, balance receipt, rating.
+  - No PO can be issued or confirmed before the supplier confirms.
+  - Contacts stay hidden until both parties confirm the PO.
+  - The buyer's delivery address on the purchase stays hidden from the supplier until then (existing rule, unchanged).
+- **Stock:** reserved when the order is placed (as before) and given back when the order is declined or cancelled before confirmation.
+- **Old direct deals** (already `Confirmed`) are unchanged.
+- **Negotiation:** an agreed negotiation already creates a `Confirmed` deal that follows the same PO flow. A test now covers that path, including contact privacy. No code change was needed.
+- **Notes:**
+  - Order notes now follow the 300-character rule with the contact filter (was 1000 characters with no filter).
+  - The supplier's note and the decline reason use the same rules, checked in the API.
+- **Price date:** new column `CatalogProducts.PriceUpdatedAtUtc`, set when a price is set or changed.
+  - Older rows show the listing's last change date, which is the latest date the price can be from. No data was edited.
+- **"Request a quote" button** on each product card: opens the RFQ form prefilled with the product, its minimum quantity and its supplier (a targeted RFQ).
+- **Wording:**
+  - The order modal is now fully in i18n and explains that the supplier confirms first and payment is directly to the supplier.
+  - Notifications are bilingual templates. No cart wording and no online payment.
+- **Migration `AddDirectOrderConfirmation`:** additive (3 nullable columns), with a Down. Tested up → down → up on `DealZoneDb_P1Test`; 3 purchases, 12 products and 15 deals intact.
+- **Flagged, not changed:** the order modal's VAT estimate still uses a fixed 14% in the frontend, while the backend reads `PricingSettings:VatRate`. Exposing the rate to the frontend is a small follow-up.
+- **Fixed in passing:** direct-purchase responses returned the legal name. They now use the trade name, per the legal-name rule.

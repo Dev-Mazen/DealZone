@@ -2,6 +2,7 @@ using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Common.Localization;
 using DealZone.Application.Common.Models;
 using DealZone.Application.Deals.DTOs;
 using DealZone.Application.Purchasing.DTOs;
@@ -11,6 +12,7 @@ using DealZone.Domain.Deals;
 using DealZone.Domain.Exceptions;
 using DealZone.Domain.Notifications;
 using DealZone.Domain.Purchasing;
+using DealZone.Infrastructure.Authorization;
 using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -214,6 +216,7 @@ public class PurchasingService : IPurchasingService
             EstimatedDeliveryDateUtc = estimatedDeliveryDate,
             DeliveryAddress = request.DeliveryAddress?.Trim(),
             Notes = request.Notes?.Trim(),
+            ListedUnitPrice = unitPrice,
             ProductSnapshotJson = productSnapshotJson,
             Status = DirectPurchaseStatus.Submitted,
             CreatedAtUtc = now
@@ -262,14 +265,14 @@ public class PurchasingService : IPurchasingService
             SupplierCompanyId = product.SupplierCompanyId,
             AgreedPrice = totalPrice,
             Currency = currency,
-            Status = OrderStatus.Confirmed,
+            Status = OrderStatus.AwaitingQuotes, // item 12: awaiting the supplier's confirmation of price, availability and quantity
             DeliveryTerms = deliveryTermsSummary,
             EstimatedDeliveryDateUtc = estimatedDeliveryDate,
             CommercialTermsSnapshotJson = termsSnapshotJson,
             CreatedAtUtc = now
         };
 
-        deal.RecordCreated(_currentUser.Id, now, OrderActor.Buyer);
+        deal.RecordCreated(_currentUser.Id, now, OrderActor.Buyer, OrderStatus.AwaitingQuotes);
         _context.Deals.Add(deal);
 
         try
@@ -286,25 +289,27 @@ public class PurchasingService : IPurchasingService
             "Direct purchase {PurchaseNumber} created for buyer company {BuyerCompanyId} and supplier {SupplierCompanyId}. Deal {DealNumber} created.",
             directPurchase.PurchaseNumber, buyerCompany.Id, product.SupplierCompanyId, deal.DealNumber);
 
-        // Notify Supplier company members
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
+        // Notify the supplier (must confirm) and the buyer (order sent), in each reader's language.
+        var args = new Dictionary<string, string>
+        {
+            ["number"] = deal.DealNumber,
+            ["quantity"] = request.Quantity.ToString("G29", System.Globalization.CultureInfo.InvariantCulture),
+        };
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             product.SupplierCompanyId,
             [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.SalesManager],
             NotificationType.DealCreated,
-            "New Direct Purchase Order",
-            $"A new direct purchase order ({directPurchase.PurchaseNumber}) for {request.Quantity:G29} {unitName} of '{product.NameEn}' was placed. Deal {deal.DealNumber} awaits confirmation.",
+            new LocalizedText("notif.directOrder.received", args),
             "Deal",
             deal.Id,
             $"direct_purchase_created_{directPurchase.Id}_{product.SupplierCompanyId}",
             cancellationToken);
 
-        // Notify Buyer company members
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             buyerCompany.Id,
             [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.ProcurementManager],
             NotificationType.DealCreated,
-            "Direct Purchase Submitted",
-            $"Direct purchase order {directPurchase.PurchaseNumber} was submitted. Commercial deal {deal.DealNumber} is awaiting mutual confirmation.",
+            new LocalizedText("notif.directOrder.sent", args),
             "Deal",
             deal.Id,
             $"direct_purchase_buyer_{directPurchase.Id}_{buyerCompany.Id}",
@@ -398,6 +403,186 @@ public class PurchasingService : IPurchasingService
         return (company, member);
     }
 
+    private static string CompanyName(Company? c) =>
+        c is null ? string.Empty : string.IsNullOrWhiteSpace(c.TradeName) ? c.LegalName : c.TradeName;
+
+    // -------------------------------------------------------------------------
+    // Item 12: the supplier confirms the direct order (or changes the price), the buyer accepts the new price
+    // -------------------------------------------------------------------------
+
+    public async Task<DirectPurchaseResponse> RespondToOrderAsync(Guid dealId, SupplierOrderResponseRequest request, CancellationToken cancellationToken = default)
+    {
+        var now = _dateTimeProvider.UtcNow;
+        var (company, member) = await RequireApprovedCompanyAsync(cancellationToken);
+        var deal = await LoadDirectOrderAsync(dealId, cancellationToken);
+        if (deal.SupplierCompanyId != company.Id)
+            throw new ForbiddenException("Only the supplier of this order can confirm it.");
+        if (!CompanyActionRoleMap.SupplierSales.Contains(member.Role))
+            throw new ForbiddenException("Only supplier Owners, Admins, or Sales Managers can confirm orders.");
+        if (deal.Status != OrderStatus.AwaitingQuotes)
+            throw new ConflictException("This order is not awaiting your confirmation.").WithCode(ErrorCodes.DirectOrderNotAwaitingSupplier);
+
+        var note = CheckedNote(request.Note);
+        var purchase = deal.DirectPurchase!;
+        purchase.SupplierResponseNote = note;
+        purchase.LastModifiedAtUtc = now;
+
+        var newPrice = request.UnitPrice;
+        if (newPrice is { } p && (p <= 0 || decimal.Round(p, 2) != p))
+            throw new ValidationException(nameof(request.UnitPrice), "Enter a unit price greater than 0 with at most 2 decimals.", ErrorCodes.DirectOrderPriceInvalid);
+
+        if (newPrice is null || newPrice.Value == purchase.UnitPrice)
+        {
+            deal.TransitionTo(OrderStatus.Confirmed, OrderActor.Supplier, _currentUser.Id, now, "directOrder.supplierConfirmed");
+            purchase.Status = DirectPurchaseStatus.Confirmed;
+            await SaveAsync(cancellationToken);
+            await NotifyAsync(deal.BuyerCompanyId, "notif.directOrder.confirmed", deal, cancellationToken);
+        }
+        else
+        {
+            Reprice(deal, purchase, newPrice.Value);
+            deal.TransitionTo(OrderStatus.QuotesReceived, OrderActor.Supplier, _currentUser.Id, now, "directOrder.priceChanged");
+            await SaveAsync(cancellationToken);
+            await NotifyAsync(deal.BuyerCompanyId, "notif.directOrder.priceChanged", deal, cancellationToken);
+        }
+
+        return await MapForViewerAsync(deal, company.Id, cancellationToken);
+    }
+
+    public async Task<DirectPurchaseResponse> AcceptRevisedPriceAsync(Guid dealId, CancellationToken cancellationToken = default)
+    {
+        var now = _dateTimeProvider.UtcNow;
+        var (company, member) = await RequireApprovedCompanyAsync(cancellationToken);
+        var deal = await LoadDirectOrderAsync(dealId, cancellationToken);
+        if (deal.BuyerCompanyId != company.Id)
+            throw new ForbiddenException("Only the buyer of this order can accept the new price.");
+        if (!CompanyActionRoleMap.BuyerProcurement.Contains(member.Role))
+            throw new ForbiddenException("Only buyer Owners, Admins, or Procurement Managers can accept the new price.");
+        if (deal.Status != OrderStatus.QuotesReceived)
+            throw new ConflictException("There is no new price waiting for your answer.").WithCode(ErrorCodes.DirectOrderNotAwaitingBuyer);
+
+        deal.TransitionTo(OrderStatus.Confirmed, OrderActor.Buyer, _currentUser.Id, now, "directOrder.priceAccepted");
+        deal.DirectPurchase!.Status = DirectPurchaseStatus.Confirmed;
+        deal.DirectPurchase.LastModifiedAtUtc = now;
+        await SaveAsync(cancellationToken);
+        await NotifyAsync(deal.SupplierCompanyId, "notif.directOrder.priceAccepted", deal, cancellationToken);
+        return await MapForViewerAsync(deal, company.Id, cancellationToken);
+    }
+
+    public async Task<DirectPurchaseResponse> DeclineOrderAsync(Guid dealId, DeclineDirectOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        var now = _dateTimeProvider.UtcNow;
+        var (company, member) = await RequireApprovedCompanyAsync(cancellationToken);
+        var deal = await LoadDirectOrderAsync(dealId, cancellationToken);
+        var isSupplier = deal.SupplierCompanyId == company.Id;
+        var isBuyer = deal.BuyerCompanyId == company.Id;
+        if (!isSupplier && !isBuyer)
+            throw new ForbiddenException("You are not a party to this order.");
+        if (!(isSupplier ? CompanyActionRoleMap.SupplierSales : CompanyActionRoleMap.BuyerProcurement).Contains(member.Role))
+            throw new ForbiddenException("Your role cannot cancel this order.");
+        // The supplier answers only while it awaits them; the buyer may withdraw before confirmation or reject a new price.
+        var allowed = isSupplier ? deal.Status == OrderStatus.AwaitingQuotes
+                                 : deal.Status is OrderStatus.AwaitingQuotes or OrderStatus.QuotesReceived;
+        if (!allowed)
+            throw new ConflictException("This order can no longer be declined here.").WithCode(ErrorCodes.DirectOrderNotAwaitingSupplier);
+
+        var reason = CheckedNote(request.Reason)
+            ?? throw new ValidationException(nameof(request.Reason), "Write a short reason.", ErrorCodes.DirectOrderReasonRequired);
+
+        var actor = isSupplier ? OrderActor.Supplier : OrderActor.Buyer;
+        deal.TransitionTo(OrderStatus.Cancelled, actor, _currentUser.Id, now, isSupplier ? "directOrder.declined" : "directOrder.withdrawn");
+        deal.CancelledAtUtc = now;
+        deal.CancelledByUserId = _currentUser.Id;
+        deal.CancelledByCompanyId = company.Id;
+        deal.CancellationReason = reason;
+        var purchase = deal.DirectPurchase!;
+        purchase.Status = DirectPurchaseStatus.Cancelled;
+        purchase.LastModifiedAtUtc = now;
+        if (isSupplier) purchase.SupplierResponseNote = reason;
+
+        // Give the reserved stock back (it was taken when the order was placed).
+        var product = await _context.CatalogProducts.FirstOrDefaultAsync(p => p.Id == purchase.CatalogProductId, cancellationToken);
+        if (product?.AvailableQuantity is not null)
+            product.AvailableQuantity += purchase.Quantity;
+
+        await SaveAsync(cancellationToken);
+        await NotifyAsync(isSupplier ? deal.BuyerCompanyId : deal.SupplierCompanyId,
+            isSupplier ? "notif.directOrder.declined" : "notif.directOrder.withdrawn", deal, cancellationToken);
+        return await MapForViewerAsync(deal, company.Id, cancellationToken);
+    }
+
+    private async Task<Deal> LoadDirectOrderAsync(Guid dealId, CancellationToken cancellationToken)
+    {
+        var deal = await _context.Deals
+            .Include(d => d.DirectPurchase)
+            .FirstOrDefaultAsync(d => d.Id == dealId || d.DirectPurchaseId == dealId, cancellationToken)
+            ?? throw new NotFoundException($"Order '{dealId}' was not found.");
+        if (deal.Source != DealSource.DirectPurchase || deal.DirectPurchase is null)
+            throw new ConflictException("This order did not come from a direct purchase.").WithCode(ErrorCodes.DirectOrderNotDirect);
+        return deal;
+    }
+
+    private static string? CheckedNote(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var t = text.Trim();
+        if (t.Length > DealZone.Application.Purchasing.Validators.NegotiationNote.MaxLength)
+            throw new ValidationException("Note", DealZone.Application.Purchasing.Validators.NegotiationNote.TooLongMessage, ErrorCodes.NegotiationNoteTooLong);
+        if (DealZone.Application.Purchasing.Validators.NegotiationNote.ContainsContactInfo(t))
+            throw new ValidationException("Note", DealZone.Application.Purchasing.Validators.NegotiationNote.ContactInfoMessage, ErrorCodes.NegotiationNoteContact);
+        return t;
+    }
+
+    /// <summary>Recomputes the order with the supplier's unit price (VAT rate frozen at order time) and refreshes the deal snapshot.</summary>
+    private static void Reprice(Deal deal, DirectPurchase purchase, decimal unitPrice)
+    {
+        purchase.ListedUnitPrice ??= purchase.UnitPrice;
+        purchase.UnitPrice = unitPrice;
+        purchase.Subtotal = Math.Round(unitPrice * purchase.Quantity, 2);
+        purchase.VatAmount = Math.Round(purchase.Subtotal * purchase.VatRate, 2);
+        purchase.TotalPrice = purchase.Subtotal + purchase.VatAmount;
+        deal.AgreedPrice = purchase.TotalPrice;
+
+        if (!string.IsNullOrWhiteSpace(deal.CommercialTermsSnapshotJson))
+        {
+            var snap = JsonSerializer.Deserialize<DealCommercialTermsSnapshot>(deal.CommercialTermsSnapshotJson);
+            if (snap is not null)
+            {
+                var items = snap.Items.Select(i => i with { UnitPrice = unitPrice, TotalPrice = purchase.TotalPrice }).ToList();
+                deal.CommercialTermsSnapshotJson = JsonSerializer.Serialize(snap with { TotalAmount = purchase.TotalPrice, Items = items });
+            }
+        }
+    }
+
+    private async Task SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("The order changed meanwhile. Refresh and try again.");
+        }
+    }
+
+    private Task NotifyAsync(Guid companyId, string key, Deal deal, CancellationToken cancellationToken) =>
+        _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+            companyId, null, NotificationType.DealStatusChanged,
+            new LocalizedText(key, new Dictionary<string, string> { ["number"] = deal.DealNumber }),
+            "Deal", deal.Id, $"{key}_{deal.Id}_{_dateTimeProvider.UtcNow.Ticks}", cancellationToken);
+
+    private async Task<DirectPurchaseResponse> MapForViewerAsync(Deal deal, Guid viewerCompanyId, CancellationToken cancellationToken)
+    {
+        var p = await _context.DirectPurchases.AsNoTracking()
+            .Include(x => x.CatalogProduct).ThenInclude(cp => cp.Material).ThenInclude(m => m!.DefaultUnit)
+            .Include(x => x.CatalogProduct).ThenInclude(cp => cp.Unit)
+            .Include(x => x.BuyerCompany)
+            .Include(x => x.SupplierCompany)
+            .FirstAsync(x => x.Id == deal.DirectPurchaseId, cancellationToken);
+        return MapDirectPurchase(p, p.CatalogProduct, p.BuyerCompany, p.SupplierCompany, deal, viewerCompanyId);
+    }
+
     private static DirectPurchaseResponse MapDirectPurchase(
         DirectPurchase p,
         CatalogProduct prod,
@@ -415,9 +600,9 @@ public class PurchasingService : IPurchasingService
             p.Id,
             p.PurchaseNumber,
             p.BuyerCompanyId,
-            buyer?.LegalName ?? string.Empty,
+            CompanyName(buyer),
             p.SupplierCompanyId,
-            supplier?.LegalName ?? string.Empty,
+            CompanyName(supplier),
             prod?.Id ?? Guid.Empty,
             prod?.Sku ?? string.Empty,
             prod?.NameAr ?? string.Empty,
@@ -442,6 +627,9 @@ public class PurchasingService : IPurchasingService
             p.Status.ToString(),
             deal?.Id,
             deal?.DealNumber,
-            p.CreatedAtUtc);
+            p.CreatedAtUtc,
+            deal?.Status.ToString(),
+            p.ListedUnitPrice ?? p.UnitPrice,
+            p.SupplierResponseNote);
     }
 }

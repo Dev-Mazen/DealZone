@@ -7,6 +7,12 @@ public record CreateDirectPurchaseRequest(
     string? Notes = null,
     string? ClientRequestId = null);
 
+/// <summary>Supplier's answer to a direct order: confirm as listed (UnitPrice null or equal) or confirm with a new unit price.</summary>
+public record SupplierOrderResponseRequest(decimal? UnitPrice = null, string? Note = null);
+
+/// <summary>Supplier declines (unavailable) or buyer withdraws / rejects the new price. Reason is required.</summary>
+public record DeclineDirectOrderRequest(string Reason);
+
 public record DirectPurchaseResponse(
     Guid Id,
     string PurchaseNumber,
@@ -38,7 +44,10 @@ public record DirectPurchaseResponse(
     string Status,
     Guid? DealId,
     string? DealNumber,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string? OrderStatus = null,
+    decimal? ListedUnitPrice = null,
+    string? SupplierResponseNote = null);
 
 public record DirectPurchaseFilter(
     string? Status = null,

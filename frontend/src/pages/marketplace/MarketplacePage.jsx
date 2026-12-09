@@ -9,6 +9,7 @@ import {
   Handshake,
   Building2,
   Info,
+  FileText,
   PlusCircle,
   ShieldAlert,
   AlertCircle,
@@ -25,6 +26,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
 import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
+import { formatDate } from '../../utils/format'
 
 const FETCH_SIZE = 100 // أقصى عدد منتجات بيتحمّل من السيرفر في الطلب
 const PAGE_STEP = 12 // عدد البطاقات المعروضة في كل "عرض المزيد"
@@ -54,6 +56,18 @@ function getPricing(product) {
 
 const productName = (p, isAr) => (isAr ? p.nameAr || p.nameEn : p.nameEn || p.nameAr)
 const categoryLabel = (p, isAr) => (isAr ? p.categoryNameAr || p.categoryNameEn : p.categoryNameEn || p.categoryNameAr)
+
+// "Request a quote" opens the RFQ form prefilled with this product and targeted to its supplier (item 12).
+const rfqPrefill = (p, isAr) => ({
+  materialId: p.materialId || undefined,
+  materialCode: p.materialCode || p.sku || undefined,
+  materialName: (isAr ? p.materialNameAr || p.nameAr : p.materialNameEn || p.nameEn) || productName(p, isAr),
+  categoryId: p.categoryId || undefined,
+  quantity: Number(p.minimumOrderQuantity) > 0 ? Number(p.minimumOrderQuantity) : undefined,
+  specifications: p.specifications || undefined,
+  targetSupplierId: p.supplierCompanyId,
+  targetSupplierName: p.supplierCompanyName,
+})
 
 /* --------------------------- small components --------------------------- */
 
@@ -93,6 +107,7 @@ const ProductCard = memo(function ProductCard({
   onBuy,
 }) {
   const { hasPrice, isFixed } = getPricing(product)
+  const lang = isAr ? 'ar' : 'en'
   const name = productName(product, isAr)
   const category = categoryLabel(product, isAr)
   const unit = product.unit
@@ -156,6 +171,11 @@ const ProductCard = memo(function ProductCard({
             </span>
           )}
         </div>
+        {hasPrice && product.priceUpdatedAtUtc && (
+          <p className="-mt-2 mb-3 text-[11px] text-slate-400" data-testid="price-updated">
+            {getTranslation('marketplace.priceUpdated', lang).replace('{date}', formatDate(product.priceUpdatedAtUtc, lang))}
+          </p>
+        )}
 
         {description && (
           <p className="text-xs text-slate-500 leading-relaxed mb-4 line-clamp-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -190,6 +210,14 @@ const ProductCard = memo(function ProductCard({
             </span>
           ) : actionState === 'buyer' ? (
             <>
+              <Link
+                to={ROUTES.RFQ_CREATE}
+                state={{ prefilledMaterial: rfqPrefill(product, isAr) }}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1266D6] border border-[#1266D6]/30 hover:bg-blue-50 px-2 py-1 rounded-md"
+              >
+                <FileText size={13} />
+                {getTranslation('marketplace.requestQuote', lang)}
+              </Link>
               {onNegotiate && (
                 <Button
                   variant="outline"

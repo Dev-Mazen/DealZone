@@ -30,8 +30,8 @@ import Badge from '../../components/ui/Badge'
 import { PageSpinner } from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatCurrency, formatDate } from '../../utils/format'
-import { statusMeta } from '../../utils/statusLabels'
 import { orderStatusLabel } from '../../utils/orderStatus'
+import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 
 // Statuses a deal can have once it exists (AwaitingQuotes/QuotesReceived belong to the RFQ).
 const DEAL_FILTER_STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
@@ -396,9 +396,7 @@ export default function DealsListPage() {
                         </h3>
                       </div>
 
-                      <Badge variant={statusMeta('deal', deal.status, isAr).variant}>
-                        {statusMeta('deal', deal.status, isAr).label}
-                      </Badge>
+                      <OrderStatusBadge status={deal.status} source={deal.dealSource} />
                     </div>
 
                     {/* Counterparty & Industrial Zone */}
@@ -483,7 +481,7 @@ export default function DealsListPage() {
                         <div className="text-end">
                           <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
                             <CheckCircle size={12} />
-                            {statusMeta('deal', deal.status, isAr).label}
+                            {orderStatusLabel(deal.status, language, deal.dealSource)}
                           </span>
                           {deal.completedAtUtc && (
                             <span className="text-[10px] text-slate-400 block mt-0.5">

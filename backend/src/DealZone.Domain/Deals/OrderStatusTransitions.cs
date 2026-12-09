@@ -15,8 +15,13 @@ public static class OrderStatusTransitions
     public static readonly IReadOnlyList<(OrderStatus From, OrderStatus To, OrderActor Actors)> Table =
     [
         // RFQ phase (computed for RFQs; documents the full journey)
-        (OrderStatus.AwaitingQuotes, OrderStatus.QuotesReceived, OrderActor.System),
+        // Direct order (item 12): AwaitingQuotes = awaiting the supplier's confirmation; QuotesReceived = the supplier
+        // changed the price and the buyer must accept it explicitly. Then the same PO flow as an RFQ deal.
+        (OrderStatus.AwaitingQuotes, OrderStatus.QuotesReceived, OrderActor.System | OrderActor.Supplier),
+        (OrderStatus.AwaitingQuotes, OrderStatus.Confirmed, OrderActor.Supplier),         // supplier confirms price, availability, quantity
         (OrderStatus.QuotesReceived, OrderStatus.Confirmed, OrderActor.Buyer),
+        (OrderStatus.AwaitingQuotes, OrderStatus.Cancelled, Parties | OrderActor.Admin),  // supplier declines / buyer withdraws
+        (OrderStatus.QuotesReceived, OrderStatus.Cancelled, Parties | OrderActor.Admin),  // buyer rejects the new price
 
         // Execution
         (OrderStatus.Confirmed, OrderStatus.DepositPaid, OrderActor.Supplier),   // supplier confirms the deposit receipt

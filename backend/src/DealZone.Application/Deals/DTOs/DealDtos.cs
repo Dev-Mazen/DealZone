@@ -136,7 +136,11 @@ public record DealDetailResponse(
     string? DirectPurchaseNumber = null,
     bool PurchaseOrderConfirmed = false,
     IReadOnlyList<OrderStatusHistoryResponse>? StatusHistory = null,
-    DealContactsResponse? Contacts = null);
+    DealContactsResponse? Contacts = null,
+    DirectOrderInfo? DirectOrder = null);
+
+/// <summary>Item 12: direct-order prices for the confirmation step (listed vs the supplier's price) and the supplier's note.</summary>
+public record DirectOrderInfo(decimal ListedUnitPrice, decimal UnitPrice, decimal Quantity, decimal VatRate, decimal TotalPrice, string? SupplierNote);
 
 /// <summary>
 /// Contact data of both parties. Mobile, WhatsApp number and detailed address are null unless the viewer may see them

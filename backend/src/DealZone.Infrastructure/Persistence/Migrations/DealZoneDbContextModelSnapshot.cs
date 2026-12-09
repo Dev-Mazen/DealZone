@@ -104,6 +104,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTimeOffset?>("PriceUpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<int>("PricingMode")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1866,6 +1869,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal?>("ListedUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -1900,6 +1907,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("SupplierCompanyId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SupplierResponseNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)

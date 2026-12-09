@@ -25,6 +25,7 @@ import OrderTimeline from '../../components/orders/OrderTimeline'
 import PaymentReceiptsCard from '../../components/orders/PaymentReceiptsCard'
 import PurchaseOrderCard from '../../components/orders/PurchaseOrderCard'
 import DealContactCard from '../../components/orders/DealContactCard'
+import DirectOrderCard from '../../components/orders/DirectOrderCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
@@ -387,7 +388,7 @@ export default function DealDetailPage() {
                 {deal.dealNumber || deal.id}
               </span>
 
-              <OrderStatusBadge status={deal.status} />
+              <OrderStatusBadge status={deal.status} source={deal.dealSource} />
             </div>
 
             <h1 className="text-xl font-bold text-[#06245B] mt-2 break-words">
@@ -504,8 +505,16 @@ export default function DealDetailPage() {
         viewer={isBuyer ? 'buyer' : isSupplier ? 'supplier' : 'admin'}
       />
 
-      {/* Numbered purchase order + PDF */}
-      {!['Cancelled', 'Legacy'].includes(deal.status) && (
+      {/* Item 12: direct order awaiting the supplier's confirmation, or a new price awaiting the buyer */}
+      <DirectOrderCard
+        deal={deal}
+        viewer={isBuyer ? 'buyer' : isSupplier ? 'supplier' : 'admin'}
+        canAct={canManageDeals}
+        onChanged={() => refreshDealData({ includeReviews: false })}
+      />
+
+      {/* Numbered purchase order + PDF (only once the order is agreed) */}
+      {!['Cancelled', 'Legacy', 'AwaitingQuotes', 'QuotesReceived'].includes(deal.status) && (
         <PurchaseOrderCard dealId={dealId} />
       )}
 

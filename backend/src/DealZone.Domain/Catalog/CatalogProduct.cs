@@ -35,6 +35,9 @@ public class CatalogProduct : AuditableEntity, IConcurrencyToken
     public decimal? UnitPrice { get; set; }
     public string Currency { get; set; } = "EGP";
 
+    /// <summary>When the unit price was last set or changed (shown as "price updated on"). Null for rows older than item 12.</summary>
+    public DateTimeOffset? PriceUpdatedAtUtc { get; set; }
+
     /// <summary>Current available inventory / capacity (optional).</summary>
     public decimal? AvailableQuantity { get; set; }
 
