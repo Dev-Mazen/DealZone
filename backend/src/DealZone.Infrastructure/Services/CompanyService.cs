@@ -611,7 +611,7 @@ public class CompanyService : ICompanyService
 
         var completedDealCount = await _context.Deals
             .AsNoTracking()
-            .CountAsync(d => (d.BuyerCompanyId == companyId || d.SupplierCompanyId == companyId) && d.Status == Domain.Deals.DealStatus.Completed, cancellationToken);
+            .CountAsync(d => (d.BuyerCompanyId == companyId || d.SupplierCompanyId == companyId) && (d.Status == Domain.Deals.OrderStatus.Completed || d.Status == Domain.Deals.OrderStatus.Rated), cancellationToken);
 
         int activeProductCount = 0;
         List<string>? sectorsSourced = null;

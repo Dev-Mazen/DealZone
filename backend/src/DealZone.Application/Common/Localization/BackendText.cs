@@ -30,7 +30,11 @@ public static class BackendText
             return key;
         if (args is null) return text;
         foreach (var (name, value) in args)
-            text = text.Replace("{" + name + "}", value ?? string.Empty, StringComparison.Ordinal);
+        {
+            // A value written as "@some.key" is itself translated (e.g. "@orderStatus.Delivered").
+            var rendered = value is { Length: > 1 } && value[0] == '@' ? Get(value[1..], lang) : value ?? string.Empty;
+            text = text.Replace("{" + name + "}", rendered, StringComparison.Ordinal);
+        }
         return text;
     }
 

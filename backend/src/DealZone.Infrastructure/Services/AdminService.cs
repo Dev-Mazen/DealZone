@@ -405,15 +405,18 @@ public class AdminService : IAdminService
         if (toDate.HasValue) dealsQuery = dealsQuery.Where(d => d.CreatedAtUtc <= toDate.Value);
 
         var totalDeals = await dealsQuery.CountAsync(cancellationToken);
-        var awaitingDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.AwaitingConfirmation, cancellationToken);
-        var confirmedDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.Confirmed, cancellationToken);
-        var inProgressDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.InProgress, cancellationToken);
-        var completedDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.Completed, cancellationToken);
-        var cancelledDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.Cancelled, cancellationToken);
-        var disputedDeals = await dealsQuery.CountAsync(d => d.Status == DealStatus.Disputed, cancellationToken);
+        // Mapped onto the unified OrderStatus: "awaiting" = PO not yet confirmed by both, "in progress" = deposit paid / delivered.
+        var awaitingDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Confirmed && (d.ConfirmedByBuyerAtUtc == null || d.ConfirmedBySupplierAtUtc == null), cancellationToken);
+        var confirmedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Confirmed && d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null, cancellationToken);
+        var inProgressDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.DepositPaid || d.Status == OrderStatus.Delivered || d.Status == OrderStatus.Legacy, cancellationToken);
+        var completedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Completed || d.Status == OrderStatus.Rated, cancellationToken);
+        var cancelledDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Cancelled, cancellationToken);
+        var disputedDeals = await dealsQuery.CountAsync(d => d.Status == OrderStatus.Disputed, cancellationToken);
 
         var totalVolume = await dealsQuery
-            .Where(d => d.Status == DealStatus.Confirmed || d.Status == DealStatus.InProgress || d.Status == DealStatus.Completed)
+            .Where(d => d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null
+                && (d.Status == OrderStatus.Confirmed || d.Status == OrderStatus.DepositPaid || d.Status == OrderStatus.Delivered
+                    || d.Status == OrderStatus.Completed || d.Status == OrderStatus.Rated))
             .SumAsync(d => (decimal?)d.AgreedPrice, cancellationToken) ?? 0m;
 
         // 5. Disputes stats

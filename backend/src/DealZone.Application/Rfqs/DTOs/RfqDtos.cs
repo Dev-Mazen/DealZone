@@ -99,7 +99,8 @@ public record RfqDetailResponse(
     Guid? AwardedOfferId = null,
     string? AwardRationale = null,
     Guid? TargetSupplierCompanyId = null,
-    string? TargetSupplierCompanyName = null);
+    string? TargetSupplierCompanyName = null,
+    string? OrderStatus = null);
 
 public record RfqSummaryResponse(
     Guid Id,

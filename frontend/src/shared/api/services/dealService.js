@@ -10,8 +10,13 @@ export const dealService = {
   confirm: (id) =>
     api.post(`/deals/${id}/confirm`).then((r) => r.data),
 
-  start: (id) =>
-    api.post(`/deals/${id}/start`).then((r) => r.data),
+  // Buyer: goods received and match the spec (DepositPaid -> Delivered)
+  markDelivered: (id) =>
+    api.post(`/deals/${id}/delivered`).then((r) => r.data),
+
+  // Admin: move an order along the transition table (e.g. Legacy orders)
+  adminChangeStatus: (id, status, note) =>
+    api.post(`/deals/${id}/admin-status`, { status, note }).then((r) => r.data),
 
   complete: (id) =>
     api.post(`/deals/${id}/complete`).then((r) => r.data),

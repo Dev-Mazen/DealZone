@@ -1,3 +1,5 @@
+import { orderStatusLabel, orderStatusVariant } from './orderStatus'
+
 const META = {
   rfq: {
     Draft: { ar: 'مسودة', en: 'Draft', variant: 'navy' },
@@ -14,14 +16,6 @@ const META = {
     Superseded: { ar: 'تم استبداله', en: 'Superseded', variant: 'navy' },
     Withdrawn: { ar: 'مسحوب', en: 'Withdrawn', variant: 'navy' },
     Expired: { ar: 'منتهي', en: 'Expired', variant: 'error' },
-  },
-  deal: {
-    AwaitingConfirmation: { ar: 'بانتظار التأكيد', en: 'Awaiting confirmation', variant: 'warning' },
-    Confirmed: { ar: 'مؤكدة', en: 'Confirmed', variant: 'info' },
-    InProgress: { ar: 'قيد التنفيذ', en: 'In progress', variant: 'info' },
-    Completed: { ar: 'مكتملة', en: 'Completed', variant: 'success' },
-    Cancelled: { ar: 'ملغاة', en: 'Cancelled', variant: 'error' },
-    Disputed: { ar: 'متنازع عليها', en: 'Disputed', variant: 'error' },
   },
   negotiation: {
     PendingSupplierResponse: { ar: 'بانتظار رد المورد', en: 'Awaiting supplier', variant: 'warning' },
@@ -45,6 +39,10 @@ const NEGOTIATION_CODE_MAP = {
 
 /** statusMeta('negotiation', 2, isAr) or statusMeta('negotiation', 'Accepted', isAr) -> { label, variant } */
 export function statusMeta(kind, status, isAr) {
+  // Order (deal) statuses come from the single i18n list (utils/orderStatus.js).
+  if (kind === 'deal' || kind === 'order') {
+    return { label: orderStatusLabel(status, isAr ? 'ar' : 'en'), variant: orderStatusVariant(status) }
+  }
   let key = status
   if (kind === 'negotiation' && (typeof status === 'number' || (typeof status === 'string' && /^\d+$/.test(status)))) {
     key = NEGOTIATION_CODE_MAP[Number(status)] ?? status

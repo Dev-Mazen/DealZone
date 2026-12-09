@@ -112,6 +112,23 @@ public class DealConfiguration : IEntityTypeConfiguration<Deal>
     }
 }
 
+public class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<OrderStatusHistory>
+{
+    public void Configure(EntityTypeBuilder<OrderStatusHistory> builder)
+    {
+        builder.ToTable("OrderStatusHistory");
+        builder.HasKey(h => h.Id);
+        // Ids are set in code (BaseEntity); rows added through Deal.StatusHistory must be tracked as Added, not Modified.
+        builder.Property(h => h.Id).ValueGeneratedNever();
+        builder.Property(h => h.Note).HasMaxLength(300);
+        builder.HasOne(h => h.Deal)
+            .WithMany(d => d.StatusHistory)
+            .HasForeignKey(h => h.DealId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(h => new { h.DealId, h.ChangedAtUtc });
+    }
+}
+
 public class DealDisputeConfiguration : IEntityTypeConfiguration<DealDispute>
 {
     public void Configure(EntityTypeBuilder<DealDispute> builder)

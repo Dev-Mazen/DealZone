@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Localization;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -79,7 +80,7 @@ public class DealService : IDealService
 
         if (!string.IsNullOrWhiteSpace(status))
         {
-            if (!Enum.TryParse<DealStatus>(status, true, out var dealStatus))
+            if (!Enum.TryParse<OrderStatus>(status, true, out var dealStatus))
             {
                 throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(status), $"Invalid deal status '{status}'.");
             }
@@ -119,6 +120,7 @@ public class DealService : IDealService
             .Include(d => d.SupplierCompany)
             .Include(d => d.Disputes)
                 .ThenInclude(dp => dp.OpenedByCompany)
+            .Include(d => d.StatusHistory)
             .FirstOrDefaultAsync(d => d.Id == dealId || d.DirectPurchaseId == dealId, cancellationToken)
             ?? throw new NotFoundException($"Deal with ID '{dealId}' was not found.");
 
@@ -168,9 +170,10 @@ public class DealService : IDealService
             throw new ForbiddenException("You are not a participant in this deal.");
         }
 
-        if (deal.Status != DealStatus.AwaitingConfirmation)
+        if (deal.Status != OrderStatus.Confirmed || deal.IsPurchaseOrderConfirmed)
         {
-            throw new ConflictException($"Deal cannot be confirmed in '{deal.Status}' status. It must be in AwaitingConfirmation.");
+            throw new ConflictException($"The purchase order cannot be confirmed in '{deal.Status}' status or after both parties confirmed it.")
+                .WithCode(OrderStatusTransitions.InvalidTransitionCode);
         }
 
         var isBuyer = deal.BuyerCompanyId == company.Id;
@@ -186,8 +189,11 @@ public class DealService : IDealService
                 throw new ForbiddenException("Only company Owners, Admins, or Procurement Managers are authorized to confirm deals for the buyer.");
             }
 
+            if (deal.ConfirmedByBuyerAtUtc.HasValue)
+                throw new ConflictException("Your company already confirmed this purchase order.").WithCode("order.alreadyConfirmed");
             deal.ConfirmedByBuyerAtUtc = now;
             deal.ConfirmedByBuyerUserId = userId;
+            deal.RecordEvent("po.confirmedByBuyer", OrderActor.Buyer, userId, now);
         }
         else if (isSupplier)
         {
@@ -199,14 +205,16 @@ public class DealService : IDealService
                 throw new ForbiddenException("Only company Owners, Admins, or Sales Managers are authorized to confirm deals for the supplier.");
             }
 
+            if (deal.ConfirmedBySupplierAtUtc.HasValue)
+                throw new ConflictException("Your company already confirmed this purchase order.").WithCode("order.alreadyConfirmed");
             deal.ConfirmedBySupplierAtUtc = now;
             deal.ConfirmedBySupplierUserId = userId;
+            deal.RecordEvent("po.confirmedBySupplier", OrderActor.Supplier, userId, now);
         }
 
         // Mutual confirmation check: both parties must confirm
-        if (deal.ConfirmedByBuyerAtUtc.HasValue && deal.ConfirmedBySupplierAtUtc.HasValue)
+        if (deal.IsPurchaseOrderConfirmed)
         {
-            deal.Status = DealStatus.Confirmed;
             deal.ConfirmedAtUtc = now;
             if (deal.DirectPurchase != null)
             {
@@ -225,7 +233,7 @@ public class DealService : IDealService
             _context.Entry(deal.DirectPurchase).State = EntityState.Detached;
         }
 
-        if (deal.Status == DealStatus.Confirmed)
+        if (deal.IsPurchaseOrderConfirmed)
         {
             await _notificationService.CreateNotificationsForCompanyMembersAsync(
                 deal.BuyerCompanyId,
@@ -293,73 +301,90 @@ public class DealService : IDealService
     // 4. Start Deal (InProgress)
     // -------------------------------------------------------------------------
 
-    public async Task<DealDetailResponse> StartDealAsync(
+    /// <summary>Obsolete: "InProgress" is not part of the unified order status list. The supplier confirms
+    /// the deposit receipt instead (Confirmed -> DepositPaid). Kept so old clients get a clear 409.</summary>
+    public Task<DealDetailResponse> StartDealAsync(
+        Guid dealId,
+        CancellationToken cancellationToken = default)
+        => throw new ConflictException("Starting a deal is no longer a separate step. The supplier confirms the deposit receipt instead.")
+            .WithCode(OrderStatusTransitions.InvalidTransitionCode);
+
+    // -------------------------------------------------------------------------
+    // 4b. Mark Delivered (buyer: received and matches spec)
+    // -------------------------------------------------------------------------
+
+    public async Task<DealDetailResponse> MarkDeliveredAsync(
         Guid dealId,
         CancellationToken cancellationToken = default)
     {
         var (company, member) = await RequireApprovedCompanyAsync(cancellationToken);
-        var now = _dateTimeProvider.UtcNow;
-        var userId = _currentUser.Id;
+        var deal = await LoadDealForActionAsync(dealId, cancellationToken);
 
-        var deal = await _context.Deals
+        if (deal.BuyerCompanyId != company.Id)
+            throw new ForbiddenException("Only the buyer company can confirm delivery.");
+        if (member.Role is not (CompanyRole.Owner or CompanyRole.Admin or CompanyRole.ProcurementManager))
+            throw new ForbiddenException("Only buyer Owners, Admins, or Procurement Managers can confirm delivery.");
+
+        deal.TransitionTo(OrderStatus.Delivered, OrderActor.Buyer, _currentUser.Id, _dateTimeProvider.UtcNow, "delivery.receivedMatchesSpec");
+        await _context.SaveChangesAsync(cancellationToken);
+        _context.Entry(deal).State = EntityState.Detached;
+
+        await NotifyStatusChangedAsync(deal, notifyBuyer: true, notifySupplier: true, cancellationToken);
+        return MapToDetailResponse(deal, company.Id);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4c. Admin: move a deal (e.g. a Legacy one) along the transition table
+    // -------------------------------------------------------------------------
+
+    public async Task<DealDetailResponse> AdminChangeStatusAsync(
+        Guid dealId,
+        OrderStatus status,
+        string? note,
+        CancellationToken cancellationToken = default)
+    {
+        RequireSystemAdmin();
+        var deal = await LoadDealForActionAsync(dealId, cancellationToken);
+        var now = _dateTimeProvider.UtcNow;
+        var trimmed = note?.Trim();
+        deal.TransitionTo(status, OrderActor.Admin, _currentUser.Id, now,
+            string.IsNullOrEmpty(trimmed) ? "admin.change" : "admin:" + trimmed[..Math.Min(trimmed.Length, 200)]);
+        if (status == OrderStatus.Cancelled)
+        {
+            deal.CancelledAtUtc = now;
+            deal.CancelledByUserId = _currentUser.Id;
+        }
+        await _context.SaveChangesAsync(cancellationToken);
+        _context.Entry(deal).State = EntityState.Detached;
+        await NotifyStatusChangedAsync(deal, notifyBuyer: true, notifySupplier: true, cancellationToken);
+        return MapToDetailResponse(deal, null);
+    }
+
+    private async Task<Deal> LoadDealForActionAsync(Guid dealId, CancellationToken cancellationToken) =>
+        await _context.Deals
             .Include(d => d.Rfq)
             .Include(d => d.Offer)
             .Include(d => d.DirectPurchase)
             .Include(d => d.BuyerCompany)
-                .ThenInclude(c => c!.PrimaryContactUser)
             .Include(d => d.SupplierCompany)
-                .ThenInclude(c => c!.PrimaryContactUser)
             .Include(d => d.Disputes)
                 .ThenInclude(dp => dp.OpenedByCompany)
+            .Include(d => d.StatusHistory)
             .FirstOrDefaultAsync(d => d.Id == dealId || d.DirectPurchaseId == dealId, cancellationToken)
-            ?? throw new NotFoundException($"Deal with ID '{dealId}' was not found.");
+        ?? throw new NotFoundException($"Deal with ID '{dealId}' was not found.");
 
-        if (deal.SupplierCompanyId != company.Id)
-        {
-            throw new ForbiddenException("Only the supplier company can start fulfillment on this deal.");
-        }
-
-        if (member.Role != CompanyRole.Owner &&
-            member.Role != CompanyRole.Admin &&
-            member.Role != CompanyRole.SalesManager)
-        {
-            throw new ForbiddenException("Only supplier Owners, Admins, or Sales Managers can start work on a deal.");
-        }
-
-        if (deal.Status != DealStatus.Confirmed)
-        {
-            throw new ConflictException($"Deal must be in Confirmed status to start work. Current status: '{deal.Status}'.");
-        }
-
-        deal.Status = DealStatus.InProgress;
-        deal.StartedAtUtc = now;
-        deal.StartedByUserId = userId;
-        if (deal.DirectPurchase != null)
-        {
-            deal.DirectPurchase.Status = DirectPurchaseStatus.InProgress;
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Deal {DealNumber} moved to InProgress by Supplier.", deal.DealNumber);
-
-        _context.Entry(deal).State = EntityState.Detached;
-        if (deal.DirectPurchase != null)
-        {
-            _context.Entry(deal.DirectPurchase).State = EntityState.Detached;
-        }
-
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
-            deal.BuyerCompanyId,
-            null,
-            NotificationType.DealStarted,
-            "Deal Started",
-            $"Supplier has started fulfillment on Deal {deal.DealNumber}.",
-            "Deal",
-            deal.Id,
-            $"deal_started_{deal.Id}",
-            cancellationToken);
-
-        return MapToDetailResponse(deal, company.Id);
+    /// <summary>Bilingual "order status changed" notification (in-site) to the chosen parties.</summary>
+    private async Task NotifyStatusChangedAsync(Deal deal, bool notifyBuyer, bool notifySupplier, CancellationToken cancellationToken)
+    {
+        var args = new Dictionary<string, string> { ["number"] = deal.DealNumber, ["status"] = "@orderStatus." + deal.Status };
+        var template = new LocalizedText("notif.orderStatusChanged", args);
+        var stamp = $"{deal.Id}_{deal.Status}_{_dateTimeProvider.UtcNow.Ticks}";
+        if (notifyBuyer)
+            await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+                deal.BuyerCompanyId, null, NotificationType.DealStatusChanged, template, "Deal", deal.Id, $"order_status_{stamp}_buyer", cancellationToken);
+        if (notifySupplier)
+            await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+                deal.SupplierCompanyId, null, NotificationType.DealStatusChanged, template, "Deal", deal.Id, $"order_status_{stamp}_supplier", cancellationToken);
     }
 
     // -------------------------------------------------------------------------
@@ -412,12 +437,7 @@ public class DealService : IDealService
             }
         }
 
-        if (deal.Status != DealStatus.InProgress)
-        {
-            throw new ConflictException($"Deal must be in InProgress status to be marked completed. Current status: '{deal.Status}'.");
-        }
-
-        deal.Status = DealStatus.Completed;
+        deal.TransitionTo(OrderStatus.Completed, isBuyer ? OrderActor.Buyer : OrderActor.Supplier, userId, now, "balance.confirmed");
         deal.CompletedAtUtc = now;
         deal.CompletedByUserId = userId;
         if (deal.DirectPurchase != null)
@@ -511,28 +531,30 @@ public class DealService : IDealService
             }
         }
 
-        if (deal.Status == DealStatus.Completed || deal.Status == DealStatus.Cancelled)
+        var actor = isBuyer ? OrderActor.Buyer : OrderActor.Supplier;
+        if (!OrderStatusTransitions.IsAllowed(deal.Status, OrderStatus.Cancelled, actor) && deal.Status != OrderStatus.Disputed)
         {
-            throw new ConflictException("Cannot cancel a completed or already cancelled deal.");
+            throw new ConflictException($"The order cannot be cancelled by a party in '{deal.Status}' status.")
+                .WithCode(OrderStatusTransitions.InvalidTransitionCode);
         }
 
-        if (deal.Status == DealStatus.Disputed)
+        if (deal.Status == OrderStatus.Disputed)
         {
             throw new ConflictException("Cannot cancel a disputed deal directly. The dispute must be resolved by an administrator.");
         }
 
         // State-dependent cancellation policy
-        if (deal.Status == DealStatus.AwaitingConfirmation)
+        if (deal.Status == OrderStatus.Confirmed && !deal.IsPurchaseOrderConfirmed)
         {
-            // Unilateral cancellation permitted prior to mutual confirmation
-            deal.Status = DealStatus.Cancelled;
+            // Unilateral cancellation permitted before both parties confirmed the purchase order
+            deal.TransitionTo(OrderStatus.Cancelled, actor, userId, now, "cancel.beforePoConfirmed");
             deal.CancelledAtUtc = now;
             deal.CancelledByUserId = userId;
             deal.CancelledByCompanyId = company.Id;
             deal.CancellationReason = request.Reason;
             _logger.LogInformation("Deal {DealNumber} cancelled unilaterally while AwaitingConfirmation by company {CompanyId}.", deal.DealNumber, company.Id);
         }
-        else if (deal.Status == DealStatus.Confirmed || deal.Status == DealStatus.InProgress)
+        else if (deal.Status is OrderStatus.Confirmed or OrderStatus.DepositPaid)
         {
             // Controlled cancellation workflow
             if (!deal.CancellationRequestedByCompanyId.HasValue)
@@ -547,7 +569,7 @@ public class DealService : IDealService
             else if (deal.CancellationRequestedByCompanyId.Value != company.Id)
             {
                 // Counterparty agrees to the cancellation request -> Deal cancelled
-                deal.Status = DealStatus.Cancelled;
+                deal.TransitionTo(OrderStatus.Cancelled, actor, userId, now, "cancel.mutual");
                 deal.CancelledAtUtc = now;
                 deal.CancelledByUserId = userId;
                 deal.CancelledByCompanyId = company.Id;
@@ -561,14 +583,14 @@ public class DealService : IDealService
             }
         }
 
-        if (deal.Status == DealStatus.Cancelled && deal.DirectPurchase != null)
+        if (deal.Status == OrderStatus.Cancelled && deal.DirectPurchase != null)
         {
             deal.DirectPurchase.Status = DirectPurchaseStatus.Cancelled;
         }
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        if (deal.Status == DealStatus.Cancelled)
+        if (deal.Status == OrderStatus.Cancelled)
         {
             await _notificationService.CreateNotificationsForCompanyMembersAsync(
                 deal.BuyerCompanyId,
@@ -663,19 +685,13 @@ public class DealService : IDealService
             }
         }
 
-        if (deal.Status == DealStatus.Cancelled)
-        {
-            throw new ConflictException("Cannot open a dispute for a cancelled deal.");
-        }
-
-        if (deal.Status == DealStatus.Disputed)
+        if (deal.Status == OrderStatus.Disputed)
         {
             throw new ConflictException("An active dispute already exists for this deal.");
         }
 
-        // Preserve previous state for resumption after dispute resolution
-        deal.PreviousStatus = deal.Status;
-        deal.Status = DealStatus.Disputed;
+        // Allowed from any status after Confirmed (table); previous status is kept for resumption.
+        deal.TransitionTo(OrderStatus.Disputed, isBuyer ? OrderActor.Buyer : OrderActor.Supplier, userId, now, "dispute.opened");
 
         var dispute = new DealDispute
         {
@@ -860,17 +876,13 @@ public class DealService : IDealService
         if (request.Action == DisputeResolutionAction.ResumeDeal)
         {
             // Resume deal to previous state or safely derive from confirmation status
-            deal.Status = deal.PreviousStatus ?? (
-                deal.ConfirmedByBuyerAtUtc.HasValue && deal.ConfirmedBySupplierAtUtc.HasValue
-                    ? DealStatus.Confirmed
-                    : DealStatus.AwaitingConfirmation);
-            deal.PreviousStatus = null;
+            deal.TransitionTo(deal.PreviousStatus ?? OrderStatus.Confirmed, OrderActor.Admin, adminUserId, now, "dispute.resumed");
             _logger.LogInformation("Dispute {DisputeId} resolved: Deal {DealNumber} resumed to status {Status}.",
                 dispute.Id, deal.DealNumber, deal.Status);
         }
         else if (request.Action == DisputeResolutionAction.CancelDeal)
         {
-            deal.Status = DealStatus.Cancelled;
+            deal.TransitionTo(OrderStatus.Cancelled, OrderActor.Admin, adminUserId, now, "dispute.cancelled");
             deal.CancelledAtUtc = now;
             deal.CancelledByUserId = adminUserId;
             deal.CancellationReason = $"Resolved by administrator: {request.ResolutionNotes}";
@@ -1130,7 +1142,12 @@ public class DealService : IDealService
             disputes,
             deal.Source.ToString(),
             deal.DirectPurchaseId,
-            deal.DirectPurchase?.PurchaseNumber);
+            deal.DirectPurchase?.PurchaseNumber,
+            deal.IsPurchaseOrderConfirmed,
+            deal.StatusHistory
+                .OrderBy(h => h.ChangedAtUtc)
+                .Select(h => new OrderStatusHistoryResponse(h.FromStatus?.ToString(), h.ToStatus.ToString(), h.Actor.ToString(), h.Note, h.ChangedAtUtc))
+                .ToList());
     }
 
     private static DisputeSummaryResponse MapToDisputeSummaryResponse(DealDispute dispute, Guid? callerCompanyId)

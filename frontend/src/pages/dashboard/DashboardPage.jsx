@@ -128,7 +128,7 @@ export default function DashboardPage() {
   const activeRfqs = useQuery({ queryKey: ['rfqs', 'mine', 'count', 'Published'], queryFn: () => rfqService.getMine({ status: 'Published', pageNumber: 1, pageSize: 1 }), enabled: buyerReady, staleTime: STALE })
   const pendingReceived = useQuery({ queryKey: ['offers', 'received', 'count', 'Submitted'], queryFn: () => offerService.getReceived({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: buyerReady, staleTime: STALE })
   const pendingMine = useQuery({ queryKey: ['offers', 'mine', 'count', 'Submitted'], queryFn: () => offerService.getMine({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: supplierReady, staleTime: STALE })
-  const dealsAwaiting = useQuery({ queryKey: ['deals', 'mine', 'count', 'AwaitingConfirmation'], queryFn: () => dealService.getMine({ status: 'AwaitingConfirmation', pageNumber: 1, pageSize: 1 }), enabled: ready, staleTime: STALE })
+  const dealsAwaiting = useQuery({ queryKey: ['deals', 'mine', 'count', 'Confirmed'], queryFn: () => dealService.getMine({ status: 'Confirmed', pageNumber: 1, pageSize: 1 }), enabled: ready, staleTime: STALE })
   const negotiations = useQuery({ queryKey: ['negotiations', 'mine', { pageSize: 50 }], queryFn: () => negotiationService.getMine({ pageNumber: 1, pageSize: 50 }), enabled: ready && showNegotiations, staleTime: 30_000 })
 
   const awaitingStatus = isSupplier ? 'PendingSupplierResponse' : 'CounterofferPendingBuyerResponse'

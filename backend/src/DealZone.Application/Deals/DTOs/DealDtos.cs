@@ -128,5 +128,17 @@ public record DealDetailResponse(
     IReadOnlyList<DisputeSummaryResponse> Disputes,
     string DealSource = "Rfq",
     Guid? DirectPurchaseId = null,
-    string? DirectPurchaseNumber = null);
+    string? DirectPurchaseNumber = null,
+    bool PurchaseOrderConfirmed = false,
+    IReadOnlyList<OrderStatusHistoryResponse>? StatusHistory = null);
+
+/// <summary>One entry of the order timeline (status names are OrderStatus values; the UI translates them).</summary>
+public record OrderStatusHistoryResponse(
+    string? FromStatus,
+    string ToStatus,
+    string Actor,
+    string? Note,
+    DateTimeOffset ChangedAtUtc);
+
+public record AdminChangeOrderStatusRequest(string Status, string? Note);
 

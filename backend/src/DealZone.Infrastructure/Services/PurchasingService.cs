@@ -262,15 +262,14 @@ public class PurchasingService : IPurchasingService
             SupplierCompanyId = product.SupplierCompanyId,
             AgreedPrice = totalPrice,
             Currency = currency,
-            Status = DealStatus.AwaitingConfirmation,
-            ConfirmedByBuyerAtUtc = now,
-            ConfirmedByBuyerUserId = _currentUser.Id!.Value,
+            Status = OrderStatus.Confirmed,
             DeliveryTerms = deliveryTermsSummary,
             EstimatedDeliveryDateUtc = estimatedDeliveryDate,
             CommercialTermsSnapshotJson = termsSnapshotJson,
             CreatedAtUtc = now
         };
 
+        deal.RecordCreated(_currentUser.Id, now, OrderActor.Buyer);
         _context.Deals.Add(deal);
 
         try

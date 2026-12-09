@@ -82,7 +82,7 @@ public class ReviewService : IReviewService
             }
         }
 
-        if (deal.Status != DealStatus.Completed)
+        if (deal.Status != OrderStatus.Completed)
         {
             throw new ConflictException($"Reviews can only be submitted for completed deals. Current deal status is '{deal.Status}'.");
         }
@@ -101,6 +101,15 @@ public class ReviewService : IReviewService
         var review = Review.Create(deal, reviewerCompanyId, targetCompanyId, request.Rating, request.Comment);
 
         _context.Reviews.Add(review);
+
+        // When the second party rates, the order moves Completed -> Rated (system transition).
+        var otherPartyReviewed = await _context.Reviews
+            .AnyAsync(r => r.DealId == dealId && r.ReviewerCompanyId == targetCompanyId, cancellationToken);
+        if (otherPartyReviewed)
+        {
+            deal.TransitionTo(OrderStatus.Rated, OrderActor.System, _currentUser.Id, DateTimeOffset.UtcNow, "review.bothParties");
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Review submitted for Deal {DealNumber} by Company {ReviewerCompanyId} for Target {TargetCompanyId} with Rating {Rating}.",

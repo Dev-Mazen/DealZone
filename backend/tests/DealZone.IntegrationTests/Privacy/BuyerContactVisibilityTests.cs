@@ -68,12 +68,18 @@ public class BuyerContactVisibilityTests
         _user.CompanyId = company.Id;
     }
 
-    private Deal NewDeal(DealStatus status, Action<Deal>? link = null)
+    /// <summary>Test marker: an order in Confirmed status whose purchase order is NOT yet confirmed by both parties.</summary>
+    private const OrderStatus PoPending = OrderStatus.AwaitingQuotes;
+
+    private Deal NewDeal(OrderStatus status, Action<Deal>? link = null)
     {
+        var poConfirmed = status != PoPending;
         var deal = new Deal
         {
             Id = Guid.NewGuid(), DealNumber = "D-" + Guid.NewGuid().ToString("N")[..8], BuyerCompanyId = _buyer.Id,
-            SupplierCompanyId = _supplier.Id, AgreedPrice = 100, Status = status,
+            SupplierCompanyId = _supplier.Id, AgreedPrice = 100, Status = poConfirmed ? status : OrderStatus.Confirmed,
+            ConfirmedByBuyerAtUtc = poConfirmed ? DateTimeOffset.UtcNow : null,
+            ConfirmedBySupplierAtUtc = poConfirmed ? DateTimeOffset.UtcNow : null,
         };
         link?.Invoke(deal);
         _db.Deals.Add(deal);
@@ -115,7 +121,7 @@ public class BuyerContactVisibilityTests
     public async Task Rfq_SupplierWithUnconfirmedDeal_StillNoAddress()
     {
         var rfq = NewPublishedRfq();
-        NewDeal(DealStatus.AwaitingConfirmation, d => d.RfqId = rfq.Id);
+        NewDeal(PoPending, d => d.RfqId = rfq.Id);
         _db.SaveChanges();
         ActAs(_supplierUserId, _supplier);
 
@@ -128,7 +134,7 @@ public class BuyerContactVisibilityTests
     public async Task Rfq_SupplierAfterConfirmation_SeesAddress()
     {
         var rfq = NewPublishedRfq();
-        NewDeal(DealStatus.Confirmed, d => d.RfqId = rfq.Id);
+        NewDeal(OrderStatus.Confirmed, d => d.RfqId = rfq.Id);
         _db.SaveChanges();
         ActAs(_supplierUserId, _supplier);
 
@@ -151,7 +157,7 @@ public class BuyerContactVisibilityTests
 
     // ---------- Direct purchase ----------
 
-    private DirectPurchase NewPurchase(DealStatus? dealStatus)
+    private DirectPurchase NewPurchase(OrderStatus? dealStatus)
     {
         var p = new DirectPurchase
         {
@@ -172,9 +178,9 @@ public class BuyerContactVisibilityTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData(DealStatus.AwaitingConfirmation)]
-    [InlineData(DealStatus.Cancelled)]
-    public async Task DirectPurchase_SupplierBeforeConfirmation_NoAddress(DealStatus? status)
+    [InlineData(PoPending)]
+    [InlineData(OrderStatus.Cancelled)]
+    public async Task DirectPurchase_SupplierBeforeConfirmation_NoAddress(OrderStatus? status)
     {
         var p = NewPurchase(status);
         _db.SaveChanges();
@@ -191,7 +197,7 @@ public class BuyerContactVisibilityTests
     [Fact]
     public async Task DirectPurchase_SupplierAfterConfirmation_SeesAddress()
     {
-        var p = NewPurchase(DealStatus.Confirmed);
+        var p = NewPurchase(OrderStatus.Confirmed);
         _db.SaveChanges();
         ActAs(_supplierUserId, _supplier);
 
@@ -214,7 +220,7 @@ public class BuyerContactVisibilityTests
 
     // ---------- Negotiation ----------
 
-    private ProductNegotiation NewNegotiation(DealStatus? dealStatus)
+    private ProductNegotiation NewNegotiation(OrderStatus? dealStatus)
     {
         var n = new ProductNegotiation
         {
@@ -237,8 +243,8 @@ public class BuyerContactVisibilityTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData(DealStatus.AwaitingConfirmation)]
-    public async Task Negotiation_SupplierBeforeConfirmation_NoAddress(DealStatus? status)
+    [InlineData(PoPending)]
+    public async Task Negotiation_SupplierBeforeConfirmation_NoAddress(OrderStatus? status)
     {
         var n = NewNegotiation(status);
         _db.SaveChanges();
@@ -255,7 +261,7 @@ public class BuyerContactVisibilityTests
     [Fact]
     public async Task Negotiation_SupplierAfterConfirmation_SeesAddress()
     {
-        var n = NewNegotiation(DealStatus.Confirmed);
+        var n = NewNegotiation(OrderStatus.Confirmed);
         _db.SaveChanges();
         ActAs(_supplierUserId, _supplier);
 
@@ -279,16 +285,24 @@ public class BuyerContactVisibilityTests
     // ---------- Rule itself ----------
 
     [Theory]
-    [InlineData(DealStatus.AwaitingConfirmation, null, false)]
-    [InlineData(DealStatus.Cancelled, null, false)]
-    [InlineData(DealStatus.Confirmed, null, true)]
-    [InlineData(DealStatus.InProgress, null, true)]
-    [InlineData(DealStatus.Completed, null, true)]
-    [InlineData(DealStatus.Disputed, DealStatus.Confirmed, true)]
-    [InlineData(DealStatus.Disputed, DealStatus.AwaitingConfirmation, false)]
-    public void IsDealConfirmed_FollowsStatus(DealStatus status, DealStatus? previous, bool expected)
+    [InlineData(OrderStatus.Confirmed, null, false, false)]   // PO not confirmed by both yet
+    [InlineData(OrderStatus.Cancelled, null, true, false)]
+    [InlineData(OrderStatus.Legacy, null, true, false)]
+    [InlineData(OrderStatus.Confirmed, null, true, true)]
+    [InlineData(OrderStatus.DepositPaid, null, true, true)]
+    [InlineData(OrderStatus.Delivered, null, true, true)]
+    [InlineData(OrderStatus.Completed, null, true, true)]
+    [InlineData(OrderStatus.Rated, null, true, true)]
+    [InlineData(OrderStatus.Disputed, OrderStatus.Confirmed, true, true)]
+    [InlineData(OrderStatus.Disputed, OrderStatus.Confirmed, false, false)]
+    public void IsDealConfirmed_FollowsStatusAndPurchaseOrder(OrderStatus status, OrderStatus? previous, bool poConfirmed, bool expected)
     {
-        var deal = new Deal { Status = status, PreviousStatus = previous };
+        var deal = new Deal
+        {
+            Status = status, PreviousStatus = previous,
+            ConfirmedByBuyerAtUtc = poConfirmed ? DateTimeOffset.UtcNow : null,
+            ConfirmedBySupplierAtUtc = poConfirmed ? DateTimeOffset.UtcNow : null,
+        };
         Assert.Equal(expected, ContactVisibility.IsDealConfirmed(deal));
         Assert.False(ContactVisibility.IsDealConfirmed(null));
     }

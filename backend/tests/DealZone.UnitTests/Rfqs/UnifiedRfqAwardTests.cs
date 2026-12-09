@@ -94,11 +94,11 @@ public class UnifiedRfqAwardTests
             SupplierCompanyId = supplierId,
             AgreedPrice = 450000m,
             Currency = "EGP",
-            Status = DealStatus.AwaitingConfirmation
+            Status = OrderStatus.Confirmed
         };
 
         Assert.Equal(DealSource.Rfq, deal.Source);
-        Assert.Equal(DealStatus.AwaitingConfirmation, deal.Status);
+        Assert.Equal(OrderStatus.Confirmed, deal.Status);
         Assert.Equal(rfqId, deal.RfqId);
         Assert.Equal(offerId, deal.OfferId);
     }

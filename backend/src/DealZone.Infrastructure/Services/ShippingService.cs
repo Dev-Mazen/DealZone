@@ -80,9 +80,11 @@ public class ShippingService : IShippingService
             .FirstOrDefaultAsync(d => d.Id == dealId, cancellationToken)
             ?? throw new NotFoundException($"Deal with ID '{dealId}' was not found.");
 
-        if (deal.Status != DealStatus.Confirmed && deal.Status != DealStatus.InProgress)
+        // Shipping is arranged only after both parties confirmed the purchase order, up to delivery.
+        if (!deal.IsPurchaseOrderConfirmed || deal.Status is not (OrderStatus.Confirmed or OrderStatus.DepositPaid))
         {
-            throw new ConflictException($"Shipments can only be created for Confirmed or InProgress deals. Current deal status: '{deal.Status}'.");
+            throw new ConflictException($"Shipments can only be created after both parties confirm the purchase order and before delivery. Current status: '{deal.Status}'.")
+                .WithCode(OrderStatusTransitions.InvalidTransitionCode);
         }
 
         // Prevent duplicate active shipments for the same deal
@@ -125,13 +127,9 @@ public class ShippingService : IShippingService
             CreatedAtUtc = now
         };
 
-        // If deal is Confirmed, move it to InProgress as shipping has been arranged
-        if (deal.Status == DealStatus.Confirmed)
-        {
-            deal.Status = DealStatus.InProgress;
-            deal.StartedAtUtc = now;
-            deal.StartedByUserId = userId;
-        }
+        // The order status is driven by receipts and delivery confirmation, not by shipment creation.
+        deal.StartedAtUtc ??= now;
+        deal.StartedByUserId ??= userId;
 
         _context.Shipments.Add(shipment);
         await _context.SaveChangesAsync(cancellationToken);

@@ -9,12 +9,12 @@ namespace DealZone.Application.Common.Privacy;
 /// </summary>
 public static class ContactVisibility
 {
-    /// <summary>True once both parties confirmed the deal (and it was not cancelled).</summary>
-    public static bool IsDealConfirmed(Deal? deal) => deal is not null && deal.Status switch
+    /// <summary>True once both parties confirmed the purchase order and the order is still in force
+    /// (not cancelled; a dispute keeps visibility if it was raised after confirmation).</summary>
+    public static bool IsDealConfirmed(Deal? deal) => deal is not null && deal.IsPurchaseOrderConfirmed && deal.Status switch
     {
-        DealStatus.Confirmed or DealStatus.InProgress or DealStatus.Completed => true,
-        DealStatus.Disputed => deal.PreviousStatus is DealStatus.Confirmed or DealStatus.InProgress or DealStatus.Completed,
-        _ => false,
+        OrderStatus.Disputed => deal.PreviousStatus is { } prev && OrderStatusTransitions.IsActiveAfterConfirmation(prev),
+        var s => OrderStatusTransitions.IsActiveAfterConfirmation(s),
     };
 
     /// <summary>

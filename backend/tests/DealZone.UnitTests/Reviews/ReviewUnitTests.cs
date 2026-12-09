@@ -9,7 +9,7 @@ namespace DealZone.UnitTests.Reviews;
 
 public class ReviewUnitTests
 {
-    private static Deal CreateTestDeal(DealStatus status, Guid buyerCompanyId, Guid supplierCompanyId)
+    private static Deal CreateTestDeal(OrderStatus status, Guid buyerCompanyId, Guid supplierCompanyId)
     {
         return new Deal
         {
@@ -30,7 +30,7 @@ public class ReviewUnitTests
     {
         var buyerId = Guid.NewGuid();
         var supplierId = Guid.NewGuid();
-        var deal = CreateTestDeal(DealStatus.Completed, buyerId, supplierId);
+        var deal = CreateTestDeal(OrderStatus.Completed, buyerId, supplierId);
 
         var ex = Assert.Throws<DomainException>(() =>
             Review.Create(deal, buyerId, supplierId, rating, "Good"));
@@ -39,12 +39,12 @@ public class ReviewUnitTests
     }
 
     [Theory]
-    [InlineData(DealStatus.AwaitingConfirmation)]
-    [InlineData(DealStatus.Confirmed)]
-    [InlineData(DealStatus.InProgress)]
-    [InlineData(DealStatus.Disputed)]
-    [InlineData(DealStatus.Cancelled)]
-    public void Review_ForNonCompletedDeal_ThrowsDomainException(DealStatus status)
+    [InlineData(OrderStatus.Legacy)]
+    [InlineData(OrderStatus.Confirmed)]
+    [InlineData(OrderStatus.DepositPaid)]
+    [InlineData(OrderStatus.Disputed)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void Review_ForNonCompletedDeal_ThrowsDomainException(OrderStatus status)
     {
         var buyerId = Guid.NewGuid();
         var supplierId = Guid.NewGuid();
@@ -61,7 +61,7 @@ public class ReviewUnitTests
     {
         var buyerId = Guid.NewGuid();
         var supplierId = Guid.NewGuid();
-        var deal = CreateTestDeal(DealStatus.Completed, buyerId, supplierId);
+        var deal = CreateTestDeal(OrderStatus.Completed, buyerId, supplierId);
 
         var ex = Assert.Throws<DomainException>(() =>
             Review.Create(deal, buyerId, buyerId, 5, "Self review"));
@@ -75,7 +75,7 @@ public class ReviewUnitTests
         var buyerId = Guid.NewGuid();
         var supplierId = Guid.NewGuid();
         var thirdPartyId = Guid.NewGuid();
-        var deal = CreateTestDeal(DealStatus.Completed, buyerId, supplierId);
+        var deal = CreateTestDeal(OrderStatus.Completed, buyerId, supplierId);
 
         var ex = Assert.Throws<DomainException>(() =>
             Review.Create(deal, thirdPartyId, supplierId, 5, "Third party review"));

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, CheckCircle, Play, XCircle, AlertTriangle,
+  ArrowLeft, CheckCircle, XCircle, AlertTriangle,
   Truck, Star, RefreshCw
 } from 'lucide-react'
 
@@ -20,7 +20,9 @@ import Modal from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 
 import { formatCurrency, formatDate } from '../../utils/format'
-import { statusMeta } from '../../utils/statusLabels'
+import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
+import OrderTimeline from '../../components/orders/OrderTimeline'
+import { translateErrorCodes } from '../../shared/api/axios'
 
 const disputeCategories = [
   { value: 1, label: 'Quality Defect', labelAr: 'عيب في الجودة' },
@@ -43,18 +45,13 @@ const toArray = (value) => {
 }
 
 const getErrorMessage = (error, fallback) =>
+  translateErrorCodes(error?.problem) ||
+  error?.message ||
   error?.problem?.detail ||
   error?.response?.data?.detail ||
   error?.response?.data?.title ||
   error?.message ||
   fallback
-
-const statusSteps = [
-  'AwaitingConfirmation',
-  'Confirmed',
-  'InProgress',
-  'Completed',
-]
 
 export default function DealDetailPage() {
   const { dealId } = useParams()
@@ -62,7 +59,7 @@ export default function DealDetailPage() {
   const queryClient = useQueryClient()
   const toast = useToast()
 
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
 
   const {
@@ -79,6 +76,7 @@ export default function DealDetailPage() {
   // Modal state
   const [showCancel, setShowCancel] = useState(false)
   const [showComplete, setShowComplete] = useState(false)
+  const [showDelivered, setShowDelivered] = useState(false)
   const [showDispute, setShowDispute] = useState(false)
   const [showReview, setShowReview] = useState(false)
 
@@ -157,28 +155,23 @@ export default function DealDetailPage() {
   const confirmMutation = useMutation({
     mutationFn: () => dealService.confirm(dealId),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم تأكيد الصفقة' : 'Deal confirmed')
+      toast.success(t('order.toast.poConfirmed'))
       await refreshDealData()
     },
     onError: (err) => {
-      toast.error(getErrorMessage(
-        err,
-        isAr ? 'تعذر تأكيد الصفقة' : 'Failed to confirm deal'
-      ))
+      toast.error(getErrorMessage(err, t('order.toast.actionFailed')))
     },
   })
 
-  const startMutation = useMutation({
-    mutationFn: () => dealService.start(dealId),
+  const deliveredMutation = useMutation({
+    mutationFn: () => dealService.markDelivered(dealId),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم بدء تنفيذ الصفقة' : 'Deal execution started')
+      toast.success(t('order.toast.delivered'))
+      setShowDelivered(false)
       await refreshDealData()
     },
     onError: (err) => {
-      toast.error(getErrorMessage(
-        err,
-        isAr ? 'تعذر بدء التنفيذ' : 'Failed to start fulfillment'
-      ))
+      toast.error(getErrorMessage(err, t('order.toast.actionFailed')))
     },
   })
 
@@ -317,35 +310,33 @@ export default function DealDetailPage() {
 
   const isParticipant = isBuyer || isSupplier
 
+  const poConfirmed = Boolean(deal.purchaseOrderConfirmed)
   const canConfirm =
+    deal.status === 'Confirmed' && !poConfirmed && (
     (isBuyer &&
       !deal.confirmedByBuyer &&
       (isProcurementManager || isOwner || isAdmin)) ||
     (isSupplier &&
       !deal.confirmedBySupplier &&
-      (isSalesManager || isOwner || isAdmin))
+      (isSalesManager || isOwner || isAdmin)))
 
-  const canStart =
-    isSupplier &&
-    deal.status === 'Confirmed' &&
-    (isSalesManager || isOwner || isAdmin)
+  // Buyer: goods received and match the spec (DepositPaid -> Delivered).
+  const canMarkDelivered =
+    isBuyer && deal.status === 'DepositPaid' && (isProcurementManager || isOwner || isAdmin)
 
-  // Either authorized party may request completion.
-  // The backend must enforce participant and status authorization.
+  // Supplier closes the order after delivery (Delivered -> Completed). The backend enforces the transition table.
   const canComplete =
-    isParticipant &&
-    canManageDeals &&
-    deal.status === 'InProgress'
+    isSupplier && canManageDeals && deal.status === 'Delivered'
 
   const canCancel =
     isParticipant &&
     canManageDeals &&
-    ['AwaitingConfirmation', 'Confirmed', 'InProgress'].includes(deal.status)
+    ['Confirmed', 'DepositPaid'].includes(deal.status)
 
   const canDispute =
     isParticipant &&
     canManageDeals &&
-    ['Confirmed', 'InProgress'].includes(deal.status)
+    ['Confirmed', 'DepositPaid', 'Delivered', 'Completed'].includes(deal.status)
 
   const hasReviewed = reviews.some(
     (review) =>
@@ -362,13 +353,8 @@ export default function DealDetailPage() {
   const lineItems = toArray(terms?.items)
   const disputes = toArray(deal.disputes)
 
-  const currentStepIndex = statusSteps.indexOf(deal.status)
-
   const canSubmitCancel = cancelReason.trim().length >= 3
   const canSubmitDispute = disputeDescription.trim().length >= 10
-
-  const formatStatus = (status) =>
-    status?.replace(/([A-Z])/g, ' $1').trim() || '—'
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
@@ -391,9 +377,7 @@ export default function DealDetailPage() {
                 {deal.dealNumber || deal.id}
               </span>
 
-              <Badge variant={statusMeta('deal', deal.status, isAr).variant}>
-                {statusMeta('deal', deal.status, isAr).label}
-              </Badge>
+              <OrderStatusBadge status={deal.status} />
             </div>
 
             <h1 className="text-xl font-bold text-[#06245B] mt-2 break-words">
@@ -433,20 +417,18 @@ export default function DealDetailPage() {
               loading={confirmMutation.isPending}
               disabled={confirmMutation.isPending}
             >
-              {isAr ? 'تأكيد الصفقة' : 'Confirm Deal'}
+              {t('order.action.confirmPo')}
             </Button>
           )}
 
-          {canStart && (
+          {canMarkDelivered && (
             <Button
               variant="primary"
               size="sm"
-              icon={<Play size={16} />}
-              onClick={() => startMutation.mutate()}
-              loading={startMutation.isPending}
-              disabled={startMutation.isPending}
+              icon={<CheckCircle size={16} />}
+              onClick={() => setShowDelivered(true)}
             >
-              {isAr ? 'بدء التنفيذ' : 'Start Fulfillment'}
+              {t('order.action.markDelivered')}
             </Button>
           )}
 
@@ -498,91 +480,11 @@ export default function DealDetailPage() {
 
       {/* Status Timeline */}
       <Card>
-        <CardHeader title={isAr ? 'حالة الصفقة' : 'Deal Status'} />
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {statusSteps.map((status, index) => {
-            const isCurrent = deal.status === status
-            const isPast =
-              currentStepIndex >= 0 && index < currentStepIndex
-
-            return (
-              <div key={status} className="flex items-center gap-2">
-                <div
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium ${
-                    isCurrent
-                      ? 'bg-[#06245B] text-white'
-                      : isPast
-                        ? 'bg-[#D1FAE5] text-[#059669]'
-                        : 'bg-[#F4F7FB] text-[#94A3B8]'
-                  }`}
-                >
-                  {isPast && <CheckCircle size={12} />}
-                  {isAr
-                    ? ({
-                        AwaitingConfirmation: 'بانتظار التأكيد',
-                        Confirmed: 'تم التأكيد',
-                        InProgress: 'قيد التنفيذ',
-                        Completed: 'مكتملة',
-                      }[status])
-                    : formatStatus(status)}
-                </div>
-
-                {index < statusSteps.length - 1 && (
-                  <span className="text-[#CBD5E1] text-xs">→</span>
-                )}
-              </div>
-            )
-          })}
-
-          {deal.status === 'Disputed' && (
-            <Badge variant="error">
-              <AlertTriangle size={12} className="inline me-1" />
-              {isAr ? 'متنازع عليها' : 'Disputed'}
-            </Badge>
-          )}
-
-          {deal.status === 'Cancelled' && (
-            <Badge variant="warning">
-              {isAr ? 'ملغاة' : 'Cancelled'}
-            </Badge>
-          )}
-        </div>
-
-        {deal.status === 'AwaitingConfirmation' && (
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              {
-                label: isAr ? 'المشتري' : 'Buyer',
-                name: deal.buyerCompanyName,
-                confirmed: deal.confirmedByBuyer,
-              },
-              {
-                label: isAr ? 'المورد' : 'Supplier',
-                name: deal.supplierCompanyName,
-                confirmed: deal.confirmedBySupplier,
-              },
-            ].map((party) => (
-              <div
-                key={party.label}
-                className={`p-3 rounded-lg ${
-                  party.confirmed ? 'bg-[#D1FAE5]' : 'bg-[#FEF3C7]'
-                }`}
-              >
-                <div className="font-medium text-sm text-[#1E293B]">
-                  {party.label}: {party.name || '—'}
-                </div>
-                <div className={`text-xs mt-1 ${
-                  party.confirmed ? 'text-[#059669]' : 'text-[#D97706]'
-                }`}>
-                  {party.confirmed
-                    ? (isAr ? 'تم التأكيد' : 'Confirmed')
-                    : (isAr ? 'بانتظار التأكيد' : 'Pending confirmation')}
-                </div>
-              </div>
-            ))}
-          </div>
+        <CardHeader title={isAr ? 'حالة الطلب' : 'Order status'} />
+        {deal.status === 'Legacy' && (
+          <p className="mb-3 text-xs text-amber-700 bg-amber-50 rounded-lg p-2">{t('order.legacyNotice')}</p>
         )}
+        <OrderTimeline deal={deal} />
       </Card>
 
       {/* Commercial Terms */}
@@ -990,6 +892,29 @@ export default function DealDetailPage() {
             disabled={!canComplete || completeMutation.isPending}
           >
             {isAr ? 'تأكيد إتمام الصفقة' : 'Confirm Completion'}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Delivered Modal (buyer) */}
+      <Modal
+        isOpen={showDelivered}
+        onClose={() => !deliveredMutation.isPending && setShowDelivered(false)}
+        title={t('order.action.markDelivered')}
+      >
+        <p className="text-sm text-[#475569] mb-6">{t('order.action.markDeliveredConfirm')}</p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" onClick={() => setShowDelivered(false)} disabled={deliveredMutation.isPending}>
+            {t('common.back')}
+          </Button>
+          <Button
+            variant="primary"
+            icon={<CheckCircle size={16} />}
+            onClick={() => deliveredMutation.mutate()}
+            loading={deliveredMutation.isPending}
+            disabled={!canMarkDelivered || deliveredMutation.isPending}
+          >
+            {t('common.confirm')}
           </Button>
         </div>
       </Modal>

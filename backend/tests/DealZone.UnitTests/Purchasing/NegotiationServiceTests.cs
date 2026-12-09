@@ -73,12 +73,12 @@ public class NegotiationServiceTests
             SupplierCompanyId = supplierId,
             AgreedPrice = 13500m,
             Currency = "EGP",
-            Status = DealStatus.AwaitingConfirmation
+            Status = OrderStatus.Confirmed
         };
 
         Assert.Equal(DealSource.ProductNegotiation, deal.Source);
         Assert.Equal(negId, deal.ProductNegotiationId);
-        Assert.Equal(DealStatus.AwaitingConfirmation, deal.Status);
+        Assert.Equal(OrderStatus.Confirmed, deal.Status);
         Assert.Equal(13500m, deal.AgreedPrice);
     }
 

@@ -1308,7 +1308,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier2CompanyId,
                 AgreedPrice = 2425000m,
                 Currency = "EGP",
-                Status = DealStatus.AwaitingConfirmation,
+                Status = OrderStatus.Confirmed,
                 DeliveryTerms = "تسليم مصانع المشتري ببرج العرب، شامل النقل والتفريغ والفحص المعملي.",
                 EstimatedDeliveryDateUtc = DateTimeOffset.UtcNow.AddDays(15),
                 CommercialTermsSnapshotJson = JsonSerializer.Serialize(new
@@ -1337,7 +1337,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier3CompanyId,
                 AgreedPrice = 2080000m,
                 Currency = "EGP",
-                Status = DealStatus.Confirmed,
+                Status = OrderStatus.Confirmed,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-4),
                 ConfirmedByBuyerUserId = Buyer2UserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-4),
@@ -1369,7 +1369,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier1CompanyId,
                 AgreedPrice = 1900000m,
                 Currency = "EGP",
-                Status = DealStatus.InProgress,
+                Status = OrderStatus.DepositPaid,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-5),
                 ConfirmedByBuyerUserId = Buyer1UserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-5),
@@ -1391,7 +1391,7 @@ public static class DemoDataSeeder
         }
         else
         {
-            deal3.Status = DealStatus.InProgress;
+            deal3.Status = OrderStatus.DepositPaid;
         }
 
         // 4. Deal 4: Completed Deal (Delivered & Reviewed with 5 Stars!)
@@ -1405,7 +1405,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier1CompanyId,
                 AgreedPrice = 2660000m,
                 Currency = "EGP",
-                Status = DealStatus.Completed,
+                Status = OrderStatus.Completed,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-20),
                 ConfirmedByBuyerUserId = Buyer1UserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-20),
@@ -1439,8 +1439,8 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier1CompanyId,
                 AgreedPrice = 1140000m,
                 Currency = "EGP",
-                Status = DealStatus.Disputed,
-                PreviousStatus = DealStatus.InProgress,
+                Status = OrderStatus.Disputed,
+                PreviousStatus = OrderStatus.DepositPaid,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-12),
                 ConfirmedByBuyerUserId = Buyer1UserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-12),
@@ -1471,7 +1471,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier2CompanyId,
                 AgreedPrice = 850000m,
                 Currency = "EGP",
-                Status = DealStatus.Cancelled,
+                Status = OrderStatus.Cancelled,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-30),
                 ConfirmedByBuyerUserId = DualUserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-30),
@@ -1526,7 +1526,7 @@ public static class DemoDataSeeder
                 SupplierCompanyId = Supplier3CompanyId,
                 AgreedPrice = 885000m,
                 Currency = "EGP",
-                Status = DealStatus.Confirmed,
+                Status = OrderStatus.Confirmed,
                 ConfirmedByBuyerAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
                 ConfirmedByBuyerUserId = Buyer2UserId,
                 ConfirmedBySupplierAtUtc = DateTimeOffset.UtcNow.AddDays(-1),

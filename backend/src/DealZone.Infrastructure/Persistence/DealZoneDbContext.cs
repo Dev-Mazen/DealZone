@@ -56,6 +56,7 @@ public class DealZoneDbContext : DbContext
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<DealDispute> DealDisputes => Set<DealDispute>();
+    public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
     public DbSet<ShippingProvider> ShippingProviders => Set<ShippingProvider>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<Review> Reviews => Set<Review>();

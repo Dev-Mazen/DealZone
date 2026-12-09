@@ -73,9 +73,32 @@ public class DealsController : ApiControllerBase
     }
 
     /// <summary>
-    /// Complete fulfillment on a deal currently in InProgress status. Moves deal to Completed.
+    /// Buyer confirms the goods were received and match the spec (DepositPaid -> Delivered).
     /// </summary>
     [Authorize(Policy = "BuyerProcurement")]
+    [HttpPost("{id:guid}/delivered")]
+    public async Task<IActionResult> MarkDelivered(Guid id, CancellationToken cancellationToken)
+    {
+        var response = await _dealService.MarkDeliveredAsync(id, cancellationToken);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Admin moves an order along the transition table (e.g. a Legacy order). Anything else returns 409.
+    /// </summary>
+    [HttpPost("{id:guid}/admin-status")]
+    public async Task<IActionResult> AdminChangeStatus(Guid id, [FromBody] AdminChangeOrderStatusRequest request, CancellationToken cancellationToken)
+    {
+        if (!Enum.TryParse<OrderStatus>(request.Status, true, out var status) || !Enum.IsDefined(status))
+            throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(request.Status), $"Unknown order status '{request.Status}'.");
+        var response = await _dealService.AdminChangeStatusAsync(id, status, request.Note, cancellationToken);
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Supplier confirms the balance receipt after delivery (Delivered -> Completed).
+    /// </summary>
+    [Authorize(Policy = "SupplierSales")]
     [HttpPost("{id:guid}/complete")]
     public async Task<IActionResult> CompleteDeal(Guid id, CancellationToken cancellationToken)
     {

@@ -24,6 +24,16 @@ public interface IDealService
         Guid dealId,
         CancellationToken cancellationToken = default);
 
+    Task<DealDetailResponse> MarkDeliveredAsync(
+        Guid dealId,
+        CancellationToken cancellationToken = default);
+
+    Task<DealDetailResponse> AdminChangeStatusAsync(
+        Guid dealId,
+        DealZone.Domain.Deals.OrderStatus status,
+        string? note,
+        CancellationToken cancellationToken = default);
+
     Task<DealDetailResponse> CompleteDealAsync(
         Guid dealId,
         CancellationToken cancellationToken = default);

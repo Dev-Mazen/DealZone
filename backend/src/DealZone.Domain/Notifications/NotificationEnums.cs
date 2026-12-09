@@ -28,6 +28,7 @@ public enum NotificationType
     DealCancelled = 26,
     DealDisputeOpened = 27,
     DealDisputeResolved = 28,
+    DealStatusChanged = 29,
 
     ShipmentCreated = 30,
     ShipmentTrackingUpdated = 31,

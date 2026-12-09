@@ -490,7 +490,7 @@ public class NegotiationService : INegotiationService
             SupplierCompanyId = negotiation.SupplierCompanyId,
             AgreedPrice = negotiation.CurrentTotalPrice,
             Currency = negotiation.Currency,
-            Status = DealStatus.AwaitingConfirmation,
+            Status = OrderStatus.Confirmed,
             DeliveryTerms = $"Negotiated; Lead Time: {negotiation.DeliveryLeadTimeDays} days",
             EstimatedDeliveryDateUtc = now.AddDays(negotiation.DeliveryLeadTimeDays),
             CommercialTermsSnapshotJson = System.Text.Json.JsonSerializer.Serialize(termsSnapshot),
@@ -498,6 +498,7 @@ public class NegotiationService : INegotiationService
             LastModifiedAtUtc = now
         };
 
+        deal.RecordCreated(_currentUser.Id, now, OrderActor.System);
         _context.Deals.Add(deal);
         negotiation.Deal = deal;
         negotiation.DealId = deal.Id;

@@ -22,7 +22,7 @@ public class DealLifecycleUnitTests
             Currency = "EGP"
         };
 
-        Assert.Equal(DealStatus.AwaitingConfirmation, deal.Status);
+        Assert.Equal(OrderStatus.Confirmed, deal.Status);
         Assert.Null(deal.ConfirmedAtUtc);
         Assert.Null(deal.ConfirmedByBuyerAtUtc);
         Assert.Null(deal.ConfirmedBySupplierAtUtc);

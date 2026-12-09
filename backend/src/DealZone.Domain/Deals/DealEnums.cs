@@ -1,14 +1,36 @@
 namespace DealZone.Domain.Deals;
 
-public enum DealStatus
+/// <summary>
+/// The single order (deal) status list. RFQ-phase values (AwaitingQuotes, QuotesReceived) are computed
+/// for RFQs; a Deal row starts at <see cref="Confirmed"/>. Allowed moves live in <see cref="OrderStatusTransitions"/>.
+/// Values are spaced so a migration can map old values without collisions.
+/// </summary>
+public enum OrderStatus
 {
-    AwaitingConfirmation = 0,
-    PendingConfirmation = 0,
-    Confirmed = 1,
-    InProgress = 2,
-    Disputed = 3,
-    Completed = 4,
-    Cancelled = 5
+    AwaitingQuotes = 10,
+    QuotesReceived = 20,
+    /// <summary>Offer accepted / order agreed. The purchase order still needs both parties' confirmation
+    /// (see <see cref="Deal.IsPurchaseOrderConfirmed"/>) before deposit upload and contact details open.</summary>
+    Confirmed = 30,
+    DepositPaid = 40,
+    Delivered = 50,
+    Completed = 60,
+    Rated = 70,
+    Disputed = 80,
+    Cancelled = 90,
+    /// <summary>Migrated from an old value with no clear counterpart (old "InProgress"). Only an admin can move it.</summary>
+    Legacy = 99
+}
+
+/// <summary>Who may perform a status change.</summary>
+[Flags]
+public enum OrderActor
+{
+    None = 0,
+    Buyer = 1,
+    Supplier = 2,
+    Admin = 4,
+    System = 8
 }
 
 public enum DisputeStatus

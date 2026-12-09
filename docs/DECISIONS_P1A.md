@@ -17,6 +17,44 @@ Each line is a decision I made myself and why. When I wasn't sure, I picked the 
 - I didn't write a separate EF migration. The source for the text is the seed itself, and a migration would copy the Arabic text into a second place. Verified on an isolated copy of the DB.
 - The main dev DB (`DealZoneDb_Dev`) is still broken. It gets repaired automatically the first time the API runs in Development (the seeder). I didn't run anything against it.
 
+## Item 8: unified order statuses
+- **One enum** `OrderStatus` (Domain/Deals/DealEnums.cs): AwaitingQuotes(10), QuotesReceived(20), Confirmed(30), DepositPaid(40), Delivered(50), Completed(60), Rated(70), Disputed(80), Cancelled(90), Legacy(99). Numeric gaps leave room for future statuses without renumbering.
+- AwaitingQuotes and QuotesReceived belong to the RFQ phase (a deal doesn't exist yet). The RFQ detail API returns `orderStatus`, computed from the RFQ state and the number of active quotes, so the same names show there too.
+- **Confirmed = the buyer accepted a quote** (the deal is created). The PO confirmation by both parties is a separate flag (`IsPurchaseOrderConfirmed`, from the two existing confirmation columns). Contact details, shipments and the deposit receipt unlock only after both confirm. Reason: the order stays "Confirmed" until both click "I confirm the PO", exactly as requested, and no new status was invented.
+- **Transitions table** (`OrderStatusTransitions.Table`): who may make each step. Anything outside the table returns 409 with code `order.invalidTransition`.
+
+| From → To | Who |
+|---|---|
+| Confirmed → DepositPaid | Supplier (confirms the deposit receipt; item 9) |
+| DepositPaid → Delivered | Buyer ("received and matches spec") |
+| Delivered → Completed | Supplier (confirms the balance receipt; item 9) |
+| Completed → Rated | System (after both ratings) |
+| Confirmed / DepositPaid → Cancelled | Buyer, Supplier (existing mutual-cancel rules), Admin |
+| Delivered → Cancelled | Admin only |
+| Confirmed … Completed → Disputed | Buyer, Supplier |
+| Disputed → previous status or Cancelled | Admin (dispute resolution) |
+| Legacy → Confirmed … Completed / Cancelled | Admin |
+
+- **History:** new table `OrderStatusHistory` (who, actor type, from, to, note, when). Every transition and PO confirmation writes a row. The order page shows it as a timeline.
+- **Old "Start fulfillment" step** (InProgress) doesn't exist in the new list. The endpoint stays and returns 409, so old clients get a clear message. Shipments are allowed after the PO is confirmed (Confirmed or DepositPaid) and no longer change the order status.
+- **Direct purchase** no longer auto-confirms the buyer's side of the PO. Both parties confirm, like an RFQ deal.
+- **Disputes** are allowed only after Confirmed (Confirmed through Completed), as in CLAUDE.md.
+- **Status names** come only from i18n (`orderStatus.*` in the frontend, the same keys in backend_ar/en.json for notifications). `OrderStatusBadge` is the one component that renders them; `statusMeta('deal', …)` now returns the same text.
+- **Notification** on every status change: "notif.orderStatusChanged" (in-site, rendered in the reader's language). Email doesn't exist yet (see Deferred).
+
+### Mapping of old values (migration `UnifyOrderStatuses`)
+| Old value | Old name | New status | Note |
+|---|---|---|---|
+| 0 | AwaitingConfirmation | Confirmed (30) | the quote was accepted; PO flags unchanged |
+| 1 | Confirmed | Confirmed (30) | both sides had confirmed → PO confirmed |
+| 2 | InProgress | **Legacy (99)** | no clear counterpart: we don't know whether the deposit was paid. Not guessed. |
+| 3 | Disputed | Disputed (80) | previous status mapped with the same table |
+| 4 | Completed | Completed (60) | not inferred as Rated |
+| 5 | Cancelled | Cancelled (90) | |
+
+- The old value is kept in a new nullable column `Deals.LegacyStatusCode`, and every deal gets one history row with note `migrated:N`. `Down` restores the exact old values from that column. Tested on the isolated copy `DealZoneDb_P1Test` (up → down → up).
+- **Result on the isolated copy:** 7 Confirmed, 3 Completed, 1 Disputed, 1 Cancelled, **1 Legacy: `DZ-DEAL-2026-0042`**. The disputed deal `DZ-DEAL-2026-0035` had InProgress as its previous status, so after the dispute it goes back to Legacy. Both need the admin to move them to the right status (`POST /api/deals/{id}/admin-status`).
+
 ## Deferred
 - About 40 older notifications are stored as fixed text (mixed Arabic/English) in Offer, Shipping, Admin, Review and Verification. They should move to `LocalizedText` the same way.
 - Inline `isAr ? … : …` texts across older pages should move to i18n gradually.

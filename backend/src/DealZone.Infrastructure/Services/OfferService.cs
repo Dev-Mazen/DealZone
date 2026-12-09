@@ -651,13 +651,14 @@ public class OfferService : IOfferService
             SupplierCompanyId = offer.SupplierCompanyId,
             AgreedPrice = offer.TotalAmount,
             Currency = offer.Currency,
-            Status = DealStatus.AwaitingConfirmation,
+            Status = OrderStatus.Confirmed,
             DeliveryTerms = deliveryTermsSummary,
             EstimatedDeliveryDateUtc = now.AddDays(offer.DeliveryLeadTimeDays),
             CommercialTermsSnapshotJson = termsSnapshotJson,
             CreatedAtUtc = now
         };
 
+        deal.RecordCreated(_currentUser.Id, now, OrderActor.Buyer);
         _context.Deals.Add(deal);
 
         await _context.SaveChangesAsync(cancellationToken);

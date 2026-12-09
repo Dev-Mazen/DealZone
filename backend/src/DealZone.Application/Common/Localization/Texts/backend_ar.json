@@ -2,5 +2,17 @@
   "notif.rfqTargeted.title": "طلب عروض أسعار موجّه ليك",
   "notif.rfqTargeted.message": "شركتك استلمت طلب عروض أسعار موجّه ليها: '{title}' ({number}).",
   "notif.rfqPublished.title": "طلب عروض أسعار جديد في قطاعك",
-  "notif.rfqPublished.message": "في طلب عروض أسعار جديد '{title}' ({number}) مناسب لقطاعك على DealZone."
+  "notif.rfqPublished.message": "في طلب عروض أسعار جديد '{title}' ({number}) مناسب لقطاعك على DealZone.",
+  "notif.orderStatusChanged.title": "الطلب {number}: {status}",
+  "notif.orderStatusChanged.message": "حالة الطلب {number} اتغيرت إلى: {status}.",
+  "orderStatus.AwaitingQuotes": "في انتظار العروض",
+  "orderStatus.QuotesReceived": "وصلت عروض",
+  "orderStatus.Confirmed": "مؤكد",
+  "orderStatus.DepositPaid": "تم دفع المقدم",
+  "orderStatus.Delivered": "تم التسليم",
+  "orderStatus.Completed": "مكتمل",
+  "orderStatus.Rated": "تم التقييم",
+  "orderStatus.Disputed": "عليه نزاع",
+  "orderStatus.Cancelled": "ملغي",
+  "orderStatus.Legacy": "محتاج مراجعة الأدمن"
 }

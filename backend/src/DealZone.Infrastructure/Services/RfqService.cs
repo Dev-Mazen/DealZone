@@ -891,7 +891,8 @@ public class RfqService : IRfqService
             rfq.AwardedOfferId,
             rfq.AwardRationale,
             rfq.TargetSupplierCompanyId,
-            rfq.TargetSupplierCompany?.TradeName ?? rfq.TargetSupplierCompany?.LegalName);
+            rfq.TargetSupplierCompany?.TradeName ?? rfq.TargetSupplierCompany?.LegalName,
+            OrderStatusTransitions.ForRfq(rfq.Status == RfqStatus.Published, activeOffersCount)?.ToString());
     }
 
     private static RfqSummaryResponse MapToSummaryResponse(Rfq rfq)

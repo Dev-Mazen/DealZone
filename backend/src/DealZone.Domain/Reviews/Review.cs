@@ -33,7 +33,7 @@ public class Review : BaseEntity, ISoftDelete
         int rating,
         string? comment)
     {
-        if (deal.Status != DealStatus.Completed)
+        if (deal.Status != OrderStatus.Completed)
         {
             throw new DomainException("Reviews can only be submitted for completed deals.");
         }

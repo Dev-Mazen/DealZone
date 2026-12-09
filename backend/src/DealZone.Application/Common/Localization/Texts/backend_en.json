@@ -2,5 +2,17 @@
   "notif.rfqTargeted.title": "RFQ sent to you",
   "notif.rfqTargeted.message": "Your company received an RFQ addressed to it: '{title}' ({number}).",
   "notif.rfqPublished.title": "New RFQ in your sector",
-  "notif.rfqPublished.message": "A new RFQ '{title}' ({number}) matches your sector on DealZone."
+  "notif.rfqPublished.message": "A new RFQ '{title}' ({number}) matches your sector on DealZone.",
+  "notif.orderStatusChanged.title": "Order {number}: {status}",
+  "notif.orderStatusChanged.message": "The status of order {number} changed to: {status}.",
+  "orderStatus.AwaitingQuotes": "Awaiting quotes",
+  "orderStatus.QuotesReceived": "Quotes received",
+  "orderStatus.Confirmed": "Confirmed",
+  "orderStatus.DepositPaid": "Deposit paid",
+  "orderStatus.Delivered": "Delivered",
+  "orderStatus.Completed": "Completed",
+  "orderStatus.Rated": "Rated",
+  "orderStatus.Disputed": "Disputed",
+  "orderStatus.Cancelled": "Cancelled",
+  "orderStatus.Legacy": "Needs admin review"
 }

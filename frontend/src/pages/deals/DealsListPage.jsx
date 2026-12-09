@@ -31,15 +31,13 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { statusMeta } from '../../utils/statusLabels'
+import { orderStatusLabel } from '../../utils/orderStatus'
 
+// Statuses a deal can have once it exists (AwaitingQuotes/QuotesReceived belong to the RFQ).
+const DEAL_FILTER_STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
 const statusOptions = [
   { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  { value: 'AwaitingConfirmation', label: 'Awaiting Confirmation', labelAr: 'بانتظار التأكيد' },
-  { value: 'Confirmed', label: 'Confirmed', labelAr: 'مؤكدة' },
-  { value: 'InProgress', label: 'In Progress', labelAr: 'قيد التنفيذ والشحن' },
-  { value: 'Disputed', label: 'Disputed', labelAr: 'متنازع عليها' },
-  { value: 'Completed', label: 'Completed', labelAr: 'مكتملة ومستلمة' },
-  { value: 'Cancelled', label: 'Cancelled', labelAr: 'ملغاة' },
+  ...DEAL_FILTER_STATUSES.map((s) => ({ value: s, label: orderStatusLabel(s, 'en'), labelAr: orderStatusLabel(s, 'ar') })),
 ]
 
 // Deal status configuration
@@ -481,11 +479,11 @@ export default function DealsListPage() {
                         </span>
                       </div>
 
-                      {deal.status === 'Completed' ? (
+                      {['Completed', 'Rated'].includes(deal.status) ? (
                         <div className="text-end">
                           <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
                             <CheckCircle size={12} />
-                            {isAr ? 'مكتملة ومستلمة' : 'Completed'}
+                            {statusMeta('deal', deal.status, isAr).label}
                           </span>
                           {deal.completedAtUtc && (
                             <span className="text-[10px] text-slate-400 block mt-0.5">

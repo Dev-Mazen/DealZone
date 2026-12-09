@@ -10,7 +10,7 @@ public class ReviewInvariantsTests
     private readonly Guid _supplierCompanyId = Guid.NewGuid();
     private readonly Guid _externalCompanyId = Guid.NewGuid();
 
-    private Deal CreateTestDeal(DealStatus status)
+    private Deal CreateTestDeal(OrderStatus status)
     {
         return new Deal
         {
@@ -25,7 +25,7 @@ public class ReviewInvariantsTests
     [Fact]
     public void Review_ForCompletedDeal_ShouldSucceed()
     {
-        var deal = CreateTestDeal(DealStatus.Completed);
+        var deal = CreateTestDeal(OrderStatus.Completed);
 
         var review = Review.Create(deal, _buyerCompanyId, _supplierCompanyId, 5, "Excellent raw materials delivered on time.");
 
@@ -37,12 +37,12 @@ public class ReviewInvariantsTests
     }
 
     [Theory]
-    [InlineData(DealStatus.PendingConfirmation)]
-    [InlineData(DealStatus.Confirmed)]
-    [InlineData(DealStatus.InProgress)]
-    [InlineData(DealStatus.Disputed)]
-    [InlineData(DealStatus.Cancelled)]
-    public void Review_ForNonCompletedDeal_ShouldThrowDomainException(DealStatus nonCompletedStatus)
+    [InlineData(OrderStatus.Legacy)]
+    [InlineData(OrderStatus.Confirmed)]
+    [InlineData(OrderStatus.DepositPaid)]
+    [InlineData(OrderStatus.Disputed)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void Review_ForNonCompletedDeal_ShouldThrowDomainException(OrderStatus nonCompletedStatus)
     {
         var deal = CreateTestDeal(nonCompletedStatus);
 
@@ -55,7 +55,7 @@ public class ReviewInvariantsTests
     [Fact]
     public void Review_ByNonPartyCompany_ShouldThrowDomainException()
     {
-        var deal = CreateTestDeal(DealStatus.Completed);
+        var deal = CreateTestDeal(OrderStatus.Completed);
 
         var exception = Assert.Throws<DomainException>(() =>
             Review.Create(deal, _externalCompanyId, _supplierCompanyId, 5, "Unrelated company"));
@@ -66,7 +66,7 @@ public class ReviewInvariantsTests
     [Fact]
     public void Review_SelfReview_ShouldThrowDomainException()
     {
-        var deal = CreateTestDeal(DealStatus.Completed);
+        var deal = CreateTestDeal(OrderStatus.Completed);
 
         var exception = Assert.Throws<DomainException>(() =>
             Review.Create(deal, _buyerCompanyId, _buyerCompanyId, 5, "Self review"));
@@ -80,7 +80,7 @@ public class ReviewInvariantsTests
     [InlineData(-1)]
     public void Review_WithInvalidRating_ShouldThrowDomainException(int invalidRating)
     {
-        var deal = CreateTestDeal(DealStatus.Completed);
+        var deal = CreateTestDeal(OrderStatus.Completed);
 
         var exception = Assert.Throws<DomainException>(() =>
             Review.Create(deal, _buyerCompanyId, _supplierCompanyId, invalidRating, "Invalid rating"));

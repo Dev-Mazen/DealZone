@@ -38,8 +38,16 @@ public class Deal : AuditableEntity, IConcurrencyToken
     public decimal AgreedPrice { get; set; }
     public string Currency { get; set; } = "EGP";
 
-    public DealStatus Status { get; set; } = DealStatus.AwaitingConfirmation;
-    public DealStatus? PreviousStatus { get; set; } // Preserved during disputes
+    public OrderStatus Status { get; set; } = OrderStatus.Confirmed;
+    public OrderStatus? PreviousStatus { get; set; } // Preserved during disputes
+
+    /// <summary>Original numeric status before the unified OrderStatus migration (null for new deals).</summary>
+    public int? LegacyStatusCode { get; set; }
+
+    public ICollection<OrderStatusHistory> StatusHistory { get; set; } = [];
+
+    /// <summary>Both parties confirmed the purchase order; deposit upload and contact details open after this.</summary>
+    public bool IsPurchaseOrderConfirmed => ConfirmedByBuyerAtUtc.HasValue && ConfirmedBySupplierAtUtc.HasValue;
 
     // Confirmations
     public DateTimeOffset? ConfirmedByBuyerAtUtc { get; set; }
@@ -78,4 +86,38 @@ public class Deal : AuditableEntity, IConcurrencyToken
 
     // Disputes
     public ICollection<DealDispute> Disputes { get; set; } = [];
+
+    /// <summary>Records the creation of the order (no previous status).</summary>
+    public void RecordCreated(Guid? userId, DateTimeOffset now, OrderActor actor = OrderActor.Buyer)
+    {
+        Status = OrderStatus.Confirmed;
+        StatusHistory.Add(new OrderStatusHistory
+        {
+            DealId = Id, FromStatus = null, ToStatus = OrderStatus.Confirmed,
+            Actor = actor, ChangedByUserId = userId, ChangedAtUtc = now, Note = "order.created"
+        });
+    }
+
+    /// <summary>Moves to <paramref name="to"/> if the transition table allows it for <paramref name="actor"/>; throws 409 otherwise.</summary>
+    public void TransitionTo(OrderStatus to, OrderActor actor, Guid? userId, DateTimeOffset now, string? note = null)
+    {
+        OrderStatusTransitions.Ensure(Status, to, actor);
+        var from = Status;
+        if (to == OrderStatus.Disputed) PreviousStatus = from;
+        else if (from == OrderStatus.Disputed) PreviousStatus = null;
+        Status = to;
+        StatusHistory.Add(new OrderStatusHistory
+        {
+            DealId = Id, FromStatus = from, ToStatus = to,
+            Actor = actor, ChangedByUserId = userId, ChangedAtUtc = now, Note = note
+        });
+    }
+
+    /// <summary>Logs a purchase-order event that does not change the status (e.g. one party confirmed).</summary>
+    public void RecordEvent(string note, OrderActor actor, Guid? userId, DateTimeOffset now) =>
+        StatusHistory.Add(new OrderStatusHistory
+        {
+            DealId = Id, FromStatus = Status, ToStatus = Status,
+            Actor = actor, ChangedByUserId = userId, ChangedAtUtc = now, Note = note
+        });
 }

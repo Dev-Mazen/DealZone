@@ -310,7 +310,7 @@ public class AuthorizationPoliciesIntegrationTests
                 SupplierCompanyId = suppCompId,
                 AgreedPrice = 50000m,
                 Currency = "EGP",
-                Status = DealStatus.AwaitingConfirmation,
+                Status = OrderStatus.Confirmed,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
             db.Deals.Add(deal);
@@ -352,7 +352,7 @@ public class AuthorizationPoliciesIntegrationTests
                 SupplierCompanyId = suppCompId,
                 AgreedPrice = 50000m,
                 Currency = "EGP",
-                Status = DealStatus.AwaitingConfirmation,
+                Status = OrderStatus.Confirmed,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
             db.Deals.Add(deal);
@@ -394,7 +394,7 @@ public class AuthorizationPoliciesIntegrationTests
                 SupplierCompanyId = suppCompId,
                 AgreedPrice = 50000m,
                 Currency = "EGP",
-                Status = DealStatus.AwaitingConfirmation,
+                Status = OrderStatus.Confirmed,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
             db.Deals.Add(deal);

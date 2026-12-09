@@ -135,12 +135,16 @@ export const offerStatusColors = {
 }
 
 export const dealStatusColors = {
-  AwaitingConfirmation: 'badge-warning',
+  AwaitingQuotes: 'badge-navy',
+  QuotesReceived: 'badge-info',
   Confirmed: 'badge-info',
-  InProgress: 'badge-cyan',
-  Disputed: 'badge-error',
+  DepositPaid: 'badge-cyan',
+  Delivered: 'badge-cyan',
   Completed: 'badge-success',
+  Rated: 'badge-success',
+  Disputed: 'badge-error',
   Cancelled: 'badge-error',
+  Legacy: 'badge-warning',
 }
 
 export const verificationStatusColors = {
@@ -185,16 +189,7 @@ export function offerStatusVariant(status) {
   }[status] ?? 'gray'
 }
 
-export function dealStatusVariant(status) {
-  return {
-    AwaitingConfirmation: 'warning',
-    Confirmed: 'info',
-    InProgress: 'cyan',
-    Disputed: 'error',
-    Completed: 'success',
-    Cancelled: 'error',
-  }[status] ?? 'gray'
-}
+export { orderStatusVariant as dealStatusVariant } from './orderStatus'
 
 export function verificationStatusVariant(status) {
   return {
