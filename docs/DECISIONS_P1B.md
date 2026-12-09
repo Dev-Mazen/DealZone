@@ -156,3 +156,16 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
 - Marketplace (EN): the sector list shows only Textiles, "4 products".
 - New RFQ form: picking Metals shows "This sector is not open yet" (EN) and "القطاع ده لسه مش مفتوح" (AR); RTL layout checked on screenshot.
 - **Admin page `/admin/sectors` (AR + EN, real admin login):** table shows Textiles open, Food and Metals closed with RFQ / buyer / product counts. Opening Metals with the confirm step worked in Arabic (the API then returned `isOpen=true`), and closing it again worked in English. Metals was restored to closed afterwards.
+
+### Item 15 follow-up A: per-sector spec templates
+- **Storage (smaller diff):** a nullable JSON column `MaterialCategories.SpecTemplateJson` on the root category, not a new table. Values live in `RfqItems.SpecValuesJson` (JSON object key to value). Migration `AddSectorSpecTemplates` is additive with a Down; tested up → down → up on `DealZoneDb_P1Test`.
+- **Template shape:** a list of fields, each with `key`, `type` (`text` / `number` / `select` / `unit`), `required`, `options` (value + English + Arabic label) and labels in both languages. Labels are in the data, so a new sector needs no code.
+- **Seeded drafts** (the seeder fills the column only when it is empty, so an edited template is never overwritten):
+  - Textiles: fabric type, material, GSM, width (cm), colour, quantity unit (metre / kg).
+  - Metals: grade, form, thickness/diameter (mm), quantity unit (ton / kg).
+  - Food: product, specification/grade (optional), packaging, quantity unit (kg / ton).
+- **The unit-choice is a spec value** (`quantityUnit`), next to the existing quantity and unit-of-measure columns. It records the buyer's chosen unit for the sector; the old unit column is untouched.
+- **API:** public `GET /api/v1/catalog/sector-templates` returns open sectors only (Metals and Food drafts are invisible while closed). Admin `GET /api/v1/admin/sectors/spec-templates` returns all of them.
+- **Backend validation (RfqService, create and update):** required fields, numbers must be positive, select/unit values must be one of the options, text is capped at 200 characters, unknown keys are dropped. Errors carry codes `rfq.spec.required` / `rfq.spec.invalid` (translated in AR and EN). A closed sector has no template: values are ignored and free text still works. A sector with no template accepts anything.
+- **UI:** the RFQ form shows the template fields once a category is picked (reset when the category changes); the RFQ detail page shows the values with labels from the template (raw key/value if the template is no longer public, e.g. the sector was closed afterwards).
+- **Not done:** no admin UI to edit a template (data only for now); the template can be changed by the admin API/DB in a later item.

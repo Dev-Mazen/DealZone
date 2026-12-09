@@ -770,6 +770,7 @@ public class RfqService : IRfqService
             UnitOfMeasureId = unit?.Id,
             TargetPricePerUnit = req.TargetPricePerUnit,
             Notes = req.Notes?.Trim(),
+            SpecValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken),
             LineNumber = lineNumber
         };
     }
@@ -815,6 +816,7 @@ public class RfqService : IRfqService
             UnitOfMeasureId = unit?.Id,
             TargetPricePerUnit = req.TargetPricePerUnit,
             Notes = req.Notes?.Trim(),
+            SpecValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken),
             LineNumber = lineNumber
         };
     }
@@ -883,7 +885,8 @@ public class RfqService : IRfqService
                 i.UnitOfMeasure?.NameAr ?? string.Empty,
                 i.UnitOfMeasure?.NameEn ?? i.Unit.ToString(),
                 i.TargetPricePerUnit,
-                i.Notes))
+                i.Notes,
+                SpecTemplates.ParseValues(i.SpecValuesJson)))
             .ToList();
 
         // Privacy protection: Buyer legal details are never exposed to other companies

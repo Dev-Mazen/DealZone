@@ -22,6 +22,12 @@ public class MaterialCategory : BaseEntity
     /// and is not routed to suppliers; RFQs for it are still accepted and stored as demand. Managed by the admin.
     /// </summary>
     public bool IsOpen { get; set; } = true;
+
+    /// <summary>
+    /// Spec template of a sector (root categories only): JSON with the field definitions the RFQ form asks for.
+    /// Data, not code: the admin side can change it without a release. Null = no template (free text only).
+    /// </summary>
+    public string? SpecTemplateJson { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public ICollection<MaterialCategory> SubCategories { get; set; } = [];

@@ -292,6 +292,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ParentCategoryId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("SpecTemplateJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
@@ -2453,6 +2456,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("RfqId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SpecValuesJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Specifications")
                         .IsRequired()

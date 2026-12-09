@@ -45,6 +45,16 @@ public class CatalogController : ApiControllerBase
     }
 
     /// <summary>
+    /// Spec templates for the RFQ form. Open sectors only: a closed sector shows no template.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("sector-templates")]
+    public async Task<IActionResult> GetSectorTemplates(
+        [FromServices] DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService templates,
+        CancellationToken cancellationToken)
+        => Ok(await templates.ListAsync(includeClosed: false, cancellationToken));
+
+    /// <summary>
     /// Get raw material category by ID.
     /// </summary>
     [AllowAnonymous]

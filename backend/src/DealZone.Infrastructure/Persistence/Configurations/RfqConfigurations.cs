@@ -115,6 +115,8 @@ public class RfqItemConfiguration : IEntityTypeConfiguration<RfqItem>
             .HasMaxLength(200)
             .IsRequired();
 
+        builder.Property(i => i.SpecValuesJson);
+
         builder.Property(i => i.Specifications)
             .HasMaxLength(1500)
             .IsRequired();

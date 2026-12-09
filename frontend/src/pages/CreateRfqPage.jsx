@@ -10,6 +10,7 @@ import { catalogService } from '../shared/api/services/catalogService'
 import { useGovernorates } from '../hooks/useGovernorates'
 import { useTranslation } from '../hooks/useTranslation'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
+import SpecFields, { templateForCategory } from '../components/rfq/SpecFields'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
 import Button from '../components/ui/Button'
@@ -53,6 +54,7 @@ const buildSchema = (isAr) => {
       .number({ invalid_type_error: t('أدخل كمية رقمية', 'Enter a numeric quantity') })
       .positive(t('الكمية يجب أن تكون أكبر من صفر', 'Quantity must be greater than 0')),
     unitOfMeasureId: z.string().optional(),
+    specValues: z.record(z.string(), z.string().nullish()).optional(),
     targetPricePerUnit: optionalPositive(t('السعر يجب أن يكون أكبر من صفر', 'Price must be greater than 0')),
   })
 
@@ -123,7 +125,19 @@ const buildDefaults = (prefilled, isAr) => {
 
 /* ----------------------------- line item ----------------------------- */
 
-function LineItemRow({ index, canRemove, onRemove, categories, units, isAr, register, errors, setValue, watch }) {
+// Only the keys of the item's current sector template, without empty values.
+function cleanSpecValues(item, templates, flatCategories) {
+  const fields = templateForCategory(templates, flatCategories, item.categoryId)?.fields
+  if (!fields?.length) return undefined
+  const out = {}
+  fields.forEach((f) => {
+    const v = item.specValues?.[f.key]
+    if (v !== undefined && v !== null && String(v).trim() !== '') out[f.key] = String(v).trim()
+  })
+  return Object.keys(out).length ? out : undefined
+}
+
+function LineItemRow({ index, canRemove, onRemove, categories, templates, units, isAr, register, errors, setValue, watch }) {
   const t = (ar, en) => (isAr ? ar : en)
   const itemErrors = errors.items?.[index]
   const categoryId = watch(`items.${index}.categoryId`)
@@ -168,6 +182,8 @@ function LineItemRow({ index, canRemove, onRemove, categories, units, isAr, regi
               // a new category invalidates the previously picked material
               setValue(`items.${index}.materialId`, '')
               setValue(`items.${index}.materialName`, '')
+              // spec values belong to the previous sector's template
+              setValue(`items.${index}.specValues`, {})
             }}
             className={selectClass}
           >
@@ -240,6 +256,9 @@ function LineItemRow({ index, canRemove, onRemove, categories, units, isAr, regi
           error={itemErrors?.targetPricePerUnit?.message}
         />
       </div>
+
+      {/* Sector spec template (open sectors only; a closed sector shows none) */}
+      <SpecFields fields={templateForCategory(templates, categories, categoryId)?.fields} index={index} register={register} />
 
       {/* Specifications */}
       <div>
@@ -318,6 +337,10 @@ export default function CreateRfqPage() {
     queryKey: ['catalog', 'categories'],
     queryFn: () => catalogService.getCategories(),
   })
+  const { data: templates } = useQuery({
+    queryKey: ['catalog', 'sector-templates'],
+    queryFn: () => catalogService.getSectorTemplates(),
+  })
   const { data: units, isLoading: loadingUnits } = useQuery({
     queryKey: ['catalog', 'units'],
     queryFn: () => catalogService.getUnits(),
@@ -395,10 +418,11 @@ export default function CreateRfqPage() {
           quantity: item.quantity,
           unitOfMeasureId: item.unitOfMeasureId || undefined,
           targetPricePerUnit: item.targetPricePerUnit || undefined,
+          specValues: cleanSpecValues(item, templates, flatCategories),
         })),
       })
     },
-    [createMutation, prefilled]
+    [createMutation, prefilled, templates, flatCategories]
   )
 
   if (isSupplierOnly || !canManageRfqs) {
@@ -564,6 +588,7 @@ export default function CreateRfqPage() {
                 canRemove={fields.length > 1}
                 onRemove={() => remove(index)}
                 categories={flatCategories}
+                templates={templates}
                 units={units || []}
                 isAr={isAr}
                 register={register}

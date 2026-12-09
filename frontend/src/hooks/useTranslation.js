@@ -687,6 +687,10 @@ const en = {
   'fieldVisit.referencesRequired': "Enter 3 customer references (business names).",
   'fieldVisit.invoicesAnswer': "Choose whether the supplier issues invoices.",
   'fieldVisit.pointInvalid': "Unknown checklist point.",
+  'rfq.spec.title': "Sector specifications",
+  'rfq.spec.choose': "Select",
+  'rfq.spec.required': "This specification is required",
+  'rfq.spec.invalid': "This specification value is not valid",
 }
 
 const ar = {
@@ -1373,6 +1377,10 @@ const ar = {
   'fieldVisit.referencesRequired': "اكتب 3 عملاء كمرجع (أسماء شركات).",
   'fieldVisit.invoicesAnswer': "اختار هل المورد بيطلّع فواتير ولا لأ.",
   'fieldVisit.pointInvalid': "نقطة مش معروفة في القائمة.",
+  'rfq.spec.title': "مواصفات القطاع",
+  'rfq.spec.choose': "اختر",
+  'rfq.spec.required': "المواصفة دي مطلوبة",
+  'rfq.spec.invalid': "قيمة المواصفة دي مش صحيحة",
 }
 
 export const translations = { en, ar }

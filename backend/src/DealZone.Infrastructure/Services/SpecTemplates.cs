@@ -1,0 +1,163 @@
+using System.Globalization;
+using System.Text.Json;
+using DealZone.Application.Common.Exceptions;
+using DealZone.Application.Rfqs.DTOs;
+using DealZone.Domain.Exceptions;
+using DealZone.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace DealZone.Infrastructure.Services;
+
+/// <summary>
+/// Sector spec templates: parsing, the seeded drafts, and the one place that validates RFQ item spec values.
+/// A template is stored as JSON on the root category (data, not code).
+/// </summary>
+internal static class SpecTemplates
+{
+    public const string TypeText = "text";
+    public const string TypeNumber = "number";
+    public const string TypeSelect = "select";
+    public const string TypeUnit = "unit";
+
+    public const int MaxTextLength = 200;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<SpecField> Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try { return JsonSerializer.Deserialize<List<SpecField>>(json, Json) ?? []; }
+        catch (JsonException) { return []; }
+    }
+
+    public static string Serialize(IEnumerable<SpecField> fields) => JsonSerializer.Serialize(fields, Json);
+
+    public static Dictionary<string, string>? ParseValues(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json, Json); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>The root category (sector) of a category.</summary>
+    public static async Task<(Guid Id, bool IsOpen, string? TemplateJson)?> RootOfAsync(DealZoneDbContext db, Guid categoryId, CancellationToken ct)
+    {
+        var rows = await db.MaterialCategories.AsNoTracking()
+            .Select(c => new { c.Id, c.ParentCategoryId, c.IsOpen, c.SpecTemplateJson })
+            .ToListAsync(ct);
+        var byId = rows.ToDictionary(r => r.Id);
+        if (!byId.TryGetValue(categoryId, out var current)) return null;
+        for (var depth = 0; depth < 32 && current.ParentCategoryId.HasValue && byId.TryGetValue(current.ParentCategoryId.Value, out var parent); depth++)
+            current = parent;
+        return (current.Id, current.IsOpen, current.SpecTemplateJson);
+    }
+
+    /// <summary>
+    /// Validates the values an RFQ item sends against its sector's template and returns the JSON to store
+    /// (known keys only). A closed sector has no template: the values are ignored and nothing is stored.
+    /// </summary>
+    public static async Task<string?> ValidateAsync(
+        DealZoneDbContext db, Guid categoryId, IReadOnlyDictionary<string, string>? values, CancellationToken ct)
+    {
+        var root = await RootOfAsync(db, categoryId, ct);
+        if (root is null || !root.Value.IsOpen) return null;
+        var fields = Parse(root.Value.TemplateJson);
+        if (fields.Count == 0) return null;
+        return Validate(fields, values);
+    }
+
+    public static string? Validate(IReadOnlyList<SpecField> fields, IReadOnlyDictionary<string, string>? values)
+    {
+        var clean = new Dictionary<string, string>();
+        foreach (var f in fields)
+        {
+            string? raw = null;
+            values?.TryGetValue(f.Key, out raw);
+            raw = raw?.Trim();
+            if (string.IsNullOrEmpty(raw))
+            {
+                if (f.Required)
+                    throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' is required.", ErrorCodes.RfqSpecRequired);
+                continue;
+            }
+
+            switch (f.Type)
+            {
+                case TypeNumber:
+                    if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) || n <= 0)
+                        throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' must be a positive number.", ErrorCodes.RfqSpecInvalid);
+                    raw = n.ToString(CultureInfo.InvariantCulture);
+                    break;
+                case TypeSelect:
+                case TypeUnit:
+                    if (f.Options is null || !f.Options.Any(o => o.Value == raw))
+                        throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' has an unknown option.", ErrorCodes.RfqSpecInvalid);
+                    break;
+                default:
+                    if (raw.Length > MaxTextLength)
+                        throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' is too long.", ErrorCodes.RfqSpecInvalid);
+                    break;
+            }
+            clean[f.Key] = raw;
+        }
+        return clean.Count == 0 ? null : JsonSerializer.Serialize(clean, Json);
+    }
+
+    // ---- seeded drafts (Metals and Food stay hidden while their sector is closed) ----
+
+    private static SpecOption O(string v, string en, string ar) => new(v, en, ar);
+
+    public static string? DefaultFor(string sectorCode) => sectorCode.ToUpperInvariant() switch
+    {
+        "TEXTILES" => Serialize([
+            new("fabricType", TypeSelect, true, "Fabric type", "نوع القماش",
+                [O("woven", "Woven", "منسوج"), O("knitted", "Knitted", "تريكو"), O("nonwoven", "Non-woven", "غير منسوج")]),
+            new("material", TypeSelect, true, "Material", "الخامة",
+                [O("cotton", "Cotton", "قطن"), O("polyester", "Polyester", "بوليستر"), O("viscose", "Viscose", "فيسكوز"),
+                 O("blend", "Blend", "خليط"), O("other", "Other", "أخرى")]),
+            new("gsm", TypeNumber, true, "Weight (GSM)", "الوزن (جم/م٢)"),
+            new("width", TypeNumber, true, "Width (cm)", "العرض (سم)"),
+            new("colour", TypeText, true, "Colour", "اللون"),
+            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+                [O("meter", "Metre", "متر"), O("kg", "Kilogram", "كيلوجرام")])
+        ]),
+        "METALS" => Serialize([
+            new("grade", TypeText, true, "Grade", "الدرجة"),
+            new("form", TypeSelect, true, "Form", "الشكل",
+                [O("rebar", "Rebar", "حديد تسليح"), O("sheet", "Sheet", "ألواح"), O("coil", "Coil", "لفائف"),
+                 O("bar", "Bar", "قضبان"), O("pipe", "Pipe", "مواسير"), O("section", "Section", "قطاعات")]),
+            new("size", TypeNumber, true, "Thickness / diameter (mm)", "السُمك / القطر (مم)"),
+            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+                [O("ton", "Ton", "طن"), O("kg", "Kilogram", "كيلوجرام")])
+        ]),
+        "FOOD" => Serialize([
+            new("product", TypeText, true, "Product", "المنتج"),
+            new("grade", TypeText, false, "Specification / grade", "المواصفة / الدرجة"),
+            new("packaging", TypeSelect, true, "Packaging", "التعبئة",
+                [O("bulk", "Bulk", "سائب"), O("bag", "Bags", "أكياس"), O("carton", "Cartons", "كراتين"), O("drum", "Drums", "براميل")]),
+            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+                [O("kg", "Kilogram", "كيلوجرام"), O("ton", "Ton", "طن")])
+        ]),
+        _ => null
+    };
+}
+
+/// <summary>Reads templates for the public form (open sectors only) and the admin (all sectors).</summary>
+public class SectorSpecTemplateService : ISectorSpecTemplateService
+{
+    private readonly DealZoneDbContext _db;
+    public SectorSpecTemplateService(DealZoneDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<SectorSpecTemplate>> ListAsync(bool includeClosed, CancellationToken cancellationToken = default)
+    {
+        var roots = await _db.MaterialCategories.AsNoTracking()
+            .Where(c => c.ParentCategoryId == null && !c.IsArchived && c.SpecTemplateJson != null && (includeClosed || c.IsOpen))
+            .OrderBy(c => c.DisplayOrder)
+            .Select(c => new { c.Id, c.Code, c.IsOpen, c.SpecTemplateJson })
+            .ToListAsync(cancellationToken);
+        return roots
+            .Select(c => new SectorSpecTemplate(c.Id, c.Code, c.IsOpen, SpecTemplates.Parse(c.SpecTemplateJson)))
+            .Where(t => t.Fields.Count > 0)
+            .ToList();
+    }
+}

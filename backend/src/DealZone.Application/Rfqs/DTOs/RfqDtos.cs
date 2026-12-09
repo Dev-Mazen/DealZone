@@ -8,7 +8,8 @@ public record CreateRfqItemRequest(
     decimal Quantity,
     Guid? UnitOfMeasureId,
     decimal? TargetPricePerUnit = null,
-    string? Notes = null);
+    string? Notes = null,
+    IReadOnlyDictionary<string, string>? SpecValues = null);
 
 public record CreateRfqRequest(
     string Title,
@@ -35,7 +36,8 @@ public record UpdateRfqItemRequest(
     decimal Quantity,
     Guid? UnitOfMeasureId,
     decimal? TargetPricePerUnit = null,
-    string? Notes = null);
+    string? Notes = null,
+    IReadOnlyDictionary<string, string>? SpecValues = null);
 
 public record UpdateRfqRequest(
     string Title,
@@ -67,7 +69,8 @@ public record RfqItemResponse(
     string UnitNameAr,
     string UnitNameEn,
     decimal? TargetPricePerUnit,
-    string? Notes);
+    string? Notes,
+    IReadOnlyDictionary<string, string>? SpecValues = null);
 
 public record RfqDetailResponse(
     Guid Id,

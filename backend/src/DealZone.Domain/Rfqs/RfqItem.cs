@@ -22,6 +22,9 @@ public class RfqItem : BaseEntity
     public UnitOfMeasure? UnitOfMeasure { get; set; }
     public decimal? TargetPricePerUnit { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Values of the sector's spec template fields (JSON object key to value). Null when none.</summary>
+    public string? SpecValuesJson { get; set; }
     public int LineNumber { get; set; }
 }
 

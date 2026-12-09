@@ -21,6 +21,13 @@ public class AdminSectorsController : ApiControllerBase
     public async Task<IActionResult> List(CancellationToken cancellationToken)
         => Ok(await _sectors.ListAsync(cancellationToken));
 
+    /// <summary>All spec templates, including the drafts of closed sectors.</summary>
+    [HttpGet("spec-templates")]
+    public async Task<IActionResult> SpecTemplates(
+        [FromServices] DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService templates,
+        CancellationToken cancellationToken)
+        => Ok(await templates.ListAsync(includeClosed: true, cancellationToken));
+
     [HttpPut("{id:guid}/open")]
     public async Task<IActionResult> SetOpen(Guid id, [FromBody] SetSectorOpenRequest request, CancellationToken cancellationToken)
         => Ok(await _sectors.SetOpenAsync(id, request.IsOpen, cancellationToken));

@@ -1,0 +1,132 @@
+using DealZone.Application.Common.Exceptions;
+using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Rfqs.DTOs;
+using DealZone.Domain.Catalog;
+using DealZone.Domain.Companies;
+using DealZone.Domain.Exceptions;
+using DealZone.Domain.Identity;
+using DealZone.Infrastructure.Persistence;
+using DealZone.Infrastructure.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace DealZone.IntegrationTests.Privacy;
+
+/// <summary>Per-sector spec templates: stored as data, open sectors only for the public, validated on the backend.</summary>
+public class SectorSpecTemplateTests
+{
+    private readonly DealZoneDbContext _db = TestServiceKit.NewContext();
+    private readonly MaterialCategory _textiles = Cat("TEXTILES", true);
+    private readonly MaterialCategory _cotton;
+    private readonly MaterialCategory _metals = Cat("METALS", false);
+    private readonly User _user = new() { Id = Guid.NewGuid(), Email = "b@test.local", FullName = "Buyer" };
+    private readonly Company _buyer;
+
+    private sealed class SeqNumbers : IRfqNumberGenerator
+    {
+        public Task<string> NextRfqNumberAsync(DateTimeOffset date, CancellationToken cancellationToken = default)
+            => Task.FromResult("RFQ-T-" + Guid.NewGuid().ToString("N")[..6]);
+    }
+
+    private static MaterialCategory Cat(string code, bool open, MaterialCategory? parent = null) => new()
+    {
+        Id = Guid.NewGuid(), Code = code, NameAr = code, NameEn = code, IsOpen = open, ParentCategoryId = parent?.Id,
+        SpecTemplateJson = parent == null ? SpecTemplates.DefaultFor(code) : null,
+    };
+
+    public SectorSpecTemplateTests()
+    {
+        _cotton = Cat("COTTON", true, _textiles);
+        _db.AddRange(_textiles, _cotton, _metals, _user);
+        _buyer = new Company
+        {
+            Id = Guid.NewGuid(), LegalName = "Buyer Co", TradeName = "Buyer Co", CompanyType = CompanyType.Buyer,
+            VerificationStatus = CompanyVerificationStatus.Approved, Governorate = "Cairo", City = "Cairo", PrimaryContactUserId = _user.Id,
+        };
+        _db.Companies.Add(_buyer);
+        _db.CompanyMembers.Add(new CompanyMember { Id = Guid.NewGuid(), CompanyId = _buyer.Id, UserId = _user.Id, Role = CompanyRole.Owner, IsActive = true });
+        _db.SaveChanges();
+    }
+
+    private RfqService Service() => new(
+        _db, new FakeCurrentUser { Id = _user.Id }, TestServiceKit.NoOp<INotificationService>(), new FixedClock(),
+        new SeqNumbers(), TestServiceKit.NoOp<IRfqSupplierRouter>(), NullLogger<RfqService>.Instance);
+
+    private static Dictionary<string, string> GoodTextile() => new()
+    {
+        ["fabricType"] = "woven", ["material"] = "cotton", ["gsm"] = "180", ["width"] = "150", ["colour"] = "Navy", ["quantityUnit"] = "meter",
+    };
+
+    private Task<DealZone.Application.Rfqs.DTOs.RfqDetailResponse> Create(MaterialCategory category, Dictionary<string, string>? spec) =>
+        Service().CreateRfqAsync(new CreateRfqRequest(
+            "Need fabric", null, null, "Cairo", "Cairo", "x", new FixedClock().UtcNow.AddDays(5), null, null, null, null, false,
+            [new CreateRfqItemRequest(category.Id, null, "Fabric", "free text", 100, null, null, null, spec)]));
+
+    [Fact]
+    public async Task Public_SeesOpenSectorTemplatesOnly_AdminSeesAll_WithBothLanguages()
+    {
+        var svc = new SectorSpecTemplateService(_db);
+        var pub = await svc.ListAsync(includeClosed: false);
+        Assert.Equal(["TEXTILES"], pub.Select(t => t.SectorCode));
+
+        var admin = await svc.ListAsync(includeClosed: true);
+        Assert.Contains(admin, t => t.SectorCode == "METALS" && !t.IsOpen);
+        Assert.All(admin.SelectMany(t => t.Fields), f =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(f.LabelEn));
+            Assert.Matches("[؀-ۿ]", f.LabelAr);
+        });
+        var textile = pub.Single().Fields.Select(f => f.Key);
+        Assert.Equal(["fabricType", "material", "gsm", "width", "colour", "quantityUnit"], textile);
+    }
+
+    [Fact]
+    public async Task ValidValues_AreStored_AndReturnedOnTheRfq()
+    {
+        var rfq = await Create(_cotton, GoodTextile());
+        var values = rfq.Items.Single().SpecValues;
+        Assert.NotNull(values);
+        Assert.Equal("180", values!["gsm"]);
+        Assert.Equal("meter", values["quantityUnit"]);
+    }
+
+    [Theory]
+    [InlineData("gsm", null, ErrorCodes.RfqSpecRequired)]
+    [InlineData("gsm", "abc", ErrorCodes.RfqSpecInvalid)]
+    [InlineData("width", "-5", ErrorCodes.RfqSpecInvalid)]
+    [InlineData("fabricType", "plastic", ErrorCodes.RfqSpecInvalid)]
+    [InlineData("quantityUnit", "ton", ErrorCodes.RfqSpecInvalid)]
+    [InlineData("colour", "", ErrorCodes.RfqSpecRequired)]
+    public async Task BadValues_AreRejected_WithACode(string key, string? value, string expectedCode)
+    {
+        var spec = GoodTextile();
+        if (value is null) spec.Remove(key); else spec[key] = value;
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Create(_cotton, spec));
+        Assert.Equal(expectedCode, ex.ErrorCodes.Single().Value.Single());
+    }
+
+    [Fact]
+    public async Task ClosedSector_HasNoTemplate_FreeTextStillWorks_ValuesNotStored()
+    {
+        var rfq = await Create(_metals, new Dictionary<string, string> { ["grade"] = "60" });
+        Assert.Null(rfq.Items.Single().SpecValues);
+        Assert.True(rfq.SectorClosed);
+    }
+
+    [Fact]
+    public async Task SectorWithoutTemplate_AcceptsAnything()
+    {
+        _textiles.SpecTemplateJson = null;
+        _db.SaveChanges();
+        var rfq = await Create(_cotton, null);
+        Assert.Null(rfq.Items.Single().SpecValues);
+    }
+
+    [Fact]
+    public async Task UnknownKeys_AreDropped()
+    {
+        var spec = GoodTextile();
+        spec["hack"] = "x";
+        var rfq = await Create(_cotton, spec);
+        Assert.DoesNotContain("hack", rfq.Items.Single().SpecValues!.Keys);
+    }
+}

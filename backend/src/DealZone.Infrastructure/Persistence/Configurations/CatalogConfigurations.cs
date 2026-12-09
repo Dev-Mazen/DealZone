@@ -45,6 +45,8 @@ public class MaterialCategoryConfiguration : IEntityTypeConfiguration<MaterialCa
         builder.Property(c => c.IsOpen)
             .HasDefaultValue(true);
 
+        builder.Property(c => c.SpecTemplateJson);
+
         builder.HasOne(c => c.ParentCategory)
             .WithMany(c => c.SubCategories)
             .HasForeignKey(c => c.ParentCategoryId)

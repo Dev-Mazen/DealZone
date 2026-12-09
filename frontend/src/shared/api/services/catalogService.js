@@ -4,6 +4,10 @@ export const catalogService = {
   getCategories: () =>
     api.get('/catalog/categories').then((r) => r.data),
 
+  /** Spec templates of open sectors (closed sectors have none). */
+  getSectorTemplates: () =>
+    api.get('/catalog/sector-templates').then((r) => r.data),
+
   getCategory: (id) =>
     api.get(`/catalog/categories/${id}`).then((r) => r.data),
 

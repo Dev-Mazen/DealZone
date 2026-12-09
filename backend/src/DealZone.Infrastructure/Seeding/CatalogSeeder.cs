@@ -126,6 +126,8 @@ public static class CatalogSeeder
                 category.DescriptionAr = definition.DescriptionAr;
             if (ArabicTextRepair.IsMojibake(category.NameAr))
                 category.NameAr = definition.NameAr;
+            // Spec template drafts are seeded once; an admin-edited template is never overwritten.
+            category.SpecTemplateJson ??= DealZone.Infrastructure.Services.SpecTemplates.DefaultFor(category.Code);
         }
 
         await context.SaveChangesAsync();

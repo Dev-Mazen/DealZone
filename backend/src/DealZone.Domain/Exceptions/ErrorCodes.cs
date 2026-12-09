@@ -21,6 +21,9 @@ public static class ErrorCodes
 
     public const string FeatureDisabled = "feature.disabled";
 
+    public const string RfqSpecRequired = "rfq.spec.required";
+    public const string RfqSpecInvalid = "rfq.spec.invalid";
+
     public const string GovernorateInvalid = "governorate.invalid";
 
     public const string QuoteDepositInvalid = "quote.deposit.invalid";
