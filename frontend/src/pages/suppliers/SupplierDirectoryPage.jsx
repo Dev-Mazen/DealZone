@@ -22,6 +22,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import { featureService } from '../../shared/api/services/featureService'
 import { useGovernorates } from '../../hooks/useGovernorates'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useSectorLabel } from '../../hooks/useLabels'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -30,6 +31,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 
 export default function SupplierDirectoryPage() {
+  const sectorLabel = useSectorLabel()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
@@ -242,7 +244,7 @@ export default function SupplierDirectoryPage() {
                   <div className="flex items-center gap-2 flex-wrap text-xs mb-3">
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#1266D6] font-semibold text-[11px]">
                       <Tag size={11} />
-                      <span className="truncate max-w-[140px]">{supplier.industrySector}</span>
+                      <span className="truncate max-w-[140px]">{sectorLabel(supplier.industrySector)}</span>
                     </span>
 
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium text-[11px]">

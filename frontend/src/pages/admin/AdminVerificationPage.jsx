@@ -4,6 +4,7 @@ import { Building2, Eye, Clock, FileText, RefreshCw } from 'lucide-react'
 import { adminService } from '../../shared/api/services/adminService'
 import { formatDate } from '../../utils/format'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useSectorLabel, useEnumLabel } from '../../hooks/useLabels'
 import { Card } from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -19,6 +20,8 @@ const statusVariantMap = {
 }
 
 export default function AdminVerificationPage() {
+  const sectorLabel = useSectorLabel()
+  const label = useEnumLabel()
   const navigate = useNavigate()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
@@ -99,7 +102,7 @@ export default function AdminVerificationPage() {
                     {isAr ? 'الاسم القانوني: ' : 'Legal Name: '}
                     <span className="font-medium text-[#1E293B]">{company.legalName}</span>
                     {company.industrySector && (
-                      <span className="ms-2 text-slate-400">· {company.industrySector}</span>
+                      <span className="ms-2 text-slate-400">· {sectorLabel(company.industrySector)}</span>
                     )}
                   </p>
                   <div className="flex items-center gap-3 mt-2 flex-wrap">
@@ -107,7 +110,7 @@ export default function AdminVerificationPage() {
                       variant={statusVariantMap[company.verificationStatus] ?? 'gray'}
                       dot
                     >
-                      {company.verificationStatus}
+                      {label('verification.status', company.verificationStatus)}
                     </Badge>
                     {/* P2 A-11: documents review or field-visit candidate. */}
                     {company.verificationRoute && (

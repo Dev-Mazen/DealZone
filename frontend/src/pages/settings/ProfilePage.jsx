@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useEnumLabel } from '../../hooks/useLabels'
 import { useToast } from '../../hooks/useToast'
 import { authService } from '../../shared/api/services/authService'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -25,6 +26,7 @@ import { verificationStatusVariant } from '../../utils/format'
 import { normalizeEgyptianMobile } from '../../shared/validation/formSchemas'
 
 export default function ProfilePage() {
+  const label = useEnumLabel()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
@@ -191,9 +193,7 @@ export default function ProfilePage() {
                   )}
                   {company?.role && (
                     <Badge variant="navy">
-                      {company.role === 'Admin'
-                        ? isAr ? 'مسؤول الشركة' : 'Company Admin'
-                        : company.role}
+                      {label('role', company.role)}
                     </Badge>
                   )}
                 </div>
@@ -350,7 +350,7 @@ export default function ProfilePage() {
             title={isAr ? 'الشركة المسجلة' : 'Company'}
             action={
               <Badge variant={verificationStatusVariant(company.verificationStatus)} dot>
-                {company.verificationStatus}
+                {label('verification.status', company.verificationStatus)}
               </Badge>
             }
           />

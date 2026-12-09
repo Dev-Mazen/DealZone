@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect, useCallback, memo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import {
 import { useFormat } from '../../hooks/useFormat'
+import {
   Search,
   Package,
   Layers,
@@ -18,6 +18,7 @@ import { useFormat } from '../../hooks/useFormat'
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation, getTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel } from '../../hooks/useLabels'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useAuthStore } from '../../store/authStore'
 import { ROUTES } from '../../constants/routes'
@@ -111,7 +112,8 @@ const ProductCard = memo(function ProductCard({
   const lang = isAr ? 'ar' : 'en'
   const name = productName(product, isAr)
   const category = categoryLabel(product, isAr)
-  const unit = product.unit
+  const unitLabel = useUnitLabel()
+  const unit = unitLabel(product.unit)
   const location = [product.supplierCity, product.supplierGovernorate].filter(Boolean).join(', ')
   const description =
     product.specifications || (isAr ? product.descriptionAr : product.descriptionEn)

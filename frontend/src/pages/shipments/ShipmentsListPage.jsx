@@ -27,6 +27,7 @@ import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { formatDate } from '../../utils/format'
+import { enumLabel } from '../../hooks/useLabels'
 
 const statusVariant = {
   Pending: 'warning',
@@ -340,9 +341,7 @@ export default function ShipmentsListPage() {
                         </span>
                         {shp.arrangement && (
                           <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                            {shp.arrangement === 'SupplierArranged'
-                              ? isAr ? 'نقل المورد' : 'Supplier Logistics'
-                              : isAr ? 'شحن ديل زون' : 'DealZone Logistics'}
+                            {enumLabel('arrangement', shp.arrangement, isAr ? 'ar' : 'en')}
                           </span>
                         )}
                       </div>

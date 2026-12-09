@@ -16,6 +16,7 @@ import {
 import { adminService } from '../../shared/api/services/adminService'
 import { formatDate } from '../../utils/format'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useEnumLabel } from '../../hooks/useLabels'
 import Card, { CardHeader } from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
@@ -42,6 +43,7 @@ const statusVariants = {
 }
 
 export default function AdminVerificationDetailPage() {
+  const label = useEnumLabel()
   const { companyId } = useParams()
   const navigate = useNavigate()
   const { language, t } = useTranslation()
@@ -227,7 +229,7 @@ export default function AdminVerificationDetailPage() {
             </div>
           </div>
           <Badge variant={statusVariants[detail.verificationStatus] ?? 'gray'} dot size="lg">
-            {detail.verificationStatus}
+            {label('verification.status', detail.verificationStatus)}
           </Badge>
         </div>
 
@@ -310,7 +312,7 @@ export default function AdminVerificationDetailPage() {
                       </Badge>
                     )}
                     <Badge variant={statusVariants[doc.status] ?? 'gray'} size="sm">
-                      {doc.status}
+                      {label('docStatus', doc.status)}
                     </Badge>
                     <Button
                       variant="outline"

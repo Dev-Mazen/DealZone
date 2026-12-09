@@ -29,6 +29,7 @@ import DealContactCard from '../../components/orders/DealContactCard'
 import DirectOrderCard from '../../components/orders/DirectOrderCard'
 import DisputeCard from '../../components/orders/DisputeCard'
 import { translateErrorCodes } from '../../shared/api/axios'
+import { enumLabel } from '../../hooks/useLabels'
 
 const disputeCategories = [
   { value: 1, label: 'Quality Defect', labelAr: 'عيب في الجودة' },
@@ -717,9 +718,7 @@ export default function DealDetailPage() {
                     {shipment.shipmentNumber || (isAr ? 'شحنة' : 'Shipment')}
                   </span>
                   <p className="text-xs text-[#64748B] mt-1">
-                    {shipment.arrangement === 'SupplierArranged'
-                      ? (isAr ? 'بترتيب المورد' : 'Supplier Arranged')
-                      : (isAr ? 'بترتيب ديل زون' : 'DealZone Arranged')}
+                    {enumLabel('arrangement', shipment.arrangement, isAr ? 'ar' : 'en')}
                   </p>
                 </div>
 

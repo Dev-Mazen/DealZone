@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Handshake, Clock, Building2, Calendar, MapPin, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation, getTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
 import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { usePermissions } from '../../hooks/usePermissions'
@@ -58,6 +59,7 @@ function ActionModal({ isOpen, title, onClose, error, isAr, confirmLabel, confir
 
 export default function NegotiationDetailPage() {
   const fmt = useFormat()
+  const unitLabel = useUnitLabel()
   const { negotiationId } = useParams()
   const { language } = useTranslation()
   const isAr = language === 'ar'
@@ -168,7 +170,7 @@ export default function NegotiationDetailPage() {
   const price = neg.currentUnitPrice
   const qty = neg.quantity
   const total = neg.currentTotalPrice ?? (price || 0) * (qty || 0)
-  const unit = neg.productUnit || neg.unit || ''
+  const unit = unitLabel(neg.productUnit || neg.unit || '')
   const round = neg.revisions?.length || 1
   const prodName = isAr ? neg.productNameAr || neg.productNameEn : neg.productNameEn || neg.productNameAr
 

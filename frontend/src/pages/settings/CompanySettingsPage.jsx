@@ -22,6 +22,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import { useToast } from '../../hooks/useToast'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useSectorLabel } from '../../hooks/useLabels'
 import Card, { CardHeader } from '../../components/ui/Card'
 import Input from '../../components/ui/Input'
 import Textarea from '../../components/ui/Textarea'
@@ -56,6 +57,7 @@ const toProfileRequest = (values) => ({
 })
 
 export default function CompanySettingsPage() {
+  const sectorLabel = useSectorLabel()
   const toast = useToast()
   const qc = useQueryClient()
   const { language, t } = useTranslation()
@@ -249,7 +251,7 @@ export default function CompanySettingsPage() {
                   {isAr ? 'القطاع الصناعي (Sector)' : 'Industry Sector'}
                 </span>
                 <span className="font-bold text-[#06245B]">
-                  {company?.industrySector || '—'}
+                  {sectorLabel(company?.industrySector) || '—'}
                 </span>
               </div>
 

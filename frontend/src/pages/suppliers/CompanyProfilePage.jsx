@@ -22,6 +22,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel, useSectorLabel } from '../../hooks/useLabels'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -33,6 +34,8 @@ import VerificationLevelBadge from '../../components/verification/VerificationLe
 import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
 
 export default function CompanyProfilePage() {
+  const unitLabel = useUnitLabel()
+  const sectorLabel = useSectorLabel()
   const { companyId } = useParams()
   const navigate = useNavigate()
   const { language, t } = useTranslation()
@@ -143,7 +146,7 @@ export default function CompanyProfilePage() {
               <div className="flex items-center gap-2 flex-wrap pt-2 text-xs">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#1266D6] font-semibold">
                   <Tag size={12} />
-                  <span>{profile.industrySector}</span>
+                  <span>{sectorLabel(profile.industrySector)}</span>
                 </span>
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
@@ -276,7 +279,7 @@ export default function CompanyProfilePage() {
                           <span className="text-sm font-extrabold text-[#06245B]">
                             {p.pricingMode === 2
                               ? (isAr ? 'قابل للتفاوض' : 'Negotiable')
-                              : `${formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / ${p.unit}`}
+                              : `${formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / ${unitLabel(p.unit)}`}
                           </span>
                         </div>
                         <Button
@@ -514,7 +517,7 @@ export default function CompanyProfilePage() {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
                 <span className="text-slate-500">{isAr ? 'القطاع الأساسي:' : 'Primary Sector:'}</span>
                 <strong className="text-[#06245B] truncate max-w-[150px]">
-                  {profile.industrySector}
+                  {sectorLabel(profile.industrySector)}
                 </strong>
               </div>
 

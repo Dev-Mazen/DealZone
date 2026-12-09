@@ -129,7 +129,8 @@ public record DealSummaryResponse(
     bool? ShippingIncluded = null,
     string DealSource = "Rfq",
     Guid? DirectPurchaseId = null,
-    string? DirectPurchaseNumber = null);
+    string? DirectPurchaseNumber = null,
+    string? MaterialCategoryAr = null);
 
 public record DealDetailResponse(
     Guid Id,

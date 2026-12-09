@@ -388,7 +388,7 @@ export default function DealsListPage() {
                             {deal.dealNumber}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                            {deal.materialCategory || 'Raw Materials'}
+                            {(isAr ? deal.materialCategoryAr || deal.materialCategory : deal.materialCategory || deal.materialCategoryAr) || tx('deal.category.none')}
                           </span>
                         </div>
                         <h3 className="font-bold text-[#06245B] text-base leading-snug line-clamp-1 group-hover:text-[#1266D6] transition-colors">

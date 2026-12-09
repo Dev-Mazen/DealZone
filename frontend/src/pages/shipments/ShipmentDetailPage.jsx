@@ -1,8 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Truck, Package, MapPin, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Truck, Package, MapPin, Clock } from 'lucide-react'
 import { shipmentService } from '../../shared/api/services/dealService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useEnumLabel } from '../../hooks/useLabels'
 import { formatDate, formatDateTime, shipmentStatusVariant } from '../../utils/format'
 import Badge from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -12,7 +13,9 @@ import EmptyState from '../../components/ui/EmptyState'
 export default function ShipmentDetailPage() {
   const { shipmentId } = useParams()
   const navigate = useNavigate()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
+  const label = useEnumLabel()
+  const Back = language === 'ar' ? ArrowRight : ArrowLeft
 
   const { data: shipment, isLoading } = useQuery({
     queryKey: ['shipment', shipmentId],
@@ -26,8 +29,8 @@ export default function ShipmentDetailPage() {
     return (
       <EmptyState
         icon={Truck}
-        title="Shipment Not Found"
-        description="This shipment does not exist or you don't have access."
+        title={t('shipmentPage.notFound.title')}
+        description={t('shipmentPage.notFound.body')}
       />
     )
   }
@@ -42,20 +45,20 @@ export default function ShipmentDetailPage() {
         onClick={() => navigate(-1)}
         className="flex items-center gap-2 text-sm text-[#64748B] hover:text-[#06245B] transition-colors"
       >
-        <ArrowLeft size={16} />
-        Back
+        <Back size={16} />
+        {t('shipmentPage.back')}
       </button>
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-[#06245B]">
-            Shipment #{shipment.shipmentNumber || shipment.id?.slice(0, 8).toUpperCase()}
+            {t('shipmentPage.title', { number: shipment.shipmentNumber || shipment.id?.slice(0, 8).toUpperCase() })}
           </h1>
           <div className="flex items-center gap-3 mt-2">
-            <Badge variant={statusVariant} dot>{shipment.status}</Badge>
+            <Badge variant={statusVariant} dot>{label('legacyShipment.status', shipment.status)}</Badge>
             <span className="text-sm text-[#64748B]">
-              {isSupplierArranged ? '🚚 Supplier Arranged' : '🏢 DealZone Arranged'}
+              {isSupplierArranged ? '🚚 ' : '🏢 '}{label('arrangement', isSupplierArranged ? 'SupplierArranged' : 'DealZoneArranged')}
             </span>
           </div>
         </div>
@@ -64,7 +67,7 @@ export default function ShipmentDetailPage() {
       {/* Details */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
-          <CardHeader title="Tracking Information" />
+          <CardHeader title={t('shipmentPage.tracking')} />
           <div className="space-y-3 text-sm">
             {shipment.trackingNumber ? (
               <>
@@ -74,35 +77,35 @@ export default function ShipmentDetailPage() {
                 </div>
                 {shipment.carrierName && (
                   <div className="text-[#64748B]">
-                    <span className="font-medium">Carrier:</span> {shipment.carrierName}
+                    <span className="font-medium">{t('shipmentPage.carrier')}:</span> {shipment.carrierName}
                   </div>
                 )}
               </>
             ) : (
-              <p className="text-[#94A3B8]">No tracking number assigned yet</p>
+              <p className="text-[#94A3B8]">{t('shipmentPage.noTracking')}</p>
             )}
 
             {shipment.estimatedDeliveryDateUtc && (
               <div className="flex items-center gap-2 text-[#64748B]">
                 <Clock size={14} />
-                <span>Est. delivery: {formatDate(shipment.estimatedDeliveryDateUtc, language)}</span>
+                <span>{t('shipmentPage.eta', { date: formatDate(shipment.estimatedDeliveryDateUtc, language) })}</span>
               </div>
             )}
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="Shipment Details" />
+          <CardHeader title={t('shipmentPage.details')} />
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-[#64748B]">Created</span>
+              <span className="text-[#64748B]">{t('shipmentPage.created')}</span>
               <span className="text-[#06245B] font-medium">
                 {formatDate(shipment.createdAtUtc || shipment.createdAt, language)}
               </span>
             </div>
             {(shipment.shippingProviderName || shipment.shippingProvider) && (
               <div className="flex justify-between">
-                <span className="text-[#64748B]">Provider</span>
+                <span className="text-[#64748B]">{t('shipmentPage.provider')}</span>
                 <span className="text-[#06245B] font-medium">
                   {shipment.shippingProviderName || shipment.shippingProvider?.name}
                 </span>
@@ -110,7 +113,7 @@ export default function ShipmentDetailPage() {
             )}
             {shipment.notes && (
               <div className="mt-3 pt-3 border-t border-[rgba(6,36,91,0.06)]">
-                <p className="text-[#64748B] text-xs mb-1">Notes</p>
+                <p className="text-[#64748B] text-xs mb-1">{t('shipmentPage.notes')}</p>
                 <p className="text-[#475569]">{shipment.notes}</p>
               </div>
             )}
@@ -121,7 +124,7 @@ export default function ShipmentDetailPage() {
       {/* Tracking events timeline */}
       {shipment.trackingEvents?.length > 0 && (
         <Card>
-          <CardHeader title="Tracking History" />
+          <CardHeader title={t('shipmentPage.history')} />
           <div className="space-y-0">
             {shipment.trackingEvents.map((event, idx) => (
               <div key={event.id ?? idx} className="flex gap-4">
@@ -135,7 +138,7 @@ export default function ShipmentDetailPage() {
 
                 <div className="pb-4">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#06245B]">{event.status}</span>
+                    <span className="text-sm font-semibold text-[#06245B]">{label('legacyShipment.status', event.status)}</span>
                     {event.location && (
                       <span className="flex items-center gap-1 text-xs text-[#64748B]">
                         <MapPin size={12} />

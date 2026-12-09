@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { X, Handshake, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
 import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { useToast } from '../../hooks/useToast'
@@ -28,6 +29,7 @@ export default function NegotiationOfferModal({
   const [proposedUnitPrice, setProposedUnitPrice] = useState(product?.unitPrice || 1000)
   const [currency] = useState(product?.currency || 'EGP')
   const fmt = useFormat()
+  const unitLabel = useUnitLabel()
   const [targetDeliveryDate, setTargetDeliveryDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + (product?.deliveryLeadTimeDays || 14))
@@ -41,7 +43,7 @@ export default function NegotiationOfferModal({
   if (!isOpen || !product) return null
 
   const prodName = isAr ? product.nameAr : (product.nameEn || product.nameAr)
-  const unit = product.unit || 'ton'
+  const unit = unitLabel(product.unit)
   const moq = product.minimumOrderQuantity || 1
   const numQty = Number(proposedQuantity) || 0
   const numPrice = Number(proposedUnitPrice) || 0

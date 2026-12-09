@@ -1117,7 +1117,9 @@ public class DealService : IDealService
             shippingIncluded,
             deal.Source.ToString(),
             deal.DirectPurchaseId,
-            deal.DirectPurchase?.PurchaseNumber);
+            deal.DirectPurchase?.PurchaseNumber,
+            // P2 T-05: the category name in both languages; the UI picks by language.
+            deal.Rfq?.TargetCategory?.NameAr ?? deal.Rfq?.TargetCategory?.NameEn);
     }
 
     private static DealDetailResponse MapToDetailResponse(Deal deal, Guid? callerCompanyId)

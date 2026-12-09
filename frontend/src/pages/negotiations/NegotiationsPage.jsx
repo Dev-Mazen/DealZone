@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Handshake, ArrowRight, ArrowLeft, Clock, Building2, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel } from '../../hooks/useLabels'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -34,6 +35,7 @@ export default function NegotiationsPage() {
   const filterParam = params.get('f')
   const filter = FILTERS.includes(filterParam) ? filterParam : 'all'
   const fmt = useFormat()
+  const unitLabel = useUnitLabel()
   const Arrow = isAr ? ArrowLeft : ArrowRight
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -174,7 +176,7 @@ export default function NegotiationsPage() {
               : { label: t('المورد', 'Supplier'), name: neg.supplierCompanyName, to: `/suppliers/${neg.supplierCompanyId}`, ok: !!neg.supplierCompanyId }
             const price = neg.currentProposedUnitPrice ?? neg.currentUnitPrice
             const qty = neg.currentProposedQuantity ?? neg.quantity
-            const unit = neg.productUnit || neg.unit
+            const unit = unitLabel(neg.productUnit || neg.unit)
             const total = typeof price === 'number' && typeof qty === 'number' ? price * qty : null
 
             return (

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useAuthStore } from '../../store/authStore'
@@ -667,6 +668,7 @@ function ProductCardSkeleton() {
 }
 
 export default function SupplierProductsPage() {
+  const unitLabel = useUnitLabel()
   const { language } = useTranslation()
   const isAr = language === 'ar'
   const t = (ar, en) => (isAr ? ar : en)
@@ -941,7 +943,7 @@ export default function SupplierProductsPage() {
                     {fixed && p.unitPrice != null ? (
                       <span className="font-extrabold text-[#06245B] text-base text-end">
                         {fmt.currency(p.unitPrice, p.currency)}
-                        {p.unit && <span className="font-normal text-xs text-slate-400"> / {p.unit}</span>}
+                        {p.unit && <span className="font-normal text-xs text-slate-400"> / {unitLabel(p.unit)}</span>}
                       </span>
                     ) : (
                       <span className="text-xs font-bold text-amber-700">{t('السعر عند الطلب', 'Price on request')}</span>
@@ -950,8 +952,8 @@ export default function SupplierProductsPage() {
 
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[
-                      [t('الحد الأدنى', 'MOQ'), `${nf.format(p.minimumOrderQuantity)} ${p.unit || ''}`],
-                      [t('المخزون', 'Stock'), p.availableQuantity != null ? `${nf.format(p.availableQuantity)} ${p.unit || ''}` : '—'],
+                      [t('الحد الأدنى', 'MOQ'), `${nf.format(p.minimumOrderQuantity)} ${unitLabel(p.unit)}`],
+                      [t('المخزون', 'Stock'), p.availableQuantity != null ? `${nf.format(p.availableQuantity)} ${unitLabel(p.unit)}` : '—'],
                       [t('التسليم', 'Lead time'), p.deliveryLeadTimeDays > 0 ? t(`${p.deliveryLeadTimeDays} يوم`, `${p.deliveryLeadTimeDays} d`) : '—'],
                     ].map(([label, value]) => (
                       <div key={label} className="rounded-xl bg-slate-50 border border-slate-100 py-2 px-1">
