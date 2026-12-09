@@ -280,7 +280,8 @@ public class RfqService : IRfqService
             canSeeBuyerContact = deals.Any(d => ContactVisibility.CanSeeBuyerContact(callerCompany.Id, rfq.BuyerCompanyId, false, d));
         }
 
-        return MapToDetailResponse(rfq, isOwner, canSeeBuyerContact: canSeeBuyerContact);
+        return MapToDetailResponse(rfq, isOwner, canSeeBuyerContact: canSeeBuyerContact,
+            sectorClosed: await IsSectorClosedAsync(rfq, cancellationToken));
     }
 
     // -------------------------------------------------------------------------
@@ -366,6 +367,14 @@ public class RfqService : IRfqService
             .Include(r => r.Items)
             .Where(r => r.Status == RfqStatus.Published && r.ClosingDateUtc > now)
             .VisibleToSupplier(callerCompany.Id);
+
+        // Sector gate: RFQs that only concern closed sectors are not offered to suppliers.
+        var closedCategoryIds = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
+        if (closedCategoryIds.Count > 0)
+        {
+            query = query.Where(r => r.Items.Any(i => !closedCategoryIds.Contains(i.CategoryId))
+                                     || (r.TargetCategoryId != null && !closedCategoryIds.Contains(r.TargetCategoryId.Value)));
+        }
 
         if (filter.CategoryId.HasValue)
         {
@@ -641,6 +650,13 @@ public class RfqService : IRfqService
     /// </summary>
     private async Task NotifySuppliersOfPublishedRfqAsync(Rfq rfq, CancellationToken cancellationToken)
     {
+        // Sector gate: an RFQ in a closed sector is stored as demand but not sent to any supplier.
+        if (await IsSectorClosedAsync(rfq, cancellationToken))
+        {
+            _logger.LogInformation("RFQ {RfqNumber} is in a closed sector: stored, not routed.", rfq.RfqNumber);
+            return;
+        }
+
         // If targeted RFQ, notify only the target company's eligible users (Owner, Admin, SalesManager)
         if (rfq.TargetSupplierCompanyId.HasValue)
         {
@@ -684,6 +700,15 @@ public class RfqService : IRfqService
                     cancellationToken);
             }
         }
+    }
+
+    /// <summary>True when none of the RFQ's categories (items + target) belongs to an open sector.</summary>
+    private async Task<bool> IsSectorClosedAsync(Rfq rfq, CancellationToken cancellationToken)
+    {
+        var ids = rfq.Items.Select(i => i.CategoryId).ToList();
+        if (rfq.TargetCategoryId.HasValue) ids.Add(rfq.TargetCategoryId.Value);
+        var closed = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
+        return closed.Count > 0 && SectorGate.IsRfqInClosedSector(ids, closed);
     }
 
     private async Task<(Company company, CompanyMember member)> RequireApprovedCompanyAsync(CancellationToken cancellationToken)
@@ -821,7 +846,8 @@ public class RfqService : IRfqService
         int activeOffersCount = activeOffers.Count;
 
         var isOwner = rfq.BuyerCompanyId == callerCompanyId;
-        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount, canSeeBuyerContact: isOwner);
+        return MapToDetailResponse(rfq, isOwner, lowestAmount, activeOffersCount, canSeeBuyerContact: isOwner,
+            sectorClosed: await IsSectorClosedAsync(rfq, cancellationToken));
     }
 
     private static string GenerateRfqNumber(DateTimeOffset date)
@@ -836,7 +862,8 @@ public class RfqService : IRfqService
         bool isOwner,
         decimal? lowestActiveOfferAmount = null,
         int activeOffersCount = 0,
-        bool canSeeBuyerContact = false)
+        bool canSeeBuyerContact = false,
+        bool sectorClosed = false)
     {
         var items = rfq.Items
             .OrderBy(i => i.LineNumber)
@@ -895,7 +922,8 @@ public class RfqService : IRfqService
             rfq.AwardRationale,
             rfq.TargetSupplierCompanyId,
             rfq.TargetSupplierCompany?.TradeName ?? rfq.TargetSupplierCompany?.LegalName,
-            OrderStatusTransitions.ForRfq(rfq.Status == RfqStatus.Published, activeOffersCount)?.ToString());
+            OrderStatusTransitions.ForRfq(rfq.Status == RfqStatus.Published, activeOffersCount)?.ToString(),
+            sectorClosed);
     }
 
     private static RfqSummaryResponse MapToSummaryResponse(Rfq rfq)

@@ -64,6 +64,18 @@ public class RfqSupplierRouter : IRfqSupplierRouter
             _logger.LogWarning("RFQ {RfqId} has no known category; it is not routed to any supplier.", rfqId);
             return [];
         }
+
+        // Sector gate: never route into a closed sector.
+        var closedRoots = await _context.MaterialCategories.AsNoTracking()
+            .Where(c => c.ParentCategoryId == null && !c.IsOpen)
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken);
+        sectorRootIds.ExceptWith(closedRoots);
+        if (sectorRootIds.Count == 0)
+        {
+            _logger.LogInformation("RFQ {RfqId} is only in closed sectors; it is not routed.", rfqId);
+            return [];
+        }
         var sectorCategoryIds = categories.Where(c => sectorRootIds.Contains(RootOf(c.Id))).Select(c => c.Id).ToHashSet();
 
         var eligibleIds = await _context.Companies

@@ -325,7 +325,7 @@ export default function MarketplacePage() {
   const categories = useMemo(
     () =>
       (apiCategories || []).filter((c) =>
-        c.isMarketplaceAllowed ?? true
+        (c.isMarketplaceAllowed ?? true) && c.isOpen !== false
       ),
     [apiCategories]
   )

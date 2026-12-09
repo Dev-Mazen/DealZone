@@ -9,6 +9,7 @@ import {
 import { rfqService } from '../shared/api/services/rfqService'
 import { offerService } from '../shared/api/services/offerService'
 import { useTranslation } from '../hooks/useTranslation'
+import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
 import Button from '../components/ui/Button'
@@ -149,6 +150,7 @@ export default function RfqDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
+      {rfq.isOwner && rfq.sectorClosed && <ClosedSectorNotice />}
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div className="flex items-start gap-3">

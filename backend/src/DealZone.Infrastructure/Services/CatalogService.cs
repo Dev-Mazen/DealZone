@@ -61,7 +61,7 @@ public class CatalogService : ICatalogService
         var allowedCodes = GetAllowedMarketplaceCodes();
         var rootCategories = allCategories
             .Where(c => c.ParentCategoryId == null)
-            .Select(c => MapCategoryTree(c, allCategories, allowedCodes))
+            .Select(c => MapCategoryTree(c, allCategories, allowedCodes, true))
             .ToList();
 
         return rootCategories;
@@ -358,6 +358,13 @@ public class CatalogService : ICatalogService
         var supportedCategoryCodes = MarketplaceCategories.SupportedCodes;
         query = query.Where(m => m.Category != null && m.Category.IsActive && !m.Category.IsArchived && supportedCategoryCodes.Contains(m.Category.Code.ToUpper()));
 
+        // Sector gate: materials of a closed sector are not shown.
+        var closedForMaterials = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
+        if (closedForMaterials.Count > 0)
+        {
+            query = query.Where(m => !closedForMaterials.Contains(m.CategoryId));
+        }
+
         if (filter.ActiveOnly == true)
         {
             query = query.Where(m => m.IsActive && !m.IsArchived);
@@ -602,13 +609,14 @@ public class CatalogService : ICatalogService
     // Mapping Helpers
     // -------------------------------------------------------------------------
 
-    private static CategoryDto MapCategoryTree(MaterialCategory category, List<MaterialCategory> all, IReadOnlyList<string> allowedCodes)
+    private static CategoryDto MapCategoryTree(MaterialCategory category, List<MaterialCategory> all, IReadOnlyList<string> allowedCodes, bool parentOpen)
     {
+        var isOpen = parentOpen && category.IsOpen;
         var subCategories = all
             .Where(c => c.ParentCategoryId == category.Id)
             .OrderBy(c => c.DisplayOrder)
             .ThenBy(c => c.NameEn)
-            .Select(c => MapCategoryTree(c, all, allowedCodes))
+            .Select(c => MapCategoryTree(c, all, allowedCodes, isOpen))
             .ToList();
 
         var isMarketplace = allowedCodes.Any(a => a.Equals(category.Code, StringComparison.OrdinalIgnoreCase));
@@ -625,7 +633,8 @@ public class CatalogService : ICatalogService
             category.IsActive,
             category.IsArchived,
             subCategories,
-            isMarketplace);
+            isMarketplace,
+            isOpen);
     }
 
     private CategoryDto MapCategory(MaterialCategory category)
@@ -649,7 +658,8 @@ public class CatalogService : ICatalogService
             category.IsActive,
             category.IsArchived,
             subCategories,
-            isMarketplace);
+            isMarketplace,
+            category.IsOpen);
     }
 
     private static MaterialDto MapMaterial(Material material)
@@ -750,6 +760,13 @@ public class CatalogService : ICatalogService
         // Only products in the supported marketplace categories from server configuration
         var supportedCodes = GetAllowedMarketplaceCodes();
         query = query.Where(p => supportedCodes.Contains(p.Category.Code.ToUpper()));
+
+        // Sector gate: products of a closed sector are not shown (the admin view is unfiltered).
+        var closedCategoryIds = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
+        if (closedCategoryIds.Count > 0)
+        {
+            query = query.Where(p => !closedCategoryIds.Contains(p.CategoryId));
+        }
 
         if (filter.CategoryId.HasValue)
         {

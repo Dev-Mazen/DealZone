@@ -100,7 +100,8 @@ public record RfqDetailResponse(
     string? AwardRationale = null,
     Guid? TargetSupplierCompanyId = null,
     string? TargetSupplierCompanyName = null,
-    string? OrderStatus = null);
+    string? OrderStatus = null,
+    bool SectorClosed = false);
 
 public record RfqSummaryResponse(
     Guid Id,

@@ -55,6 +55,10 @@ export const adminService = {
   getGovernorateStats: (params) =>
     api.get('/admin/analytics/governorates', { params }).then((r) => r.data),
 
+  // Sector gate: list sectors with demand, open or close one
+  getSectors: () => api.get('/admin/sectors').then((r) => r.data),
+  setSectorOpen: (id, isOpen) => api.put(`/admin/sectors/${id}/open`, { isOpen }).then((r) => r.data),
+
   exportCompaniesCsv: () =>
     api.get('/admin/analytics/export/companies', { responseType: 'blob' }).then((r) => r.data),
 

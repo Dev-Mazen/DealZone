@@ -14,7 +14,8 @@ public record CategoryDto(
     bool IsActive,
     bool IsArchived,
     IReadOnlyList<CategoryDto> SubCategories,
-    bool IsMarketplaceAllowed = false);
+    bool IsMarketplaceAllowed = false,
+    bool IsOpen = true);
 
 public record CategorySummaryDto(
     Guid Id,

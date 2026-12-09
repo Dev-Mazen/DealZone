@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -9,6 +9,7 @@ import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useGovernorates } from '../hooks/useGovernorates'
 import { useTranslation } from '../hooks/useTranslation'
+import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
 import Button from '../components/ui/Button'
@@ -348,6 +349,14 @@ export default function CreateRfqPage() {
     return flat
   }, [categories])
 
+  // Sector gate: tell the buyer early when every chosen category is in a sector that is not open yet.
+  const watchedItems = useWatch({ control, name: 'items' })
+  const sectorClosed = useMemo(() => {
+    const chosen = (watchedItems || []).map((i) => i?.categoryId).filter(Boolean)
+    if (!chosen.length) return false
+    return chosen.every((id) => flatCategories.find((c) => c.id === id)?.isOpen === false)
+  }, [watchedItems, flatCategories])
+
   const createMutation = useMutation({
     mutationFn: (data) => rfqService.create(data),
     onSuccess: (rfq) => {
@@ -602,6 +611,8 @@ export default function CreateRfqPage() {
             </div>
           </details>
         </Card>
+
+        {sectorClosed && <ClosedSectorNotice />}
 
         {/* Actions: two explicit buttons instead of a checkbox */}
         <div className="sticky bottom-3 bg-white/95 backdrop-blur rounded-xl border border-[rgba(6,36,91,0.08)] shadow-lg p-4 flex flex-wrap items-center justify-end gap-3">

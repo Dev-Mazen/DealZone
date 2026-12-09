@@ -143,6 +143,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddScoped<IGovernorateDirectory, GovernorateDirectory>();
         services.AddScoped<DealZone.Application.Admin.DTOs.IGovernorateStatsService, GovernorateStatsService>();
+        services.AddScoped<DealZone.Application.Admin.DTOs.ISectorAdminService, SectorAdminService>();
 
         // SMTP settings
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));

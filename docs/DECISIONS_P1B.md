@@ -133,3 +133,20 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
 - **References and sample notes:** business names only. The contact-info filter blocks phone numbers, emails and links.
 - **Routing:** unchanged rule (Approved suppliers). Both levels receive RFQs; a test checks a field-verified supplier without a CR.
 - **Legacy (not changed):** the old English-only approval notification and the inline AR/EN texts in older verification pages. All new texts are in i18n.
+
+## Item 15: sector gate (open / close a sector from the admin)
+- **Sector = a root material category.** New column `MaterialCategories.IsOpen` (bit, default 1). Migration `AddSectorIsOpen` is additive with a Down. Tested up → down → up on `DealZoneDb_P1Test`; 15 deals and 14 RFQs intact.
+- **Backfill (a visible behaviour change):** the migration closes every root sector except `TEXTILES` (on the test copy: METALS, FOOD, CHEMICALS, POLYMERS), because only textiles is open now. Nothing is deleted. The admin can reopen any sector. The seeder creates new Food/Metals roots closed.
+- **What "closed" does:**
+  - Products and materials of the sector are not listed in the marketplace/catalog. The admin product view is unfiltered.
+  - An RFQ is still accepted and stored; it is not routed to suppliers, no supplier is notified, and it is not offered in supplier discovery.
+  - An RFQ with categories in several sectors is routed only into the open ones. It counts as closed only when none of its categories is in an open sector (`RfqDetailResponse.SectorClosed`).
+  - The buyer sees "We saved your request and we'll contact you. We can't promise offers until the sector opens." on the form (once a closed category is picked) and on the RFQ page. No promise of offers.
+  - Existing deals, POs and shipments in a closed sector continue as they are.
+- **Admin:** `GET /api/v1/admin/sectors` and `PUT /api/v1/admin/sectors/{id}/open` (SystemAdmin). Page `/admin/sectors`: status, RFQs received, distinct buyers and active products per sector (the demand signal for the Stage-Gate), with a confirm step. Only root categories can be toggled. Each change is logged with the admin id.
+- **One rule in one place:** `SectorGate` (closed category ids, "RFQ is in a closed sector").
+- **Not in this item (flagged):**
+  - The supplier directory is not filtered by sector: suppliers have no category link yet (P1-4 only added profile facts). Demo metals suppliers still show there.
+  - "RFQs with no quote after 24 hours" (admin) is a separate row of the review and is not built here.
+  - No audit-table row for the toggle, only a log line.
+- **Test note:** 126 endpoint integration tests are blocked by the SQL isolation guard (`DEALZONE_TEST_SQL_*` needs an operator approval GUID). They were not run and no approval was invented. The 199 tests that don't need it pass.

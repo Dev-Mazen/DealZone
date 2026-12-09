@@ -79,7 +79,8 @@ public static class CatalogSeeder
                 DescriptionEn = "Raw agricultural commodities, food ingredients, and food processing inputs",
                 DisplayOrder = 2,
                 IsActive = true,
-                IsArchived = false
+                IsArchived = false,
+                IsOpen = false // closed until the admin opens the sector
             };
             context.MaterialCategories.Add(foodCategory);
         }
@@ -103,7 +104,8 @@ public static class CatalogSeeder
                 DescriptionEn = "Industrial metals, steel, rebar, structural sections, and alloys",
                 DisplayOrder = 3,
                 IsActive = true,
-                IsArchived = false
+                IsArchived = false,
+                IsOpen = false // closed until the admin opens the sector
             };
             context.MaterialCategories.Add(metalsCategory);
         }

@@ -16,6 +16,12 @@ public class MaterialCategory : BaseEntity
     public int DisplayOrder { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsArchived { get; set; } = false;
+
+    /// <summary>
+    /// Sector gate (meaningful on root categories = sectors). A closed sector is hidden from the marketplace
+    /// and is not routed to suppliers; RFQs for it are still accepted and stored as demand. Managed by the admin.
+    /// </summary>
+    public bool IsOpen { get; set; } = true;
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public ICollection<MaterialCategory> SubCategories { get; set; } = [];

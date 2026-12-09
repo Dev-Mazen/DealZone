@@ -95,7 +95,7 @@ export default function CatalogPage() {
   const categories = useMemo(() => {
     const list = apiCategories || []
     const allowed = ['METALS', 'TEXTILES', 'FOOD']
-    return list.filter((c) => allowed.includes(c.code?.toUpperCase()))
+    return list.filter((c) => allowed.includes(c.code?.toUpperCase()) && c.isOpen !== false)
   }, [apiCategories])
 
   // Map products by material ID to retrieve supplier information
