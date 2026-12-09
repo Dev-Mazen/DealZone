@@ -28,7 +28,7 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { verificationStatusVariant, formatDate } from '../../utils/format'
-import { getGovernorateOptions, normalizeGovernorate } from '../../constants/governorates'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { PageSpinner } from '../../components/ui/Spinner'
 import CompanyMembersTab from './CompanyMembersTab'
 
@@ -45,6 +45,7 @@ export default function CompanySettingsPage() {
   const qc = useQueryClient()
   const { language } = useTranslation()
   const isAr = language === 'ar'
+  const { options: governorateOptions, normalize: normalizeGovernorate } = useGovernorates(isAr)
   const { canEditCompanyProfile, hasCompany } = usePermissions()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') || 'profile'
@@ -284,7 +285,7 @@ export default function CompanySettingsPage() {
                       {...register('governorate')}
                     >
                       <option value="">{isAr ? 'اختر المحافظة...' : 'Select Governorate...'}</option>
-                      {getGovernorateOptions(isAr).map((g) => (
+                      {governorateOptions.map((g) => (
                         <option key={g.key} value={g.value}>
                           {g.label}
                         </option>

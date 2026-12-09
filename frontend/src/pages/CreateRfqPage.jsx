@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Plus, Trash2, AlertCircle, Package, CheckCircle2, Building2 } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
-import { GOVERNORATES } from '../constants/governorates'
+import { useGovernorates } from '../hooks/useGovernorates'
 import { useTranslation } from '../hooks/useTranslation'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
@@ -261,6 +261,7 @@ export default function CreateRfqPage() {
   const { language } = useTranslation()
   const isAr = language === 'ar'
   const t = (ar, en) => (isAr ? ar : en)
+  const { options: governorateOptions } = useGovernorates(isAr)
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -360,14 +361,13 @@ export default function CreateRfqPage() {
 
   const submit = useCallback(
     (publishImmediately) => (data) => {
-      const govAr = GOVERNORATES.find((g) => g.value === data.deliveryGovernorate)
       createMutation.mutate({
         title: data.title,
         // derived from the first line item instead of asking the user twice
         targetCategoryId: data.items[0]?.categoryId || undefined,
         deliveryGovernorate: data.deliveryGovernorate,
         // city is optional in the UI; fall back to the governorate so the API still gets a value
-        deliveryCity: data.deliveryCity?.trim() || govAr?.value || data.deliveryGovernorate,
+        deliveryCity: data.deliveryCity?.trim() || data.deliveryGovernorate,
         deliveryAddress: data.deliveryAddress,
         closingDateUtc: new Date(data.closingDateUtc).toISOString(),
         requiredDeliveryDateUtc: data.requiredDeliveryDateUtc
@@ -495,9 +495,9 @@ export default function CreateRfqPage() {
               <label className={labelClass}>{t('المحافظة', 'Governorate')} *</label>
               <select {...register('deliveryGovernorate')} className={selectClass}>
                 <option value="">{t('اختر المحافظة', 'Select governorate')}</option>
-                {GOVERNORATES.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {isAr ? g.ar : g.en}
+                {governorateOptions.map((g) => (
+                  <option key={g.key} value={g.value}>
+                    {g.label}
                   </option>
                 ))}
               </select>

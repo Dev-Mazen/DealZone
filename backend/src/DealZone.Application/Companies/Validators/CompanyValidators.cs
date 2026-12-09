@@ -1,13 +1,19 @@
 using DealZone.Application.Companies.DTOs;
+using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Common.Validation;
 using DealZone.Domain.Common;
+using DealZone.Domain.Exceptions;
 using FluentValidation;
 
 namespace DealZone.Application.Companies.Validators;
 
 public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequest>
 {
-    public CreateCompanyRequestValidator()
+    private readonly IGovernorateDirectory? _governorates;
+
+    public CreateCompanyRequestValidator(IGovernorateDirectory? governorates = null)
     {
+        _governorates = governorates;
         RuleFor(x => x.LegalName)
             .NotEmpty().WithMessage("Company legal name is required.")
             .MaximumLength(200).WithMessage("Legal name cannot exceed 200 characters.");
@@ -26,7 +32,7 @@ public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequ
 
         RuleFor(x => x.Governorate)
             .NotEmpty().WithMessage("Governorate is required.")
-            .Must(EgyptGovernorates.IsValid).WithMessage("Governorate must be a valid Egyptian governorate.")
+            .Must(v => GovernorateRule.IsKnown(_governorates, v)).WithMessage(GovernorateRule.InvalidMessage).WithErrorCode(ErrorCodes.GovernorateInvalid)
             .MaximumLength(100).WithMessage("Governorate cannot exceed 100 characters.");
 
         RuleFor(x => x.Description)
@@ -75,8 +81,11 @@ public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequ
 
 public class UpdateCompanyProfileRequestValidator : AbstractValidator<UpdateCompanyProfileRequest>
 {
-    public UpdateCompanyProfileRequestValidator()
+    private readonly IGovernorateDirectory? _governorates;
+
+    public UpdateCompanyProfileRequestValidator(IGovernorateDirectory? governorates = null)
     {
+        _governorates = governorates;
         RuleFor(x => x.TradeName)
             .NotEmpty().WithMessage("Trade name is required.")
             .MaximumLength(200).WithMessage("Trade name cannot exceed 200 characters.");
@@ -87,7 +96,7 @@ public class UpdateCompanyProfileRequestValidator : AbstractValidator<UpdateComp
 
         RuleFor(x => x.Governorate)
             .NotEmpty().WithMessage("Governorate is required.")
-            .Must(EgyptGovernorates.IsValid).WithMessage("Governorate must be a valid Egyptian governorate.")
+            .Must(v => GovernorateRule.IsKnown(_governorates, v)).WithMessage(GovernorateRule.InvalidMessage).WithErrorCode(ErrorCodes.GovernorateInvalid)
             .MaximumLength(100).WithMessage("Governorate cannot exceed 100 characters.");
 
         RuleFor(x => x.Description)

@@ -30,6 +30,9 @@ export const adminService = {
   // Analytics & Reporting
   getAnalytics: (params) =>
     api.get('/admin/analytics', { params }).then((r) => r.data),
+  // RFQs per governorate and quoted share: params { fromDate, toDate, sector }
+  getGovernorateStats: (params) =>
+    api.get('/admin/analytics/governorates', { params }).then((r) => r.data),
 
   exportCompaniesCsv: () =>
     api.get('/admin/analytics/export/companies', { responseType: 'blob' }).then((r) => r.data),

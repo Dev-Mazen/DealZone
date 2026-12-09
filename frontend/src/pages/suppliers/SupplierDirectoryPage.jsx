@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
 import { featureService } from '../../shared/api/services/featureService'
-import { governorateOptions } from '../../constants/governorates'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
@@ -46,7 +46,7 @@ export default function SupplierDirectoryPage() {
     queryFn: featureService.getIndustrySectors,
     staleTime: 5 * 60 * 1000,
   })
-  const governorates = useMemo(() => governorateOptions(isAr), [isAr])
+  const { options: governorates } = useGovernorates(isAr)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['suppliers', 'directory', { search, industrySector, governorate, pageNumber, pageSize }],

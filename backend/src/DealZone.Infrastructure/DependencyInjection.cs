@@ -139,6 +139,11 @@ public static class DependencyInjection
         services.AddSingleton<IFeatureFlags, ConfigurationFeatureFlags>();
         services.AddSingleton<IIndustrySectorCatalog, ConfigurationIndustrySectorCatalog>();
 
+        // Governorates as data (cached)
+        services.AddMemoryCache();
+        services.AddScoped<IGovernorateDirectory, GovernorateDirectory>();
+        services.AddScoped<DealZone.Application.Admin.DTOs.IGovernorateStatsService, GovernorateStatsService>();
+
         // SMTP settings
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
 

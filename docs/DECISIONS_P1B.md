@@ -31,3 +31,27 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
   - The public profile shows it only to the company itself or the admin.
   - The catalog product's supplier name now uses the trade name instead of the legal name.
 - The admin pages (verification) still show it.
+
+## Item 19: governorates as a table
+- **New table `Governorates`:** `Code` (stable key, e.g. `cairo`), `NameAr`, `NameEn`, `CountryCode` ("EG" by default), `IsActive`, `SortOrder`, `Aliases` (old spellings such as "Fayoum" or "Monufia", used only to map old values).
+  - Seeded with the 27 governorates from the same source the frontend used (`EgyptGovernorates` = `constants/governorates.js`), via EF `HasData`, so the migration inserts them.
+  - Migration `AddGovernorates` is additive, with a Down. Tested up → down → up on `DealZoneDb_P1Test`.
+- **Old columns kept as they are:**
+  - New nullable columns `Companies.GovernorateCode` and `Rfqs.DeliveryGovernorateCode` (FK to the table).
+  - The migration maps the old text to the code by code / English / Arabic / alias, ignoring case, spaces, dashes and hamza/ة/ى variants.
+  - Unmatched values stay NULL and are never guessed. Result on the isolated copy: **12/12 companies and 14/14 RFQs mapped, 0 unmapped.**
+  - New writes (company create/update, RFQ create/update) store both the text and the code.
+- **One endpoint:** `GET /api/v1/governorates?country=EG` (anonymous, for registration).
+  - In-memory cache for 10 minutes on the server, plus `Cache-Control: max-age=600`.
+  - The frontend caches it for an hour (React Query).
+- **Validation from the table:** the company and RFQ validators accept any *active* row, so adding a country or deactivating a governorate is data, not code. The error code is `governorate.invalid`, translated in AR/EN.
+  - A validator built by hand (unit tests) falls back to the seed list.
+- **Frontend:**
+  - Registration/onboarding, RFQ, supplier search and profile settings all read the list through `useGovernorates()`.
+  - The static `constants/governorates.js` was **removed**: it was the only source, not an offline fallback.
+  - The form value stays the English name, so the old text column keeps its format.
+- **Admin statistic (`/admin/governorates`, API `GET /api/v1/admin/analytics/governorates?fromDate&toDate&sector`):** per governorate, the number of RFQs and the share that got at least one quote.
+  - Filters: date range and sector (root category code).
+  - Counted: submitted RFQs (not drafts, not deleted), dated by publication. A quote counts unless withdrawn.
+  - Every active governorate is listed, also with zero RFQs, so the gaps are visible. Unmapped old values appear in their own row.
+  - The aggregation runs in memory after a narrow projection. That's fine at today's volume; move it to SQL if RFQs grow past tens of thousands.

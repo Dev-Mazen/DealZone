@@ -72,6 +72,9 @@ public class RfqConfiguration : IEntityTypeConfiguration<Rfq>
         builder.HasIndex(r => r.BuyerCompanyId);
         builder.HasIndex(r => new { r.Status, r.ClosingDateUtc });
         builder.HasIndex(r => new { r.DeliveryGovernorate, r.DeliveryCity });
+        builder.Property(r => r.DeliveryGovernorateCode).HasMaxLength(50);
+        builder.HasOne<DealZone.Domain.Geography.Governorate>().WithMany().HasForeignKey(r => r.DeliveryGovernorateCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(r => r.DeliveryGovernorateCode);
         builder.HasIndex(r => r.TargetCategoryId);
 
         builder.HasQueryFilter(r => !r.IsDeleted);

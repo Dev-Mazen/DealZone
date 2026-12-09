@@ -34,6 +34,18 @@ public class AdminAnalyticsController : ApiControllerBase
     }
 
     /// <summary>
+    /// RFQs per delivery governorate and the share that received quotes, filtered by date and sector (root category code).
+    /// </summary>
+    [HttpGet("governorates")]
+    public async Task<IActionResult> GetGovernorateStats(
+        [FromQuery] DateTimeOffset? fromDate,
+        [FromQuery] DateTimeOffset? toDate,
+        [FromQuery] string? sector,
+        [FromServices] DealZone.Application.Admin.DTOs.IGovernorateStatsService stats,
+        CancellationToken cancellationToken)
+        => Ok(await stats.GetRfqStatsAsync(fromDate, toDate, sector, cancellationToken));
+
+    /// <summary>
     /// Export all registered companies with legal/tax status as CSV.
     /// </summary>
     [HttpGet("export/companies")]

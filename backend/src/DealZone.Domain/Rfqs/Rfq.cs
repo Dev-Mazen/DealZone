@@ -18,6 +18,8 @@ public class Rfq : AuditableEntity, ISoftDelete, IConcurrencyToken
     public RfqStatus Status { get; set; } = RfqStatus.Draft;
 
     public string DeliveryGovernorate { get; set; } = string.Empty;
+    /// <summary>Code in the Governorates table (mapped from <see cref="DeliveryGovernorate"/>; the text column is kept).</summary>
+    public string? DeliveryGovernorateCode { get; set; }
     public string DeliveryCity { get; set; } = string.Empty;
     public string DeliveryAddress { get; set; } = string.Empty;
 

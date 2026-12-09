@@ -66,6 +66,9 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
 
         builder.HasIndex(c => c.VerificationStatus);
         builder.HasIndex(c => c.Governorate);
+        builder.Property(c => c.GovernorateCode).HasMaxLength(50);
+        builder.HasOne<DealZone.Domain.Geography.Governorate>().WithMany().HasForeignKey(c => c.GovernorateCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(c => c.GovernorateCode);
 
         builder.HasQueryFilter(c => !c.IsDeleted);
 

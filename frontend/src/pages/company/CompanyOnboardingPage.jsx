@@ -24,7 +24,7 @@ import Input from '../../components/ui/Input'
 import { EGYPT_PHONE_REGEX } from '../../shared/validation/formSchemas'
 import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
-import { getGovernorateOptions } from '../../constants/governorates'
+import { useGovernorates } from '../../hooks/useGovernorates'
 
 const getCompanySchema = (isAr) =>
   z.object({
@@ -103,6 +103,7 @@ export default function CompanyOnboardingPage() {
   const navigate = useNavigate()
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
+  const { options: governorateOptions } = useGovernorates(isAr)
   const toast = useToast()
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
@@ -374,7 +375,7 @@ export default function CompanyOnboardingPage() {
                   className={`h-11 px-3 rounded-xl border text-sm bg-white ${errors.governorate ? 'border-red-400 ring-1 ring-red-300' : 'border-slate-300'}`}
                 >
                   <option value="">{isAr ? 'اختر المحافظة...' : 'Select Governorate...'}</option>
-                  {getGovernorateOptions(isAr).map((g) => (
+                  {governorateOptions.map((g) => (
                     <option key={g.key} value={g.value}>
                       {g.label}
                     </option>

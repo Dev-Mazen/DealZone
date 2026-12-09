@@ -21,6 +21,8 @@ public static class ErrorCodes
 
     public const string FeatureDisabled = "feature.disabled";
 
+    public const string GovernorateInvalid = "governorate.invalid";
+
     public const string ReceiptFileRequired = "receipt.fileRequired";
     public const string ReceiptFileTooLarge = "receipt.fileTooLarge";
     public const string ReceiptFileType = "receipt.fileType";

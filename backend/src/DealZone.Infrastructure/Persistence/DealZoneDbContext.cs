@@ -60,6 +60,7 @@ public class DealZoneDbContext : DbContext
     public DbSet<PaymentReceipt> PaymentReceipts => Set<PaymentReceipt>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<DocumentCounter> DocumentCounters => Set<DocumentCounter>();
+    public DbSet<DealZone.Domain.Geography.Governorate> Governorates => Set<DealZone.Domain.Geography.Governorate>();
     public DbSet<ShippingProvider> ShippingProviders => Set<ShippingProvider>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<Review> Reviews => Set<Review>();

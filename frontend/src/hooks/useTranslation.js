@@ -427,6 +427,21 @@ const en = {
   'contact.whatsapp.button': "Contact on WhatsApp",
   'contact.whatsapp.message': "Hello, I'm contacting you through DealZone about purchase order {number}.",
   'common.listSeparator': ", ",
+  'admin.governorates': "Governorates",
+  'admin.gov.title': "RFQs by governorate",
+  'admin.gov.subtitle': "Number of RFQs per delivery governorate and the share that received at least one quote.",
+  'admin.gov.from': "From",
+  'admin.gov.to': "To",
+  'admin.gov.sector': "Sector",
+  'admin.gov.allSectors': "All sectors",
+  'admin.gov.total': "RFQs",
+  'admin.gov.withQuotes': "Received quotes",
+  'admin.gov.governorate': "Governorate",
+  'admin.gov.rfqs': "RFQs",
+  'admin.gov.share': "Quoted share",
+  'admin.gov.unmapped': "not mapped",
+  'admin.gov.error': "Couldn't load the statistics. Try again.",
+  'governorate.invalid': "Choose a governorate from the list.",
 }
 
 const ar = {
@@ -853,6 +868,21 @@ const ar = {
   'contact.whatsapp.button': "كلّمه على واتساب",
   'contact.whatsapp.message': "أهلاً، بكلّمك من DealZone بخصوص أمر الشراء رقم {number}.",
   'common.listSeparator': "، ",
+  'admin.governorates': "المحافظات",
+  'admin.gov.title': "طلبات الأسعار حسب المحافظة",
+  'admin.gov.subtitle': "عدد طلبات الأسعار لكل محافظة توصيل، ونسبة اللي جالها عرض واحد على الأقل.",
+  'admin.gov.from': "من",
+  'admin.gov.to': "إلى",
+  'admin.gov.sector': "القطاع",
+  'admin.gov.allSectors': "كل القطاعات",
+  'admin.gov.total': "الطلبات",
+  'admin.gov.withQuotes': "جالها عروض",
+  'admin.gov.governorate': "المحافظة",
+  'admin.gov.rfqs': "عدد الطلبات",
+  'admin.gov.share': "نسبة اللي جالها عروض",
+  'admin.gov.unmapped': "غير مربوطة",
+  'admin.gov.error': "معرفناش نحمّل الإحصائية. جرّب تاني.",
+  'governorate.invalid': "اختار محافظة من القايمة.",
 }
 
 export const translations = { en, ar }

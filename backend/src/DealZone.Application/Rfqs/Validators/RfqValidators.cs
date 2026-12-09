@@ -1,4 +1,7 @@
+using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Common.Validation;
 using DealZone.Application.Rfqs.DTOs;
+using DealZone.Domain.Exceptions;
 using DealZone.Domain.Common;
 using FluentValidation;
 
@@ -33,8 +36,11 @@ public class CreateRfqItemRequestValidator : AbstractValidator<CreateRfqItemRequ
 
 public class CreateRfqRequestValidator : AbstractValidator<CreateRfqRequest>
 {
-    public CreateRfqRequestValidator()
+    private readonly IGovernorateDirectory? _governorates;
+
+    public CreateRfqRequestValidator(IGovernorateDirectory? governorates = null)
     {
+        _governorates = governorates;
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("RFQ title is required.")
             .MaximumLength(200).WithMessage("Title must not exceed 200 characters.");
@@ -44,7 +50,7 @@ public class CreateRfqRequestValidator : AbstractValidator<CreateRfqRequest>
 
         RuleFor(x => x.DeliveryGovernorate)
             .NotEmpty().WithMessage("Delivery governorate is required.")
-            .Must(EgyptGovernorates.IsValid).WithMessage("Delivery governorate must be a valid Egyptian governorate.")
+            .Must(v => GovernorateRule.IsKnown(_governorates, v)).WithMessage(GovernorateRule.InvalidMessage).WithErrorCode(ErrorCodes.GovernorateInvalid)
             .MaximumLength(100).WithMessage("Governorate must not exceed 100 characters.");
 
         RuleFor(x => x.DeliveryCity)
@@ -108,8 +114,11 @@ public class UpdateRfqItemRequestValidator : AbstractValidator<UpdateRfqItemRequ
 
 public class UpdateRfqRequestValidator : AbstractValidator<UpdateRfqRequest>
 {
-    public UpdateRfqRequestValidator()
+    private readonly IGovernorateDirectory? _governorates;
+
+    public UpdateRfqRequestValidator(IGovernorateDirectory? governorates = null)
     {
+        _governorates = governorates;
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("RFQ title is required.")
             .MaximumLength(200).WithMessage("Title must not exceed 200 characters.");
@@ -119,7 +128,7 @@ public class UpdateRfqRequestValidator : AbstractValidator<UpdateRfqRequest>
 
         RuleFor(x => x.DeliveryGovernorate)
             .NotEmpty().WithMessage("Delivery governorate is required.")
-            .Must(EgyptGovernorates.IsValid).WithMessage("Delivery governorate must be a valid Egyptian governorate.")
+            .Must(v => GovernorateRule.IsKnown(_governorates, v)).WithMessage(GovernorateRule.InvalidMessage).WithErrorCode(ErrorCodes.GovernorateInvalid)
             .MaximumLength(100).WithMessage("Governorate must not exceed 100 characters.");
 
         RuleFor(x => x.DeliveryCity)

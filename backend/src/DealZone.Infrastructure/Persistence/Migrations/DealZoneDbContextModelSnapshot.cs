@@ -385,6 +385,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("GovernorateCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("IndustrySector")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -446,6 +450,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Governorate");
+
+                    b.HasIndex("GovernorateCode");
 
                     b.HasIndex("PrimaryContactUserId");
 
@@ -1053,6 +1059,299 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("PurchaseOrders", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Geography.Governorate", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Aliases")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)")
+                        .HasDefaultValue("EG");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Code");
+
+                    b.HasIndex("CountryCode", "IsActive", "SortOrder");
+
+                    b.ToTable("Governorates", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "cairo",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "القاهرة",
+                            NameEn = "Cairo",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Code = "giza",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الجيزة",
+                            NameEn = "Giza",
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Code = "alexandria",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الإسكندرية",
+                            NameEn = "Alexandria",
+                            SortOrder = 30
+                        },
+                        new
+                        {
+                            Code = "dakahlia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الدقهلية",
+                            NameEn = "Dakahlia",
+                            SortOrder = 40
+                        },
+                        new
+                        {
+                            Code = "red_sea",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "البحر الأحمر",
+                            NameEn = "Red Sea",
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Code = "beheira",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "البحيرة",
+                            NameEn = "Beheira",
+                            SortOrder = 60
+                        },
+                        new
+                        {
+                            Code = "faiyum",
+                            Aliases = "Fayoum|Fayum",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الفيوم",
+                            NameEn = "Faiyum",
+                            SortOrder = 70
+                        },
+                        new
+                        {
+                            Code = "gharbia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الغربية",
+                            NameEn = "Gharbia",
+                            SortOrder = 80
+                        },
+                        new
+                        {
+                            Code = "ismailia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الإسماعيلية",
+                            NameEn = "Ismailia",
+                            SortOrder = 90
+                        },
+                        new
+                        {
+                            Code = "menofia",
+                            Aliases = "Monufia|Menoufia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "المنوفية",
+                            NameEn = "Menofia",
+                            SortOrder = 100
+                        },
+                        new
+                        {
+                            Code = "minya",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "المنيا",
+                            NameEn = "Minya",
+                            SortOrder = 110
+                        },
+                        new
+                        {
+                            Code = "qaliubiya",
+                            Aliases = "Qalyubia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "القليوبية",
+                            NameEn = "Qaliubiya",
+                            SortOrder = 120
+                        },
+                        new
+                        {
+                            Code = "new_valley",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الوادي الجديد",
+                            NameEn = "New Valley",
+                            SortOrder = 130
+                        },
+                        new
+                        {
+                            Code = "suez",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "السويس",
+                            NameEn = "Suez",
+                            SortOrder = 140
+                        },
+                        new
+                        {
+                            Code = "aswan",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "أسوان",
+                            NameEn = "Aswan",
+                            SortOrder = 150
+                        },
+                        new
+                        {
+                            Code = "assiut",
+                            Aliases = "Asyut",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "أسيوط",
+                            NameEn = "Assiut",
+                            SortOrder = 160
+                        },
+                        new
+                        {
+                            Code = "beni_suef",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "بني سويف",
+                            NameEn = "Beni Suef",
+                            SortOrder = 170
+                        },
+                        new
+                        {
+                            Code = "port_said",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "بورسعيد",
+                            NameEn = "Port Said",
+                            SortOrder = 180
+                        },
+                        new
+                        {
+                            Code = "damietta",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "دمياط",
+                            NameEn = "Damietta",
+                            SortOrder = 190
+                        },
+                        new
+                        {
+                            Code = "sharqia",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الشرقية",
+                            NameEn = "Sharqia",
+                            SortOrder = 200
+                        },
+                        new
+                        {
+                            Code = "south_sinai",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "جنوب سيناء",
+                            NameEn = "South Sinai",
+                            SortOrder = 210
+                        },
+                        new
+                        {
+                            Code = "kafr_el_sheikh",
+                            Aliases = "Kafr el-Sheikh",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "كفر الشيخ",
+                            NameEn = "Kafr El Sheikh",
+                            SortOrder = 220
+                        },
+                        new
+                        {
+                            Code = "matrouh",
+                            Aliases = "Matruh",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "مطروح",
+                            NameEn = "Matrouh",
+                            SortOrder = 230
+                        },
+                        new
+                        {
+                            Code = "luxor",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "الأقصر",
+                            NameEn = "Luxor",
+                            SortOrder = 240
+                        },
+                        new
+                        {
+                            Code = "qena",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "قنا",
+                            NameEn = "Qena",
+                            SortOrder = 250
+                        },
+                        new
+                        {
+                            Code = "north_sinai",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "شمال سيناء",
+                            NameEn = "North Sinai",
+                            SortOrder = 260
+                        },
+                        new
+                        {
+                            Code = "sohag",
+                            CountryCode = "EG",
+                            IsActive = true,
+                            NameAr = "سوهاج",
+                            NameEn = "Sohag",
+                            SortOrder = 270
+                        });
                 });
 
             modelBuilder.Entity("DealZone.Domain.Identity.EmailVerification", b =>
@@ -1885,6 +2184,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("DeliveryGovernorateCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1951,6 +2254,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("AwardedOfferId");
 
                     b.HasIndex("BuyerCompanyId");
+
+                    b.HasIndex("DeliveryGovernorateCode");
 
                     b.HasIndex("RfqNumber")
                         .IsUnique();
@@ -2228,6 +2533,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DealZone.Domain.Companies.Company", b =>
                 {
+                    b.HasOne("DealZone.Domain.Geography.Governorate", null)
+                        .WithMany()
+                        .HasForeignKey("GovernorateCode")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DealZone.Domain.Identity.User", "PrimaryContactUser")
                         .WithMany()
                         .HasForeignKey("PrimaryContactUserId")
@@ -2628,6 +2938,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasOne("DealZone.Domain.Companies.Company", "BuyerCompany")
                         .WithMany()
                         .HasForeignKey("BuyerCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DealZone.Domain.Geography.Governorate", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveryGovernorateCode")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DealZone.Domain.Catalog.MaterialCategory", "TargetCategory")

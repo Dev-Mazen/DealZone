@@ -10,6 +10,8 @@ public class Company : AuditableEntity, ISoftDelete, IConcurrencyToken
     public string IndustrySector { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public string Governorate { get; set; } = string.Empty;
+    /// <summary>Code in the Governorates table (mapped from <see cref="Governorate"/>; the text column is kept).</summary>
+    public string? GovernorateCode { get; set; }
     public string? Description { get; set; }
     public string? Website { get; set; }
 

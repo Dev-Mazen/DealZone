@@ -113,6 +113,7 @@ public class RfqService : IRfqService
             PublishedAtUtc = request.PublishImmediately ? now : null,
             TargetCategoryId = request.TargetCategoryId,
             DeliveryGovernorate = request.DeliveryGovernorate.Trim(),
+            DeliveryGovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.DeliveryGovernorate, cancellationToken),
             DeliveryCity = request.DeliveryCity.Trim(),
             DeliveryAddress = request.DeliveryAddress.Trim(),
             ClosingDateUtc = request.ClosingDateUtc,
@@ -193,6 +194,7 @@ public class RfqService : IRfqService
         rfq.Description = request.Description?.Trim();
         rfq.TargetCategoryId = request.TargetCategoryId;
         rfq.DeliveryGovernorate = request.DeliveryGovernorate.Trim();
+        rfq.DeliveryGovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.DeliveryGovernorate, cancellationToken);
         rfq.DeliveryCity = request.DeliveryCity.Trim();
         rfq.DeliveryAddress = request.DeliveryAddress.Trim();
         rfq.ClosingDateUtc = request.ClosingDateUtc;
@@ -379,7 +381,8 @@ public class RfqService : IRfqService
         if (!string.IsNullOrWhiteSpace(filter.Governorate))
         {
             var gov = filter.Governorate.Trim().ToLower();
-            query = query.Where(r => r.DeliveryGovernorate.ToLower().Contains(gov));
+            var govCode = await GovernorateCodes.ResolveAsync(_context, filter.Governorate, cancellationToken);
+            query = query.Where(r => (govCode != null && r.DeliveryGovernorateCode == govCode) || r.DeliveryGovernorate.ToLower().Contains(gov));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.City))

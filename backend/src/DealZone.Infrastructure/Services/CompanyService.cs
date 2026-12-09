@@ -70,6 +70,7 @@ public class CompanyService : ICompanyService
             IndustrySector = request.IndustrySector.Trim(),
             City = request.City.Trim(),
             Governorate = request.Governorate.Trim(),
+            GovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.Governorate, cancellationToken),
             Description = request.Description?.Trim(),
             Website = request.Website?.Trim(),
             VerificationStatus = CompanyVerificationStatus.Pending,
@@ -181,6 +182,7 @@ public class CompanyService : ICompanyService
         member.Company.TradeName = request.TradeName.Trim();
         member.Company.City = request.City.Trim();
         member.Company.Governorate = request.Governorate.Trim();
+        member.Company.GovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.Governorate, cancellationToken);
         member.Company.Description = request.Description?.Trim();
         member.Company.Website = request.Website?.Trim();
 
@@ -517,7 +519,8 @@ public class CompanyService : ICompanyService
             var gov = filter.Governorate.Trim();
             var canonical = EgyptGovernorates.NormalizeToCanonicalArabic(gov);
             var engMatch = EgyptGovernorates.All.FirstOrDefault(g => g.NameAr == canonical || g.NameEn.Equals(gov, StringComparison.OrdinalIgnoreCase))?.NameEn;
-            query = query.Where(c => c.Governorate == gov || (canonical != null && c.Governorate == canonical) || (engMatch != null && c.Governorate == engMatch));
+            var govCode = await GovernorateCodes.ResolveAsync(_context, gov, cancellationToken);
+            query = query.Where(c => (govCode != null && c.GovernorateCode == govCode) || c.Governorate == gov || (canonical != null && c.Governorate == canonical) || (engMatch != null && c.Governorate == engMatch));
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
