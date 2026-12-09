@@ -1,4 +1,5 @@
 using System.Net;
+using DealZone.Application.Common.Privacy;
 using System.Net.Mail;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Domain.Exceptions;
@@ -407,7 +408,7 @@ public class SmtpEmailService : IEmailService
     {
         if (string.IsNullOrWhiteSpace(_settings.Host))
         {
-            var msg = $"SMTP host is not configured. Email for purpose '{purpose}' to recipient '{recipientEmail}' cannot be sent. Please configure SmtpSettings:Host, Username, and Password.";
+            var msg = $"SMTP host is not configured. Email for purpose '{purpose}' to recipient '{LogMask.Email(recipientEmail)}' cannot be sent. Please configure SmtpSettings:Host, Username, and Password.";
             _logger.LogError("{Message}", msg);
             if (isCritical)
             {
@@ -450,7 +451,7 @@ public class SmtpEmailService : IEmailService
                 _logger.LogInformation(
                     "Successfully dispatched email for purpose {Purpose} to recipient {Recipient}.",
                     purpose,
-                    recipientEmail);
+                    LogMask.Email(recipientEmail));
                 return;
             }
             catch (Exception ex) when (attempt < maxRetries && !cancellationToken.IsCancellationRequested)
@@ -459,7 +460,7 @@ public class SmtpEmailService : IEmailService
                     ex,
                     "Transient failure sending email for purpose {Purpose} to recipient {Recipient} on attempt {Attempt}/{MaxRetries}. Retrying...",
                     purpose,
-                    recipientEmail,
+                    LogMask.Email(recipientEmail),
                     attempt,
                     maxRetries);
 
@@ -471,13 +472,13 @@ public class SmtpEmailService : IEmailService
                     ex,
                     "Failed to send email for purpose {Purpose} to recipient {Recipient} after {Attempt} attempt(s). Error: {Message}",
                     purpose,
-                    recipientEmail,
+                    LogMask.Email(recipientEmail),
                     attempt,
                     ex.Message);
 
                 if (isCritical)
                 {
-                    throw new EmailDeliveryException($"Email delivery to '{recipientEmail}' failed: {ex.Message}", ex);
+                    throw new EmailDeliveryException($"Email delivery to '{LogMask.Email(recipientEmail)}' failed: {ex.Message}", ex);
                 }
                 return;
             }

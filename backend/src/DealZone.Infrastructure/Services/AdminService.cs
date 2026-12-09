@@ -1,4 +1,5 @@
 using System.Text;
+using DealZone.Application.Common.Privacy;
 using DealZone.Domain.Rfqs;
 using DealZone.Domain.Offers;
 using DealZone.Domain.Deals;
@@ -368,7 +369,7 @@ public class AdminService : IAdminService
         {
             // Email delivery failure must not roll back the decision
             _logger.LogWarning(ex,
-                "Failed to send verification decision email to {Email}", company.PrimaryContactUser.Email);
+                "Failed to send verification decision email to {Email}", LogMask.Email(company.PrimaryContactUser.Email));
         }
     }
 

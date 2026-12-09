@@ -144,6 +144,15 @@
 - نافذة الطلب المباشر بتحسب التقدير بـ `orderEstimate`. لو النسبة لسه ما وصلتش، الضريبة والإجمالي بيظهروا «—» بدل رقم متخمّن.
 - اختبار بيفشل لو `0.14` أو `VAT_RATE` رجعوا في النافذة.
 
+## S-01: الإيميلات في اللوج
+
+- دالة واحدة `LogMask.Email` (`Application/Common/Privacy/LogMask.cs`): `mona@x.com` بتبقى `m***@x.com`.
+- اتطبقت على:
+  - كل لوجات `SmtpEmailService`، ورسالة الـ exception بتاعته.
+  - لوج فشل إيميل قرار التوثيق في `AdminService`.
+  - `AdminUserSeeder`.
+- `DevelopmentEmailService` ما اتغيّرش. ده بيشتغل في الـ Development بس، ووظيفته إنه يطبع الإيميل واللينك عشان نجرّب.
+
 ## اكتشفت أثناء التنفيذ
 
 | # | الملاحظة | الملف | اتعمل إيه |
@@ -151,3 +160,4 @@
 | X-01 | كارت لوحة التحكم كان بيقارن بحالات مش موجودة (`ChangesRequested`, `Draft`, `NotSubmitted`). النتيجة إن المورد اللي لسه ما قدّمش كان بيشوف «قيد المراجعة». | `frontend/src/pages/dashboard/DashboardPage.jsx` | اتصلّح ضمن A-03، لأنه نفس الرسالة المطلوب تعديلها. |
 | X-03 | مفتاح `notification.unread` كان موجود بمعنى «{count} غير مقروء»، فالفلتر بقى له مفتاح لوحده `notification.filter.unread`. | `NotificationsPage.jsx` | اتعمل. |
 | X-02 | إشعار «Verification Application Submitted» نصه إنجليزي ثابت في الكود. | `VerificationService.cs` | ما اتعملش. تبع ترجمة الإشعارات (T-07 / T-01 backend). |
+| X-04 | رسائل `ConflictException` / `NotFoundException` في `AuthService` (السطور 66 و 293 و 485) فيها الإيميل كامل. لو الـ middleware بيكتب رسالة الـ exception في اللوج، الإيميل هيبان. | `AuthService.cs` | ما اتعملش. مش في نطاق S-01 (اللي هو لوجات الإيميل). محتاج مراجعة مع T-07 (رسائل الأخطاء بالكود). |

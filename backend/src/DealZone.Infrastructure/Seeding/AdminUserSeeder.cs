@@ -1,4 +1,5 @@
 using DealZone.Infrastructure.Options;
+using DealZone.Application.Common.Privacy;
 using DealZone.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,13 +39,13 @@ public static class AdminUserSeeder
         {
             logger.LogWarning(
                 "AdminUserSeeder: No user found with email '{Email}'. Register first, then restart.",
-                settings.SeedAdminEmail);
+                LogMask.Email(settings.SeedAdminEmail));
             return;
         }
 
         if (user.IsSystemAdmin)
         {
-            logger.LogDebug("AdminUserSeeder: User '{Email}' is already a system admin.", user.Email);
+            logger.LogDebug("AdminUserSeeder: User '{Email}' is already a system admin.", LogMask.Email(user.Email));
             return;
         }
 
@@ -52,7 +53,7 @@ public static class AdminUserSeeder
         await context.SaveChangesAsync();
 
         logger.LogInformation(
-            "AdminUserSeeder: User '{Email}' has been promoted to system admin.", user.Email);
+            "AdminUserSeeder: User '{Email}' has been promoted to system admin.", LogMask.Email(user.Email));
     }
 }
 
