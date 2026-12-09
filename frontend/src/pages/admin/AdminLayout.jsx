@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, Navigate } from 'react-router-dom'
 import Avatar from '../../components/ui/Avatar'
 import { useAuthStore } from '../../store/authStore'
-import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3, MapPin, Layers } from 'lucide-react'
+import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3, MapPin, Layers, Percent } from 'lucide-react'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useTranslation } from '../../hooks/useTranslation'
 
@@ -19,6 +19,7 @@ export default function AdminLayout() {
     { path: '/admin/analytics', label: isAr ? 'المؤشرات والتحليلات' : 'Analytics & KPIs', icon: BarChart3 },
     { path: '/admin/governorates', label: t('admin.governorates'), icon: MapPin },
     { path: '/admin/sectors', label: t('admin.sectors.nav'), icon: Layers },
+    { path: '/admin/commission', label: t('admin.commission.nav'), icon: Percent },
     { path: '/admin/verification', label: isAr ? 'طلبات توثيق الشركات' : 'Verification Queue', icon: Building2 },
     { path: '/admin/catalog', label: isAr ? 'إدارة الكتالوج الصناعي' : 'Catalog Management', icon: Package },
     { path: '/admin/disputes', label: isAr ? 'فض النزاعات والوساطة' : 'Disputes Mediation', icon: Handshake },

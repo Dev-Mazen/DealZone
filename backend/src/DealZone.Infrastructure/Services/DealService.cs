@@ -34,6 +34,14 @@ public class DealService : IDealService
 
     private readonly PaymentSettings _paymentSettings;
     private readonly IPurchaseOrderService? _purchaseOrders;
+    private readonly DealZone.Application.Admin.DTOs.ICommissionRecorder? _commissionRecorder;
+
+    /// <summary>Adds the commission record when the deal is Delivered (idempotent); saved with the status change.</summary>
+    private async Task RecordCommissionIfDeliveredAsync(Deal deal, CancellationToken cancellationToken)
+    {
+        if (deal.Status == OrderStatus.Delivered && _commissionRecorder is not null)
+            await _commissionRecorder.EnsureRecordAsync(deal, cancellationToken);
+    }
 
     public DealService(
         DealZoneDbContext context,
@@ -46,8 +54,10 @@ public class DealService : IDealService
         IValidator<CreateDisputeRequest> createDisputeValidator,
         IValidator<ResolveDisputeRequest> resolveDisputeValidator,
         IOptions<PaymentSettings>? paymentSettings = null,
-        IPurchaseOrderService? purchaseOrders = null)
+        IPurchaseOrderService? purchaseOrders = null,
+        DealZone.Application.Admin.DTOs.ICommissionRecorder? commissionRecorder = null)
     {
+        _commissionRecorder = commissionRecorder;
         _purchaseOrders = purchaseOrders;
         _paymentSettings = paymentSettings?.Value ?? new PaymentSettings();
         _context = context;
@@ -378,6 +388,7 @@ public class DealService : IDealService
             throw new ForbiddenException("Only buyer Owners, Admins, or Procurement Managers can confirm delivery.");
 
         deal.TransitionTo(OrderStatus.Delivered, OrderActor.Buyer, _currentUser.Id, _dateTimeProvider.UtcNow, "delivery.receivedMatchesSpec");
+        await RecordCommissionIfDeliveredAsync(deal, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         _context.Entry(deal).State = EntityState.Detached;
 
@@ -406,6 +417,7 @@ public class DealService : IDealService
             deal.CancelledAtUtc = now;
             deal.CancelledByUserId = _currentUser.Id;
         }
+        await RecordCommissionIfDeliveredAsync(deal, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         _context.Entry(deal).State = EntityState.Detached;
         await NotifyStatusChangedAsync(deal, notifyBuyer: true, notifySupplier: true, cancellationToken);
@@ -937,6 +949,7 @@ public class DealService : IDealService
         {
             // Resume deal to previous state or safely derive from confirmation status
             deal.TransitionTo(deal.PreviousStatus ?? OrderStatus.Confirmed, OrderActor.Admin, adminUserId, now, "dispute.resumed");
+            await RecordCommissionIfDeliveredAsync(deal, cancellationToken);
             _logger.LogInformation("Dispute {DisputeId} resolved: Deal {DealNumber} resumed to status {Status}.",
                 dispute.Id, deal.DealNumber, deal.Status);
         }

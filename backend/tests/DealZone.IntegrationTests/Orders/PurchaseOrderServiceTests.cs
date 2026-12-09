@@ -37,7 +37,7 @@ public class PurchaseOrderServiceTests : OrderFlowTestBase
         db ?? Db, User, Clock, flags ?? new Flags(),
         MsOptions.Create(new PurchaseOrderSettings()),
         MsOptions.Create(new PaymentSettings()),
-        MsOptions.Create(new CommissionSettings { RatePercent = commissionRate }),
+        new CommissionSettingsProvider(db ?? Db, MsOptions.Create(new CommissionSettings { RatePercent = commissionRate })),
         MsOptions.Create(new PricingSettings()),
         NullLogger<PurchaseOrderService>.Instance);
 
@@ -161,11 +161,11 @@ public class PurchaseOrderServiceTests : OrderFlowTestBase
     }
 
     [Fact]
-    public void Commission_OnlyWithFlagAndRate_VatOnCommissionOnly()
+    public async Task Commission_OnlyWithFlagAndRate_VatOnCommissionOnly()
     {
-        Assert.Null(Po().BuildCommission(100_000m));                                         // flag OFF
-        Assert.Null(Po(flags: new Flags(FeatureFlagNames.Commission)).BuildCommission(100_000m)); // no rate configured
-        var c = Po(flags: new Flags(FeatureFlagNames.Commission), commissionRate: 2m).BuildCommission(100_000m)!;
+        Assert.Null(await Po().BuildCommissionAsync(100_000m));                                         // flag OFF
+        Assert.Null(await Po(flags: new Flags(FeatureFlagNames.Commission)).BuildCommissionAsync(100_000m)); // no rate configured
+        var c = (await Po(flags: new Flags(FeatureFlagNames.Commission), commissionRate: 2m).BuildCommissionAsync(100_000m))!;
         Assert.Equal(2_000m, c.Amount);
         Assert.Equal(14m, c.VatPercent);
         Assert.Equal(280m, c.VatAmount);  // 14% of the commission, not of the goods

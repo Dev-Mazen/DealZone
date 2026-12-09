@@ -60,6 +60,11 @@ export const adminService = {
   getClosedSectorDemand: (params) => api.get('/admin/sectors/demand', { params }).then((r) => r.data),
   setSectorOpen: (id, isOpen) => api.put(`/admin/sectors/${id}/open`, { isOpen }).then((r) => r.data),
 
+  // Commission settings (rate, min, max, free deals) with audit
+  getCommission: () => api.get('/admin/commission').then((r) => r.data),
+  updateCommission: (body) => api.put('/admin/commission', body).then((r) => r.data),
+  getCommissionAudit: (take) => api.get('/admin/commission/audit', { params: { take } }).then((r) => r.data),
+
   exportCompaniesCsv: () =>
     api.get('/admin/analytics/export/companies', { responseType: 'blob' }).then((r) => r.data),
 

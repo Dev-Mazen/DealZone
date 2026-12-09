@@ -63,6 +63,11 @@ public static class ErrorCodes
     public const string ReceiptAlreadyReviewed = "receipt.alreadyReviewed";
     public const string ReceiptBalanceRequired = "receipt.balanceRequired";
 
+    public const string CommissionRateInvalid = "commission.rateInvalid";
+    public const string CommissionAmountInvalid = "commission.amountInvalid";
+    public const string CommissionMinGreaterThanMax = "commission.minGreaterThanMax";
+    public const string CommissionFreeDealsInvalid = "commission.freeDealsInvalid";
+
     /// <summary>Attaches a code to any exception; the global handler copies it to the response.</summary>
     public static TException WithCode<TException>(this TException exception, string code) where TException : Exception
     {

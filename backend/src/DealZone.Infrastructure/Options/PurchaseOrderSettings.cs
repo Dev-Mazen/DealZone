@@ -25,4 +25,7 @@ public class CommissionSettings
 
     /// <summary>Commission rate in percent of the order total. Null = not configured (no commission line).</summary>
     public decimal? RatePercent { get; set; }
+    public decimal? MinAmount { get; set; }
+    public decimal? MaxAmount { get; set; }
+    public int? FreeDeals { get; set; }
 }

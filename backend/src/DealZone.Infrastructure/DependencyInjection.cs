@@ -144,6 +144,9 @@ public static class DependencyInjection
         services.AddScoped<IGovernorateDirectory, GovernorateDirectory>();
         services.AddScoped<DealZone.Application.Admin.DTOs.IGovernorateStatsService, GovernorateStatsService>();
         services.AddScoped<DealZone.Application.Admin.DTOs.ISectorAdminService, SectorAdminService>();
+        services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionSettingsProvider, CommissionSettingsProvider>();
+        services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionAdminService, CommissionAdminService>();
+        services.AddScoped<DealZone.Application.Admin.DTOs.ICommissionRecorder, CommissionRecorder>();
         services.AddScoped<DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService, SectorSpecTemplateService>();
 
         // SMTP settings

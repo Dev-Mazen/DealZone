@@ -50,6 +50,7 @@ const ButtonTestPage = lazy(() => import('./pages/ButtonTestPage'))
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'))
 const AdminGovernoratesPage = lazy(() => import('./pages/admin/AdminGovernoratesPage'))
 const AdminSectorsPage = lazy(() => import('./pages/admin/AdminSectorsPage'))
+const AdminCommissionPage = lazy(() => import('./pages/admin/AdminCommissionPage'))
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 const AdminVerificationPage = lazy(() => import('./pages/admin/AdminVerificationPage'))
 const AdminVerificationDetailPage = lazy(() => import('./pages/admin/AdminVerificationDetailPage'))
@@ -222,6 +223,7 @@ function App() {
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="governorates" element={<AdminGovernoratesPage />} />
                   <Route path="sectors" element={<AdminSectorsPage />} />
+                  <Route path="commission" element={<AdminCommissionPage />} />
                   <Route path="verification" element={<AdminVerificationPage />} />
                   <Route path="verification/:companyId" element={<AdminVerificationDetailPage />} />
                   <Route path="catalog" element={<AdminCatalogPage />} />

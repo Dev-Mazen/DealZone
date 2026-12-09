@@ -34,7 +34,7 @@ public class PurchaseOrderService : IPurchaseOrderService
     private readonly IFeatureFlags _features;
     private readonly PurchaseOrderSettings _settings;
     private readonly PaymentSettings _payments;
-    private readonly CommissionSettings _commission;
+    private readonly DealZone.Application.Admin.DTOs.ICommissionSettingsProvider _commission;
     private readonly PricingSettings _pricing;
     private readonly ILogger<PurchaseOrderService> _logger;
 
@@ -45,7 +45,7 @@ public class PurchaseOrderService : IPurchaseOrderService
         IFeatureFlags features,
         IOptions<PurchaseOrderSettings> settings,
         IOptions<PaymentSettings> payments,
-        IOptions<CommissionSettings> commission,
+        DealZone.Application.Admin.DTOs.ICommissionSettingsProvider commission,
         IOptions<PricingSettings> pricing,
         ILogger<PurchaseOrderService> logger)
     {
@@ -55,7 +55,7 @@ public class PurchaseOrderService : IPurchaseOrderService
         _features = features;
         _settings = settings.Value;
         _payments = payments.Value;
-        _commission = commission.Value;
+        _commission = commission;
         _pricing = pricing.Value;
         _logger = logger;
     }
@@ -298,19 +298,24 @@ public class PurchaseOrderService : IPurchaseOrderService
             PaymentReceiptService.ComputeDeposit(deal.AgreedPrice, depositPercent),
             PaymentReceiptService.ComputeBalance(deal.AgreedPrice, depositPercent),
             notes,
-            BuildCommission(deal.AgreedPrice),
+            await BuildCommissionAsync(deal.AgreedPrice, cancellationToken),
             deliveryScope,
             deliveryGovernorates,
             deliveryCost,
             itemsTotal);
     }
 
-    /// <summary>VAT applies to the commission only, and only when the Commission flag is ON and a rate is configured.</summary>
-    internal PurchaseOrderCommission? BuildCommission(decimal total)
+    /// <summary>
+    /// VAT applies to the commission only, and only when the Commission flag is ON and a rate is set.
+    /// Values come from the admin table (config only as a fallback). The free-deals allowance is not applied here
+    /// (it depends on delivery history); the commission record at Delivered applies it.
+    /// </summary>
+    internal async Task<PurchaseOrderCommission?> BuildCommissionAsync(decimal total, CancellationToken cancellationToken = default)
     {
-        if (!_features.IsEnabled(FeatureFlagNames.Commission) || _commission.RatePercent is not { } rate || rate <= 0)
-            return null;
-        var amount = Math.Round(total * rate / 100m, 2, MidpointRounding.AwayFromZero);
+        if (!_features.IsEnabled(FeatureFlagNames.Commission)) return null;
+        var v = await _commission.GetEffectiveAsync(cancellationToken);
+        if (v.RatePercent is not { } rate || rate <= 0) return null;
+        var amount = CommissionCalculator.Compute(total, rate, v.MinAmount, v.MaxAmount) ?? 0m;
         var vatPercent = _pricing.VatRate * 100m;
         var vat = Math.Round(amount * _pricing.VatRate, 2, MidpointRounding.AwayFromZero);
         return new PurchaseOrderCommission(rate, amount, vatPercent, vat);
