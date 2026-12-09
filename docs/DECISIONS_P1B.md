@@ -155,4 +155,4 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
 - Public categories API: TEXTILES `isOpen=true`, FOOD and METALS `false`. Products API returns 4 products, all textiles.
 - Marketplace (EN): the sector list shows only Textiles, "4 products".
 - New RFQ form: picking Metals shows "This sector is not open yet" (EN) and "القطاع ده لسه مش مفتوح" (AR); RTL layout checked on screenshot.
-- **Not run in the browser:** the admin page `/admin/sectors`. The admin password in the isolated copy is not the documented demo one, and no credential was guessed or reset. It is covered by 4 frontend tests (AR and EN, confirm step) and the service tests; Youssef or Omar should open it once with the real admin login.
+- **Admin page `/admin/sectors` (AR + EN, real admin login):** table shows Textiles open, Food and Metals closed with RFQ / buyer / product counts. Opening Metals with the confirm step worked in Arabic (the API then returned `isOpen=true`), and closing it again worked in English. Metals was restored to closed afterwards.
