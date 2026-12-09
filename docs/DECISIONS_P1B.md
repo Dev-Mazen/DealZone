@@ -150,3 +150,9 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
   - "RFQs with no quote after 24 hours" (admin) is a separate row of the review and is not built here.
   - No audit-table row for the toggle, only a log line.
 - **Test note:** 126 endpoint integration tests are blocked by the SQL isolation guard (`DEALZONE_TEST_SQL_*` needs an operator approval GUID). They were not run and no approval was invented. The 199 tests that don't need it pass.
+
+### Browser run for item 15 (AR + EN, buyer account, API on `DealZoneDb_P1Test`)
+- Public categories API: TEXTILES `isOpen=true`, FOOD and METALS `false`. Products API returns 4 products, all textiles.
+- Marketplace (EN): the sector list shows only Textiles, "4 products".
+- New RFQ form: picking Metals shows "This sector is not open yet" (EN) and "القطاع ده لسه مش مفتوح" (AR); RTL layout checked on screenshot.
+- **Not run in the browser:** the admin page `/admin/sectors`. The admin password in the isolated copy is not the documented demo one, and no credential was guessed or reset. It is covered by 4 frontend tests (AR and EN, confirm step) and the service tests; Youssef or Omar should open it once with the real admin login.
