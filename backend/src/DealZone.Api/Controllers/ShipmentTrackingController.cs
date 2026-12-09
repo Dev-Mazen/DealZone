@@ -1,6 +1,8 @@
 using DealZone.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 
 namespace DealZone.Api.Controllers;
 
@@ -83,6 +85,7 @@ public class ShipmentWebhooksController : ApiControllerBase
 
     [HttpPost("{providerCode}")]
     [RequestSizeLimit(MaxBodyBytes)]
+    [EnableRateLimiting(RateLimitPolicies.ShippingWebhook)]
     public async Task<IActionResult> Receive(string providerCode, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();

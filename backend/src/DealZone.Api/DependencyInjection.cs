@@ -169,6 +169,11 @@ public static class ApiServiceRegistration
                     QueueLimit = 0
                 });
             });
+
+            options.AddPolicy(RateLimitPolicies.ShippingWebhook, httpContext =>
+                RateLimitPolicies.Webhook(
+                    httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value,
+                    GetClientIpAddress(httpContext)));
         });
 
         // Health Checks
