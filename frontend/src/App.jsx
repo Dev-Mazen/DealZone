@@ -9,6 +9,7 @@ import ToastContainer from './components/ui/Toast'
 import AppLayout, { PublicLayout } from './components/layout/AppLayout'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import ScrollToTop from './components/common/ScrollToTop'
+import RouteMeta from './components/common/RouteMeta'
 import FeatureRoute from './components/common/FeatureRoute'
 import { FEATURES } from './hooks/useFeatureFlags'
 
@@ -44,6 +45,7 @@ const ShipmentDetailPage = lazy(() => import('./pages/shipments/ShipmentDetailPa
 const ShipmentsListPage = lazy(() => import('./pages/shipments/ShipmentsListPage'))
 const SupplierDirectoryPage = lazy(() => import('./pages/suppliers/SupplierDirectoryPage'))
 const CompanyProfilePage = lazy(() => import('./pages/suppliers/CompanyProfilePage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const ButtonTestPage = lazy(() => import('./pages/ButtonTestPage'))
 
 // Admin pages
@@ -137,6 +139,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ScrollToTop />
+        <RouteMeta />
         <ErrorBoundary>
           <Suspense fallback={<FullPageSpinner />}>
             <Routes>
@@ -177,7 +180,7 @@ function App() {
                 <Route path="catalog/my-products" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG} redirectTo="/dashboard"><SupplierProductsPage /></FeatureRoute>} />
                 <Route path="catalog" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG} redirectTo="/dashboard"><Navigate to="/marketplace" replace /></FeatureRoute>} />
                 <Route path="negotiations" element={<FeatureRoute feature={FEATURES.PRODUCT_NEGOTIATION} redirectTo="/dashboard"><NegotiationsPage /></FeatureRoute>} />
-                <Route path="negotiations/:negotiationId" element={<NegotiationDetailPage />} />
+                <Route path="negotiations/:negotiationId" element={<FeatureRoute feature={FEATURES.PRODUCT_NEGOTIATION} redirectTo="/dashboard"><NegotiationDetailPage /></FeatureRoute>} />
                 <Route path="suppliers" element={<SupplierDirectoryPage />} />
                 <Route path="suppliers/:companyId" element={<CompanyProfilePage />} />
                 <Route path="buyers/:companyId" element={<CompanyProfilePage />} />
@@ -234,7 +237,7 @@ function App() {
                 </Route>
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
