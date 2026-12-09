@@ -115,6 +115,17 @@ public static class CatalogSeeder
             metalsCategory.IsArchived = false;
         }
 
+        // Repair Arabic text corrupted by an earlier non-UTF-8 run of the baseline SQL seed,
+        // from the same source definitions. Only mojibake values are replaced; edited text is kept.
+        foreach (var category in new[] { textilesCategory, foodCategory, metalsCategory })
+        {
+            var definition = MarketplaceCategories.Definitions[category.Code];
+            if (ArabicTextRepair.IsMojibake(category.DescriptionAr))
+                category.DescriptionAr = definition.DescriptionAr;
+            if (ArabicTextRepair.IsMojibake(category.NameAr))
+                category.NameAr = definition.NameAr;
+        }
+
         await context.SaveChangesAsync();
 
         // 3. Handle legacy unsupported categories safely (preserve referential integrity)

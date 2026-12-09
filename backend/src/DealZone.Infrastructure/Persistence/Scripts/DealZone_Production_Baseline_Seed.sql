@@ -1,13 +1,18 @@
--- ====================================================================================
+﻿-- ====================================================================================
 -- DealZone Production Baseline Master Data Seed Script
 -- Database: Microsoft SQL Server (MonsterASP.NET / Production)
 -- Purpose: Seeds standard units of measure, official marketplace categories,
 --          standard industrial raw materials, and licensed shipping providers.
+-- Encoding: this file is UTF-8 WITH BOM so sqlcmd/SSMS read the Arabic text correctly.
+--   Run it with:  sqlcmd ... -f 65001 -i DealZone_Production_Baseline_Seed.sql
+--   Re-running it repairs Arabic names/descriptions that an earlier non-UTF-8 run corrupted (MERGE updates matched rows).
 -- Note: Contains ZERO fake transactions, ZERO dummy companies, ZERO mock deals.
 --       Idempotent & Safe: Can be re-executed safely without duplication.
 -- ====================================================================================
 
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;  -- required by filtered indexes; sqlcmd defaults it to OFF
+SET ANSI_NULLS ON;
 BEGIN TRANSACTION;
 
 PRINT N'>> Starting DealZone Production Baseline Data Seeding...';
