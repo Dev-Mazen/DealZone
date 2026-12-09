@@ -11,8 +11,8 @@ public record ShipmentTrackingEventDto(
 
 public record CreateShipmentRequest(
     ShippingArrangement Arrangement,
-    string PickupAddress,
-    string DeliveryAddress,
+    string? PickupAddress,
+    string? DeliveryAddress,
     string? CarrierName = null,
     string? TrackingNumber = null,
     DateTimeOffset? EstimatedDeliveryDateUtc = null,
@@ -70,8 +70,8 @@ public record ShipmentResponse(
     string? ShippingProviderName,
     string? CarrierName,
     string? TrackingNumber,
-    string PickupAddress,
-    string DeliveryAddress,
+    string? PickupAddress,
+    string? DeliveryAddress,
     string Status,
     DateTimeOffset? PickupDateUtc,
     DateTimeOffset? EstimatedDeliveryDateUtc,

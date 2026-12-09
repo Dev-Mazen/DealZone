@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Privacy;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Models;
@@ -526,7 +527,8 @@ public class CompanyService : ICompanyService
                 c.City,
                 c.Governorate,
                 c.Description,
-                c.Website,
+                // P2 L-03: the website is contact data; in the directory only the company itself / admins see it.
+                ContactVisibility.CanSeeCompanyContact(_currentCompany.CompanyId, c.Id, _currentCompany.IsSystemAdmin, deal: null) ? c.Website : null,
                 c.CompanyType.ToString(),
                 true,
                 stats.Count > 0 ? Math.Round(stats.Avg, 1) : null,
@@ -536,6 +538,27 @@ public class CompanyService : ICompanyService
         }).ToList();
 
         return PagedResult<PublicSupplierSummaryResponse>.Create(dtos, pageNumber, pageSize, totalCount);
+    }
+
+    /// <summary>
+    /// P2 L-03: contact data of <paramref name="ownerCompanyId"/> (the website included) goes through the single
+    /// ContactVisibility rule: the company itself, admins, or the other party of a confirmed purchase order.
+    /// </summary>
+    private async Task<bool> CanSeeContactAsync(Guid ownerCompanyId, CancellationToken cancellationToken)
+    {
+        var viewer = _currentCompany.CompanyId;
+        if (ContactVisibility.CanSeeCompanyContact(viewer, ownerCompanyId, _currentCompany.IsSystemAdmin, deal: null))
+            return true;
+        if (!viewer.HasValue)
+            return false;
+
+        var deals = await _context.Deals
+            .AsNoTracking()
+            .Where(d => d.ConfirmedByBuyerAtUtc != null && d.ConfirmedBySupplierAtUtc != null
+                && ((d.BuyerCompanyId == viewer.Value && d.SupplierCompanyId == ownerCompanyId)
+                    || (d.SupplierCompanyId == viewer.Value && d.BuyerCompanyId == ownerCompanyId)))
+            .ToListAsync(cancellationToken);
+        return deals.Any(ContactVisibility.IsDealConfirmed);
     }
 
     public async Task<PublicCompanyProfileResponse> GetPublicCompanyProfileAsync(Guid companyId, CancellationToken cancellationToken = default)
@@ -632,7 +655,7 @@ public class CompanyService : ICompanyService
             company.City,
             company.Governorate,
             company.Description,
-            company.Website,
+            await CanSeeContactAsync(company.Id, cancellationToken) ? company.Website : null,
             company.CompanyType.ToString(),
             true,
             company.VerificationStatus.ToString(),

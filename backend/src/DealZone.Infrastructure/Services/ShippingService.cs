@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Privacy;
 using System.Text.Json;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -884,10 +885,21 @@ public class ShippingService : IShippingService
         return (company, member);
     }
 
-    private static ShipmentResponse MapToShipmentResponse(
+    private ShipmentResponse MapToShipmentResponse(
         Shipment shipment,
         Deal? deal,
-        ShippingProvider? provider)
+        ShippingProvider? provider) =>
+        MapToShipmentResponse(shipment, deal, provider, _currentUser.IsSystemAdmin);
+
+    /// <summary>
+    /// P2 L-04: pickup / delivery addresses (and event locations, which hold the pickup address) are contact data.
+    /// They are returned only to admins, or to the parties once the purchase order is confirmed (ContactVisibility).
+    /// </summary>
+    internal static ShipmentResponse MapToShipmentResponse(
+        Shipment shipment,
+        Deal? deal,
+        ShippingProvider? provider,
+        bool viewerIsSystemAdmin)
     {
         List<ShipmentTrackingEventDto> events;
         try
@@ -899,6 +911,10 @@ public class ShippingService : IShippingService
             events = [];
         }
 
+        var showAddresses = viewerIsSystemAdmin || ContactVisibility.IsDealConfirmed(deal);
+        if (!showAddresses)
+            events = events.Select(e => e with { Location = null }).ToList();
+
         return new ShipmentResponse(
             shipment.Id,
             shipment.ShipmentNumber,
@@ -909,8 +925,8 @@ public class ShippingService : IShippingService
             provider?.Name,
             shipment.CarrierName,
             shipment.TrackingNumber,
-            shipment.PickupAddress,
-            shipment.DeliveryAddress,
+            showAddresses ? shipment.PickupAddress : null,
+            showAddresses ? shipment.DeliveryAddress : null,
             shipment.Status.ToString(),
             shipment.PickupDateUtc,
             shipment.EstimatedDeliveryDateUtc,
