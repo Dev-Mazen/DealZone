@@ -51,16 +51,18 @@ const getCompanySchema = (isAr, t) =>
       .url(isAr ? 'يجب إدخال رابط صالح (يبدأ بـ https://)' : 'Must be a valid URL (starting with https://)')
       .optional()
       .or(z.literal('')),
+    // P2 A-11: optional like the commercial register; the format is checked only when a value is entered.
     taxIdNumber: z
       .string()
       .trim()
-      .min(1, isAr ? 'رقم التسجيل الضريبي مطلوب' : 'Tax ID is required')
       .regex(
         /^(?:\d{3}-\d{3}-\d{3}|\d{9})$/,
         isAr
           ? 'الرقم الضريبي المصري يتكون من 9 أرقام (مثال: 123-456-789 أو 123456789)'
           : 'Egyptian Tax ID must be 9 digits (e.g. 123-456-789 or 123456789)'
-      ),
+      )
+      .or(z.literal(''))
+      .optional(),
     // Item 14: optional. Suppliers without a commercial register are verified by a field visit.
     commercialRegistrationNumber: z
       .string()
@@ -350,10 +352,10 @@ export default function CompanyOnboardingPage() {
               />
               <Input
                 {...register('taxIdNumber')}
-                label={isAr ? 'رقم البطاقة الضريبية / التسجيل الضريبي' : 'Tax Identification (TIN) Number'}
+                label={t('company.taxIdOptional')}
                 placeholder="987-654-321"
+                hint={t('company.crHint')}
                 error={errors.taxIdNumber?.message}
-                required
               />
             </div>
           </div>

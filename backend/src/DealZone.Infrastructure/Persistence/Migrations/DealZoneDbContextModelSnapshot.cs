@@ -527,7 +527,6 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TaxIdNumber")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -538,7 +537,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasFilter("[CommercialRegistrationNumber] IS NOT NULL");
 
                     b.HasIndex("TaxIdNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TaxIdNumber] IS NOT NULL");
 
                     b.ToTable("CompanyContactDetails", (string)null);
                 });

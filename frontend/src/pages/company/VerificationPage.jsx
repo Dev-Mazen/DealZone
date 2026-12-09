@@ -6,6 +6,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../hooks/useToast'
 import { useTranslation } from '../../hooks/useTranslation'
+import { usePermissions } from '../../hooks/usePermissions'
 import { formatFileSize, formatDateTime, verificationStatusVariant } from '../../utils/format'
 import Card, { CardHeader } from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -13,11 +14,12 @@ import Badge from '../../components/ui/Badge'
 import { PageSpinner } from '../../components/ui/Spinner'
 
 const docTypes = [
-  { value: 1, typeKey: 'CommercialRegister', labelEn: 'Commercial Register', labelAr: 'السجل التجاري', required: false },
-  { value: 2, typeKey: 'TaxCard', labelEn: 'Tax Card', labelAr: 'البطاقة الضريبية', required: true },
-  { value: 3, typeKey: 'IndustrialRegister', labelEn: 'Industrial Register', labelAr: 'السجل الصناعي', required: false },
-  { value: 4, typeKey: 'QualityCertificate', labelEn: 'Quality Certificate', labelAr: 'شهادة الجودة', required: false },
-  { value: 5, typeKey: 'Other', labelEn: 'Other Document', labelAr: 'وثيقة أخرى', required: false },
+  // P2 A-11: both base documents are optional; together they give the documents route (level 1).
+  { value: 1, typeKey: 'CommercialRegister', labelEn: 'Commercial Register', labelAr: 'السجل التجاري', base: true },
+  { value: 2, typeKey: 'TaxCard', labelEn: 'Tax Card', labelAr: 'البطاقة الضريبية', base: true },
+  { value: 3, typeKey: 'IndustrialRegister', labelEn: 'Industrial Register', labelAr: 'السجل الصناعي' },
+  { value: 4, typeKey: 'QualityCertificate', labelEn: 'Quality Certificate', labelAr: 'شهادة الجودة' },
+  { value: 5, typeKey: 'Other', labelEn: 'Other Document', labelAr: 'وثيقة أخرى' },
 ]
 
 export default function VerificationPage() {
@@ -32,11 +34,18 @@ export default function VerificationPage() {
     queryKey: ['company', 'verification'],
     queryFn: () => companyService.getVerificationStatus(),
   })
+  const { isSupplier } = usePermissions()
+  const uploadedTypes = (status?.documents || []).map((d) => d.documentType)
+  const missingBase = status?.missingBaseDocuments
+    ?? ['CommercialRegister', 'TaxCard'].filter((x) => !uploadedTypes.includes(x))
+  // The API decides the route; the fallback mirrors VerificationRules.RouteFor.
+  const routeIsFieldVisit = (status?.verificationRoute ?? (isSupplier && missingBase.length > 0 ? 'FieldVisit' : 'Documents')) === 'FieldVisit'
+  const level = status?.verificationLevel || 'None'
 
   const submitMutation = useMutation({
     mutationFn: () => companyService.submitForReview(),
     onSuccess: () => {
-      toast.success(isAr ? 'تم إرسال المستندات للمراجعة بنجاح' : 'Submitted for review successfully!')
+      toast.success(t(routeIsFieldVisit ? 'verification.submitted.FieldVisit' : 'verification.submitted.Documents'))
       queryClient.invalidateQueries({ queryKey: ['company', 'verification'] })
     },
     onError: (err) => {
@@ -80,12 +89,10 @@ export default function VerificationPage() {
     companyStatus === 'Pending' ||
     companyStatus === 'ChangesRequired'
 
-  // Match either exact enum value or friendly string
-  const hasTaxCard = status?.documents?.some(
-    (d) => d.documentType === 'TaxCard' || d.documentType === 'Tax Card'
-  )
-  // Item 14: level 1 needs the tax card only; the commercial register is optional (no register → field visit).
-  const hasRequiredDocs = hasTaxCard
+  // P2 A-11: a supplier can always submit (missing documents → field visit). A buyer needs one base document.
+  const hasRequiredDocs = isSupplier || missingBase.length < 2
+  // A supplier can add a missing base document under review, or after a field-visit approval.
+  const canAddMissingBase = isSupplier && (companyStatus === 'UnderReview' || (companyStatus === 'Approved' && level === 'FieldVerified'))
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -123,9 +130,10 @@ export default function VerificationPage() {
                 {isAr ? 'شركتك معتمدة رسمياً' : 'Your Company is Officially Verified!'}
               </h4>
               <p className="text-xs text-emerald-700 leading-relaxed">
-                {isAr
-                  ? 'تم التحقق من السجل التجاري والبطاقة الضريبية الخاصة بشركتكم، وبإمكانكم الآن نشر طلبات الأسعار وتقديم العروض وإبرام الصفقات التجارية.'
-                  : 'Your commercial registration and tax credentials have been verified. You can now post RFQs, submit offers, and execute binding deals.'}
+                {/* P2 A-11: state only what was actually checked. */}
+                {t(level === 'Documents' ? 'verification.approved.Documents'
+                  : level === 'FieldVerified' ? 'verification.approved.FieldVerified'
+                  : 'verification.approved.generic')}
               </p>
             </div>
           </div>
@@ -179,6 +187,16 @@ export default function VerificationPage() {
           </div>
         )}
 
+        {isSupplier && routeIsFieldVisit && companyStatus !== 'Approved' && companyStatus !== 'Rejected' && (
+          <div data-testid="field-visit-notice" className="mb-6 p-4 rounded-2xl bg-[#EAF4FF] border border-[#1266D6]/30 text-[#06245B] flex items-start gap-3">
+            <Clock size={20} className="text-[#1266D6] shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-bold text-sm mb-1">{t('verification.fieldVisitNotice.title')}</h4>
+              <p className="text-xs leading-relaxed">{t('verification.fieldVisitNotice.body')}</p>
+            </div>
+          </div>
+        )}
+
         {/* Verification Documents List */}
         <div className="space-y-4 mb-6">
           {docTypes.map((docType) => {
@@ -204,14 +222,9 @@ export default function VerificationPage() {
                         <h4 className="font-bold text-[#06245B] text-sm">
                           {isAr ? docType.labelAr : docType.labelEn}
                         </h4>
-                        {docType.required ? (
-                          <Badge variant="error" size="xs">
-                            {isAr ? 'إلزامي' : 'Required'}
-                          </Badge>
-                        ) : (
-                          <Badge variant="navy" size="xs">
-                            {isAr ? 'اختياري' : 'Optional'}
-                          </Badge>
+                        <Badge variant="navy" size="xs">{t('verification.optional')}</Badge>
+                        {docType.base && (
+                          <Badge variant="info" size="xs">{t('verification.baseDoc')}</Badge>
                         )}
                       </div>
 
@@ -264,7 +277,7 @@ export default function VerificationPage() {
                         )}
                       </>
                     ) : (
-                      canUploadOrEdit && (
+                      (canUploadOrEdit || (canAddMissingBase && docType.base)) && (
                         <label>
                           <input
                             type="file"
@@ -301,16 +314,11 @@ export default function VerificationPage() {
           <div className="border-t pt-5 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-slate-500 text-center sm:text-start">
               {!hasRequiredDocs ? (
-                <span className="text-rose-600 font-semibold block">
-                  ⚠️ {t('verification.taxCardNeeded')}
-                  <span className="block text-slate-500 font-normal mt-1">{t('verification.fieldVisitHint')}</span>
-                </span>
+                <span className="text-rose-600 font-semibold block">⚠️ {t('verification.buyerDocNeeded')}</span>
+              ) : routeIsFieldVisit ? (
+                <span className="text-[#1266D6] font-semibold block">{t('verification.fieldVisitNotice.title')}</span>
               ) : (
-                <span className="text-emerald-700 font-semibold">
-                  {isAr
-                    ? '✓ تم استيفاء المستندات الأساسية وجاهزة للتقديم'
-                    : '✓ All mandatory documents uploaded and ready for review'}
-                </span>
+                <span className="text-emerald-700 font-semibold">✓ {t('verification.bothDocsReady')}</span>
               )}
             </div>
 

@@ -46,10 +46,10 @@ public class CompanyService : ICompanyService
         }
 
         var crLower = string.IsNullOrWhiteSpace(request.CommercialRegistrationNumber) ? null : request.CommercialRegistrationNumber.Trim();
-        var taxLower = request.TaxIdNumber.Trim();
+        var taxLower = string.IsNullOrWhiteSpace(request.TaxIdNumber) ? null : request.TaxIdNumber.Trim();
 
         var regConflict = await _context.CompanyContactDetails
-            .AnyAsync(c => (crLower != null && c.CommercialRegistrationNumber == crLower) || c.TaxIdNumber == taxLower, cancellationToken);
+            .AnyAsync(c => (crLower != null && c.CommercialRegistrationNumber == crLower) || (taxLower != null && c.TaxIdNumber == taxLower), cancellationToken);
 
         if (regConflict)
         {

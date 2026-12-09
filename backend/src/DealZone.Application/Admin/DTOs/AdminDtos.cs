@@ -11,7 +11,9 @@ public record PendingCompanyDto(
     string City,
     string VerificationStatus,
     int DocumentCount,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    string VerificationRoute = "Documents",
+    string? CompanyType = null);
 
 public record CompanyVerificationDetailDto(
     Guid CompanyId,
@@ -22,7 +24,9 @@ public record CompanyVerificationDetailDto(
     IReadOnlyList<VerificationDocumentDto> Documents,
     IReadOnlyList<VerificationDecisionDto> DecisionHistory,
     string? CompanyType = null,
-    string VerificationLevel = "None");
+    string VerificationLevel = "None",
+    string VerificationRoute = "Documents",
+    IReadOnlyList<string>? MissingBaseDocuments = null);
 
 public record VerificationDecisionDto(
     Guid Id,

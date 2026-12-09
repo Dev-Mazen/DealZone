@@ -8,7 +8,7 @@ public record CreateCompanyRequest(
     string Governorate,
     string? Description,
     string? Website,
-    string TaxIdNumber,
+    string? TaxIdNumber,
     string? CommercialRegistrationNumber,
     string CorporateEmail,
     string CorporatePhone,
@@ -47,7 +47,7 @@ public record CompanyResponse(
 
 public record CompanyContactDetailsResponse(
     Guid CompanyId,
-    string TaxIdNumber,
+    string? TaxIdNumber,
     string? CommercialRegistrationNumber,
     string CorporateEmail,
     string CorporatePhone,

@@ -119,15 +119,16 @@ Compare the existing site against this list. Most of it probably exists already 
 - [ ] Login: keep the current email + password. Make the mobile number a required, validated field (Egyptian format). OTP login is deferred.
 - [ ] Each company is either a buyer or a supplier, as the site works today. Dual-role companies are deferred; do not build them.
 - [ ] Supplier verification with two levels:
-  - Level 1, documents: commercial register + tax card.
-  - Level 2, field-verified: there is no commercial register. The admin records a visit using a 6-point checklist:
+  - «المستوى 1: سجل تجاري + بطاقة ضريبية (اختياريين، لكنهم الأساس). من غيرهم أو لو ناقص واحد: زيارة ميدانية (المستوى 2) بقايمة الـ6 نقاط».
+  - Level 1, documents: commercial register + tax card (both optional, but they are the basis).
+  - Level 2, field-verified: one or both documents are missing. The admin records a visit using a 6-point checklist:
     - Photo + GPS of the shop.
     - National ID of the owner.
     - Years active.
     - 3 customer references.
     - A sample.
     - Whether the supplier issues invoices.
-  - The commercial register is NOT mandatory.
+  - Neither the commercial register nor the tax card is mandatory at submission.
 - [ ] Supplier profile: company name, area, categories/items, minimum order quantity, and whether they issue invoices.
 - [ ] RFQ form with a sector field and per-sector spec templates:
   - Textiles: fabric type, material, GSM, width, colour, quantity in metres or kg.

@@ -24,6 +24,7 @@ import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
 import { dealService } from '../../shared/api/services/dealService'
 import { negotiationService } from '../../shared/api/services/negotiationService'
+import { companyService } from '../../shared/api/services/companyService'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate } from '../../utils/format'
@@ -129,6 +130,8 @@ export default function DashboardPage() {
   const pendingReceived = useQuery({ queryKey: ['offers', 'received', 'count', 'Submitted'], queryFn: () => offerService.getReceived({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: buyerReady, staleTime: STALE })
   const pendingMine = useQuery({ queryKey: ['offers', 'mine', 'count', 'Submitted'], queryFn: () => offerService.getMine({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: supplierReady, staleTime: STALE })
   const dealsAwaiting = useQuery({ queryKey: ['deals', 'mine', 'count', 'Confirmed'], queryFn: () => dealService.getMine({ status: 'Confirmed', pageNumber: 1, pageSize: 1 }), enabled: ready, staleTime: STALE })
+  // P2 A-11: the unverified card states the verification route (documents or field visit).
+  const verification = useQuery({ queryKey: ['company', 'verification'], queryFn: () => companyService.getVerificationStatus(), enabled: hasCompany && !isVerified && !user?.isSystemAdmin, staleTime: STALE })
   const negotiations = useQuery({ queryKey: ['negotiations', 'mine', { pageSize: 50 }], queryFn: () => negotiationService.getMine({ pageNumber: 1, pageSize: 50 }), enabled: ready && showNegotiations, staleTime: 30_000 })
 
   const awaitingStatus = isSupplier ? 'PendingSupplierResponse' : 'CounterofferPendingBuyerResponse'
@@ -165,15 +168,19 @@ export default function DashboardPage() {
   }
 
   if (!isVerified) {
-    const vs = user?.company?.verificationStatus
+    const vs = verification.data?.companyVerificationStatus ?? user?.company?.verificationStatus
+    // Backend statuses: Pending (not submitted yet), UnderReview, ChangesRequired, Rejected.
+    const fieldVisit = verification.data?.verificationRoute === 'FieldVisit'
     const state =
       vs === 'Rejected' ? 'rejected'
-        : vs === 'ChangesRequested' ? 'changes'
-          : vs === 'Draft' || vs === 'NotSubmitted' ? 'notSubmitted'
-            : 'pending'
+        : vs === 'ChangesRequired' ? 'changes'
+          : vs === 'Pending' ? 'notSubmitted'
+            : fieldVisit ? 'fieldVisit'
+              : 'pending'
     const copy = {
       pending: [t('قيد المراجعة', 'Under review'), t('فريق DealZone يراجع مستندات شركتك. سنخبرك فور اعتمادها.', 'The DealZone team is reviewing your documents. We will notify you once approved.'), t('متابعة حالة المستندات', 'View document status')],
-      notSubmitted: [t('بانتظار المستندات', 'Documents needed'), t('ارفع السجل التجاري والبطاقة الضريبية وأرسلها للمراجعة.', 'Upload your commercial registration and tax card, then submit for review.'), t('رفع المستندات', 'Upload documents')],
+      notSubmitted: [t('بانتظار المستندات', 'Documents needed'), tr('verification.dashboard.notSubmitted'), t('رفع المستندات', 'Upload documents')],
+      fieldVisit: [tr('verification.route.FieldVisit'), tr('verification.dashboard.fieldVisitPending'), tr('verification.addMissingAnytime')],
       changes: [t('مطلوب تعديلات', 'Changes requested'), t('طلب فريق المراجعة تعديلات على مستنداتك. حدّثها وأعد الإرسال.', 'The review team requested changes. Update your documents and resubmit.'), t('تعديل المستندات', 'Update documents')],
       rejected: [t('تم رفض التوثيق', 'Verification rejected'), t('لم يتم اعتماد المستندات. راجع الملاحظات وأعد المحاولة.', 'Your documents were not approved. Review the notes and try again.'), t('عرض الملاحظات', 'View notes')],
     }[state]

@@ -149,6 +149,7 @@ export default function AdminVerificationDetailPage() {
 
   const canDecide = detail.verificationStatus === 'UnderReview'
   // The API refuses approval while any file is missing; mirror that here.
+  const needsFieldVisit = detail?.verificationRoute === 'FieldVisit'
   const hasMissingFiles = (detail.documents || []).some((d) => d.fileMissing)
 
   return (
@@ -192,8 +193,8 @@ export default function AdminVerificationDetailPage() {
               size="sm"
               icon={<Check size={15} />}
               onClick={() => setModalAction('approve')}
-              disabled={hasMissingFiles}
-              title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : undefined}
+              disabled={hasMissingFiles || needsFieldVisit}
+              title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : needsFieldVisit ? t('verification.fieldVisitRequired') : undefined}
             >
               {isAr ? 'اعتماد التوثيق' : 'Approve Company'}
             </Button>
@@ -234,6 +235,13 @@ export default function AdminVerificationDetailPage() {
           <div className="p-3.5 rounded-xl bg-[#FEE2E2] border border-[#EF4444]/20 text-sm text-[#EF4444] mt-3">
             <span className="font-semibold">{isAr ? 'سبب الملاحظة / الرفض السابق: ' : 'Previous Reason: '}</span>
             {detail.rejectionReason}
+          </div>
+        )}
+        {/* P2 A-11: the route decides how this request is approved (documents, or a field visit). */}
+        {detail.verificationStatus !== 'Approved' && detail.verificationRoute && (
+          <div data-testid="verification-route" className="mt-3 flex items-start gap-2 flex-wrap text-sm">
+            <Badge variant={needsFieldVisit ? 'warning' : 'info'}>{t(`verification.route.${detail.verificationRoute}`)}</Badge>
+            {needsFieldVisit && <span className="text-[#64748B]">{t('verification.fieldVisitRequired')}</span>}
           </div>
         )}
         {detail.verificationStatus === 'Approved' && detail.verificationLevel && detail.verificationLevel !== 'None' && (

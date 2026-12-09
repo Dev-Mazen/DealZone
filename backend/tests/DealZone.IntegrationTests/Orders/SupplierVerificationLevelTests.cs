@@ -16,7 +16,8 @@ using Microsoft.Extensions.Options;
 namespace DealZone.IntegrationTests.Orders;
 
 /// <summary>
-/// Item 14: two verification levels. Level 1 = documents (tax card; the commercial register is optional).
+/// Item 14 + P2 A-11: two verification levels. Level 1 = documents (commercial register + tax card; both optional,
+/// but they are the basis). With one or none, the supplier is verified by a field visit.
 /// Level 2 = admin field visit with the 6-point checklist. The owner's ID number / image is never stored.
 /// Both levels receive RFQs.
 /// </summary>
@@ -149,28 +150,171 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         Assert.Equal(ErrorCodes.FieldVisitSupplierOnly, ex.Data[ErrorCodes.DataKey]);
     }
 
-    [Fact]
-    public async Task DocumentsApproval_NeedsOnlyTheTaxCard_AndGivesLevel1()
+    private void AddDoc(VerificationDocumentType type, Guid? companyId = null)
     {
-        var doc = new VerificationDocument
+        var key = $"k-{type}-{Guid.NewGuid():N}";
+        Db.VerificationDocuments.Add(new VerificationDocument
         {
-            Id = Guid.NewGuid(), CompanyId = Supplier.Id, DocumentType = VerificationDocumentType.TaxCard,
-            FileName = "tax.pdf", StorageKey = "k-tax", ContentType = "application/pdf", FileSizeBytes = 10,
-        };
-        Db.VerificationDocuments.Add(doc);
-        Db.Companies.Single(c => c.Id == Supplier.Id).VerificationStatus = CompanyVerificationStatus.UnderReview;
-        Db.SaveChanges();
-        _storage.Keys.Add("k-tax");
-        AsAdmin();
+            Id = Guid.NewGuid(), CompanyId = companyId ?? Supplier.Id, DocumentType = type,
+            FileName = $"{type}.pdf", StorageKey = key, ContentType = "application/pdf", FileSizeBytes = 10,
+        });
+        _storage.Keys.Add(key);
+    }
 
-        await new AdminService(Db, User, _storage, TestServiceKit.NoOp<IEmailService>(), TestServiceKit.NoOp<INotificationService>(),
-            Clock, NullLogger<AdminService>.Instance).ApproveCompanyAsync(Supplier.Id);
+    private void SetSupplier(CompanyVerificationStatus status, VerificationLevel level = VerificationLevel.None)
+    {
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        c.VerificationStatus = status;
+        c.VerificationLevel = level;
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+    }
+
+    private AdminService Admin() => new(Db, User, _storage, TestServiceKit.NoOp<IEmailService>(), TestServiceKit.NoOp<INotificationService>(),
+        Clock, NullLogger<AdminService>.Instance);
+
+    private VerificationService Verification() => new(Db, User, _storage, TestServiceKit.NoOp<INotificationService>(), Clock,
+        NullLogger<VerificationService>.Instance);
+
+    // P2 A-11 — both documents uploaded: normal documents review, result level 1.
+    [Fact]
+    public async Task BothDocuments_SubmitFollowsDocumentsRoute_AndApprovalGivesLevel1()
+    {
+        AddDoc(VerificationDocumentType.CommercialRegister);
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync();
+        Assert.Equal("Documents", (await Verification().GetVerificationStatusAsync()).VerificationRoute);
+
+        AsAdmin();
+        var queued = (await Admin().GetPendingCompaniesAsync()).Single(c => c.CompanyId == Supplier.Id);
+        Assert.Equal("Documents", queued.VerificationRoute);
+        await Admin().ApproveCompanyAsync(Supplier.Id);
 
         Db.ChangeTracker.Clear();
         var company = Db.Companies.Single(c => c.Id == Supplier.Id);
         Assert.Equal(CompanyVerificationStatus.Approved, company.VerificationStatus);
         Assert.Equal(VerificationLevel.Documents, company.VerificationLevel);
         Assert.Equal(VerificationLevel.Documents, Db.VerificationDecisions.Single(d => d.CompanyId == Supplier.Id).Level);
+    }
+
+    // P2 A-11 — only one document: submission is accepted, the request is a field-visit candidate,
+    // and approval on documents is refused (the field visit approves it).
+    [Theory]
+    [InlineData(VerificationDocumentType.TaxCard, "CommercialRegister")]
+    [InlineData(VerificationDocumentType.CommercialRegister, "TaxCard")]
+    public async Task OneDocument_SubmitIsAccepted_AsFieldVisitCandidate_AndDocumentsApprovalIsRefused(VerificationDocumentType uploaded, string missing)
+    {
+        AddDoc(uploaded);
+        Db.SaveChanges();
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync();
+
+        var status = await Verification().GetVerificationStatusAsync();
+        Assert.Equal("UnderReview", status.CompanyVerificationStatus);
+        Assert.Equal("FieldVisit", status.VerificationRoute);
+        Assert.Equal([missing], status.MissingBaseDocuments!);
+
+        AsAdmin();
+        Assert.Equal("FieldVisit", (await Admin().GetPendingCompaniesAsync()).Single(c => c.CompanyId == Supplier.Id).VerificationRoute);
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => Admin().ApproveCompanyAsync(Supplier.Id));
+        Assert.Equal(ErrorCodes.VerificationFieldVisitRequired, ex.GetCode());
+        Db.ChangeTracker.Clear();
+        Assert.Equal(CompanyVerificationStatus.UnderReview, Db.Companies.Single(c => c.Id == Supplier.Id).VerificationStatus);
+    }
+
+    // P2 A-11 — no documents: submission is accepted (no "required" error) and goes to the field-visit queue.
+    [Fact]
+    public async Task NoDocuments_SubmitIsAccepted_AsFieldVisitCandidate_ThenFieldVisitGivesLevel2()
+    {
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync();
+        var status = await Verification().GetVerificationStatusAsync();
+        Assert.Equal("FieldVisit", status.VerificationRoute);
+        Assert.Equal(["CommercialRegister", "TaxCard"], status.MissingBaseDocuments!);
+
+        AsAdmin();
+        var detail = await Admin().GetCompanyVerificationAsync(Supplier.Id);
+        Assert.Equal("FieldVisit", detail.VerificationRoute);
+
+        await RecordAllSixAsync();
+        await Visits().CompleteAsync(Supplier.Id);
+        Db.ChangeTracker.Clear();
+        Assert.Equal(VerificationLevel.FieldVerified, Db.Companies.Single(c => c.Id == Supplier.Id).VerificationLevel);
+    }
+
+    // P2 A-11 — the missing document can be uploaded at any time (under review, or after a field-visit approval),
+    // but an uploaded one is never replaced while under review.
+    [Fact]
+    public async Task MissingBaseDocument_CanBeAddedUnderReview_ButNotReplaced()
+    {
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        SetSupplier(CompanyVerificationStatus.UnderReview);
+        ActAsSupplier();
+
+        await Verification().UploadDocumentAsync((int)VerificationDocumentType.CommercialRegister, new MemoryStream(Pdf), "cr.pdf", "application/pdf", Pdf.Length);
+        Assert.Equal("Documents", (await Verification().GetVerificationStatusAsync()).VerificationRoute);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Verification().UploadDocumentAsync((int)VerificationDocumentType.TaxCard, new MemoryStream(Pdf), "tax2.pdf", "application/pdf", Pdf.Length));
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Verification().UploadDocumentAsync((int)VerificationDocumentType.QualityCertificate, new MemoryStream(Pdf), "q.pdf", "application/pdf", Pdf.Length));
+    }
+
+    [Fact]
+    public async Task FieldVerifiedSupplier_CanStillUploadTheMissingDocument_WithoutChangingItsLevel()
+    {
+        SetSupplier(CompanyVerificationStatus.Approved, VerificationLevel.FieldVerified);
+        ActAsSupplier();
+        await Verification().UploadDocumentAsync((int)VerificationDocumentType.TaxCard, new MemoryStream(Pdf), "tax.pdf", "application/pdf", Pdf.Length);
+
+        Db.ChangeTracker.Clear();
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.VerificationStatus);
+        Assert.Equal(VerificationLevel.FieldVerified, c.VerificationLevel);
+    }
+
+    // P2 A-11 — suppliers already verified before the rule change keep their status and level.
+    [Fact]
+    public async Task AlreadyVerifiedSupplier_WithOnlyTheTaxCard_KeepsStatusAndLevel()
+    {
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        SetSupplier(CompanyVerificationStatus.Approved, VerificationLevel.Documents);
+
+        ActAsSupplier();
+        var status = await Verification().GetVerificationStatusAsync();
+        Assert.Equal("Approved", status.CompanyVerificationStatus);
+        Assert.Equal("Documents", status.VerificationLevel);
+        // Not a field-verified supplier: its approved file set is locked as before.
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            Verification().UploadDocumentAsync((int)VerificationDocumentType.CommercialRegister, new MemoryStream(Pdf), "cr.pdf", "application/pdf", Pdf.Length));
+
+        AsAdmin();
+        Assert.DoesNotContain(await Admin().GetPendingCompaniesAsync(), c => c.CompanyId == Supplier.Id);
+        Db.ChangeTracker.Clear();
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.VerificationStatus);
+        Assert.Equal(VerificationLevel.Documents, c.VerificationLevel);
+    }
+
+    // Buyers have no field-visit path: they still need one base document to submit.
+    [Fact]
+    public async Task Buyer_WithNoBaseDocument_CannotSubmit_WithACode()
+    {
+        Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus = CompanyVerificationStatus.Pending;
+        Db.SaveChanges();
+        ActAsBuyer();
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Verification().SubmitForReviewAsync());
+        Assert.Contains(ErrorCodes.VerificationDocumentRequired, ex.ErrorCodes.Values.SelectMany(v => v));
+
+        AddDoc(VerificationDocumentType.CommercialRegister, Buyer.Id);
+        Db.SaveChanges();
+        await Verification().SubmitForReviewAsync();
+        Db.ChangeTracker.Clear();
+        Assert.Equal(CompanyVerificationStatus.UnderReview, Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus);
     }
 
     [Fact]

@@ -30,6 +30,7 @@ describe('i18n parity (ar/en)', () => {
 describe('API error codes are translated in both languages', () => {
   const codes = [
     'verification.fileMissing', 'verification.documentsRequired', 'verification.documentFileMissing',
+    'verification.fieldVisitRequired', 'verification.documentRequired',
     'phone.required', 'phone.invalid', 'negotiation.note.tooLong', 'negotiation.note.contact', 'feature.disabled',
   ]
 

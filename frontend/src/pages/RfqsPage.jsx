@@ -34,7 +34,7 @@ const statusOptions = [
 ]
 
 export default function RfqsPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const {
@@ -96,9 +96,7 @@ export default function RfqsPage() {
           {isAr ? 'التحقق من الشركة مطلوب للوصول إلى طلبات الأسعار' : 'Company Verification Required'}
         </h2>
         <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
-          {isAr
-            ? 'لضمان أمان المعاملات الصناعية والتجارة الموثوقة، يلزم استكمال رفع السجل التجاري والبطاقة الضريبية لطرح طلبات الأسعار أو تقديم العروض التنافسية.'
-            : 'To publish RFQs or submit quotes, please complete your company verification.'}
+          {tx('verification.gateBody')}
         </p>
         <Button as={Link} to={ROUTES.VERIFICATION} variant="primary" size="md">
           {isAr ? 'استكمال التحقق الآن' : 'Complete Verification'}

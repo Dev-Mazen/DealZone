@@ -44,7 +44,7 @@ const statusOptions = [
 
 
 export default function DealsListPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
@@ -161,9 +161,7 @@ export default function DealsListPage() {
                   : 'Company Account in Preview Mode — Verification required to execute new deals'}
               </p>
               <p className="text-[11px] text-amber-700 mt-0.5">
-                {isAr
-                  ? 'يمكنك استعراض نماذج العقود والجدول الزمني. لإتمام صفقات حية ملزمة، يرجى رفع السجل التجاري والبطاقة الضريبية.'
-                  : 'You can review contract structures and fulfillment schedules. To execute binding transactions, please complete legal verification.'}
+                {tx('verification.gateShort')}
               </p>
             </div>
           </div>

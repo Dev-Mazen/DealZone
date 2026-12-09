@@ -62,7 +62,17 @@ public class AdminService : IAdminService
             .AsNoTracking()
             .Where(c => statuses.Contains(c.VerificationStatus))
             .OrderBy(c => c.CreatedAtUtc)
-            .Select(c => new PendingCompanyDto(
+            .Select(c => new
+            {
+                c.Id, c.LegalName, c.TradeName, c.IndustrySector, c.Governorate, c.City,
+                c.VerificationStatus, c.CompanyType, c.CreatedAtUtc,
+                DocCount = c.VerificationDocuments.Count,
+                Types = c.VerificationDocuments.Select(d => d.DocumentType).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        // P2 A-11: each request shows its route (documents review or field-visit candidate).
+        return companies.Select(c => new PendingCompanyDto(
                 c.Id,
                 c.LegalName,
                 c.TradeName,
@@ -70,11 +80,11 @@ public class AdminService : IAdminService
                 c.Governorate,
                 c.City,
                 c.VerificationStatus.ToString(),
-                c.VerificationDocuments.Count,
-                c.CreatedAtUtc))
-            .ToListAsync(cancellationToken);
-
-        return companies;
+                c.DocCount,
+                c.CreatedAtUtc,
+                VerificationRules.RouteFor(c.CompanyType, c.Types).ToString(),
+                c.CompanyType.ToString()))
+            .ToList();
     }
 
     public async Task<CompanyVerificationDetailDto> GetCompanyVerificationAsync(
@@ -127,7 +137,9 @@ public class AdminService : IAdminService
             docs,
             decisions,
             company.CompanyType.ToString(),
-            company.VerificationLevel.ToString());
+            company.VerificationLevel.ToString(),
+            VerificationRules.RouteFor(company.CompanyType, company.VerificationDocuments.Select(d => d.DocumentType)).ToString(),
+            VerificationRules.MissingBaseDocuments(company.VerificationDocuments.Select(d => d.DocumentType)).Select(t => t.ToString()).ToList());
     }
 
     // -------------------------------------------------------------------------
@@ -142,12 +154,18 @@ public class AdminService : IAdminService
         if (company.VerificationStatus == CompanyVerificationStatus.Approved)
             throw new ConflictException("Company is already verified and approved.");
 
-        // Level 1 (item 14): the tax card is required; the commercial register is optional.
-        var hasTaxCard = company.VerificationDocuments
-            .Any(d => d.DocumentType == VerificationDocumentType.TaxCard);
-
-        if (!hasTaxCard)
-            throw new ConflictException("Cannot approve on documents: the tax card is required (the commercial register is optional). Use a field visit for suppliers without documents.").WithCode(ErrorCodes.VerificationTaxCardRequired);
+        // P2 A-11: approval on documents needs both base documents for a supplier (otherwise a field visit,
+        // level 2); a buyer has no field-visit path and needs at least one of them.
+        var types = company.VerificationDocuments.Select(d => d.DocumentType).ToList();
+        if (company.CompanyType == CompanyType.Supplier)
+        {
+            if (VerificationRules.RouteFor(company.CompanyType, types) != VerificationRoute.Documents)
+                throw new ConflictException("Cannot approve on documents: the commercial register and the tax card are both needed. Complete a field visit instead.").WithCode(ErrorCodes.VerificationFieldVisitRequired);
+        }
+        else if (!types.Any(VerificationRules.IsBaseDocument))
+        {
+            throw new ConflictException("Cannot approve: upload the commercial register or the tax card first.").WithCode(ErrorCodes.VerificationDocumentRequired);
+        }
 
         // Every uploaded document must physically exist; never approve on a missing file.
         var missing = new List<string>();

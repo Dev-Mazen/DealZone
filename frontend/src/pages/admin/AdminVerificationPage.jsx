@@ -20,7 +20,7 @@ const statusVariantMap = {
 
 export default function AdminVerificationPage() {
   const navigate = useNavigate()
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
 
   const {
@@ -109,6 +109,12 @@ export default function AdminVerificationPage() {
                     >
                       {company.verificationStatus}
                     </Badge>
+                    {/* P2 A-11: documents review or field-visit candidate. */}
+                    {company.verificationRoute && (
+                      <Badge variant={company.verificationRoute === 'FieldVisit' ? 'warning' : 'info'} size="xs">
+                        {tx(`verification.route.${company.verificationRoute}`)}
+                      </Badge>
+                    )}
                     <span className="text-xs text-[#64748B] flex items-center gap-1">
                       <FileText size={12} className="text-slate-400" />
                       {company.documentCount} {isAr ? 'مستندات مرفقة' : 'document(s)'}

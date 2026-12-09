@@ -46,7 +46,7 @@ const statusOptions = [
 ]
 
 export default function MyOffersPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const toast = useToast()
@@ -192,9 +192,7 @@ export default function MyOffersPage() {
           {isAr ? 'التحقق من الشركة مطلوب للوصول إلى العروض' : 'Company Verification Required'}
         </h2>
         <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
-          {isAr
-            ? 'لتقديم العروض التجارية أو مراجعتها وإبرام الصفقات، يجب أولاً إتمام توثيق السجل التجاري والبطاقة الضريبية.'
-            : 'To submit or evaluate commercial offers, please complete commercial registration and tax verification.'}
+          {tx('verification.gateBody')}
         </p>
         <Button as={Link} to="/onboarding/verification" variant="primary" size="md">
           {isAr ? 'استكمال التحقق الآن' : 'Complete Verification'}

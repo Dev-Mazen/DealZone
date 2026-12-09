@@ -10,10 +10,55 @@ namespace DealZone.Domain.Companies;
 public enum VerificationLevel
 {
     None = 0,
-    /// <summary>Level 1: documents (tax card; the commercial register is optional).</summary>
+    /// <summary>Level 1: documents (commercial register + tax card; both optional, but they are the basis).</summary>
     Documents = 1,
-    /// <summary>Level 2: field visit with the 6-point checklist (no commercial register needed).</summary>
+    /// <summary>Level 2: field visit with the 6-point checklist (when one or both documents are missing).</summary>
     FieldVerified = 2,
+}
+
+/// <summary>
+/// Which verification path a submitted request follows. Derived from the uploaded documents, never stored,
+/// so it needs no status column: both documents → <see cref="Documents"/>; one or none → <see cref="FieldVisit"/>.
+/// </summary>
+public enum VerificationRoute
+{
+    Documents = 1,
+    FieldVisit = 2,
+}
+
+/// <summary>The single rule for the verification path (P2 A-11). The CR and the tax card are both optional.</summary>
+public static class VerificationRules
+{
+    /// <summary>True when both base documents (commercial register + tax card) are uploaded.</summary>
+    public static bool HasBothBaseDocuments(IEnumerable<VerificationDocumentType> uploaded)
+    {
+        var set = uploaded as ICollection<VerificationDocumentType> ?? uploaded.ToList();
+        return set.Contains(VerificationDocumentType.CommercialRegister) && set.Contains(VerificationDocumentType.TaxCard);
+    }
+
+    /// <summary>
+    /// Suppliers: both documents → documents review (level 1); otherwise a field visit (level 2).
+    /// Buyers have no field-visit path, so they always follow the documents route.
+    /// </summary>
+    public static VerificationRoute RouteFor(CompanyType companyType, IEnumerable<VerificationDocumentType> uploaded)
+    {
+        if (companyType != CompanyType.Supplier) return VerificationRoute.Documents;
+        return HasBothBaseDocuments(uploaded) ? VerificationRoute.Documents : VerificationRoute.FieldVisit;
+    }
+
+    /// <summary>The base documents a company still has not uploaded (CR, tax card).</summary>
+    public static IReadOnlyList<VerificationDocumentType> MissingBaseDocuments(IEnumerable<VerificationDocumentType> uploaded)
+    {
+        var set = uploaded.ToHashSet();
+        var missing = new List<VerificationDocumentType>();
+        if (!set.Contains(VerificationDocumentType.CommercialRegister)) missing.Add(VerificationDocumentType.CommercialRegister);
+        if (!set.Contains(VerificationDocumentType.TaxCard)) missing.Add(VerificationDocumentType.TaxCard);
+        return missing;
+    }
+
+    /// <summary>A base document is one of the two that decide the route.</summary>
+    public static bool IsBaseDocument(VerificationDocumentType type) =>
+        type is VerificationDocumentType.CommercialRegister or VerificationDocumentType.TaxCard;
 }
 
 /// <summary>The 6 points of the field-visit checklist. Data, not code paths: a point is one row in <see cref="SupplierFieldVisitCheck"/>.</summary>

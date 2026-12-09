@@ -30,7 +30,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 
 export default function SupplierDirectoryPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const { isBuyer } = usePermissions()
@@ -77,9 +77,7 @@ export default function SupplierDirectoryPage() {
             {isAr ? 'دليل الموردين والمصانع المعتمدة' : 'Verified Supplier Directory'}
           </h1>
           <p className="text-sm md:text-base text-blue-100/90 mt-2 leading-relaxed">
-            {isAr
-              ? 'اكتشف كبرى مصانع الخامات والموردين الموثقين بالسجل التجاري والبطاقة الضريبية في مصر، واستعرض تقييمات الصفقات الحية.'
-              : 'Discover verified raw material producers and industrial vendors with validated Commercial Registrations and Tax IDs across Egypt.'}
+            {tx('suppliers.directory.subtitle')}
           </p>
         </div>
 

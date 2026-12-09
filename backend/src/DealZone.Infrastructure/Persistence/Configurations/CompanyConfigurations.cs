@@ -114,12 +114,13 @@ public class CompanyContactDetailsConfiguration : IEntityTypeConfiguration<Compa
 
         builder.HasKey(cd => cd.CompanyId);
 
+        // Optional since P2 A-11 (CR and tax card both optional): unique only when present.
         builder.Property(cd => cd.TaxIdNumber)
-            .HasMaxLength(50)
-            .IsRequired();
+            .HasMaxLength(50);
 
         builder.HasIndex(cd => cd.TaxIdNumber)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[TaxIdNumber] IS NOT NULL");
 
         builder.Property(cd => cd.CommercialRegistrationNumber)
             .HasMaxLength(50);

@@ -33,6 +33,10 @@ public static class ErrorCodes
     public const string QuotePriceDecimals = "quote.price.decimals";
 
     public const string VerificationTaxCardRequired = "verification.taxCardRequired";
+    /// <summary>P2 A-11: a buyer submitted with neither the commercial register nor the tax card.</summary>
+    public const string VerificationDocumentRequired = "verification.documentRequired";
+    /// <summary>P2 A-11: a supplier without both base documents is approved by a field visit, not on documents.</summary>
+    public const string VerificationFieldVisitRequired = "verification.fieldVisitRequired";
     public const string FieldVisitSupplierOnly = "fieldVisit.supplierOnly";
     public const string FieldVisitIncomplete = "fieldVisit.incomplete";
     public const string FieldVisitOwnerIdNoData = "fieldVisit.ownerIdNoData";

@@ -77,14 +77,16 @@ public class VerificationService : IVerificationService
 
         var company = await GetCompanyAsync(companyId, cancellationToken);
 
-        GuardUploadAllowed(company);
-
         // Validate document type
         if (!Enum.IsDefined(typeof(VerificationDocumentType), documentType))
             throw new ValidationException(
                 "DocumentType", $"Invalid document type: {documentType}.");
 
         var docType = (VerificationDocumentType)documentType;
+
+        var alreadyUploaded = await _context.VerificationDocuments
+            .AnyAsync(d => d.CompanyId == companyId && d.DocumentType == docType, cancellationToken);
+        GuardUploadAllowed(company, docType, alreadyUploaded);
 
         // Validate file
         ValidateFile(stream, fileName, length);
@@ -174,7 +176,13 @@ public class VerificationService : IVerificationService
                 d.UploadedAtUtc))
             .ToList();
 
-        return new VerificationStatusResponse(company.VerificationStatus.ToString(), docs);
+        var types = company.VerificationDocuments.Select(d => d.DocumentType).ToList();
+        return new VerificationStatusResponse(
+            company.VerificationStatus.ToString(),
+            docs,
+            VerificationRules.RouteFor(company.CompanyType, types).ToString(),
+            company.VerificationLevel.ToString(),
+            VerificationRules.MissingBaseDocuments(types).Select(t => t.ToString()).ToList());
     }
 
     // -------------------------------------------------------------------------
@@ -225,18 +233,20 @@ public class VerificationService : IVerificationService
                 $"Cannot submit for review. Current status: {company.VerificationStatus}.");
         }
 
-        // Level 1 (item 14): the tax card is required; the commercial register is optional.
-        // Suppliers with neither are verified by an admin field visit (level 2) instead.
+        // P2 A-11: the commercial register and the tax card are both optional. A supplier with both follows the
+        // documents review (level 1); with one or none, the request enters the admin queue as a field-visit
+        // candidate (level 2). Buyers have no field-visit path, so they still need at least one base document.
         var docs = await _context.VerificationDocuments
             .Where(d => d.CompanyId == companyId)
             .ToListAsync(cancellationToken);
 
-        if (!docs.Any(d => d.DocumentType == VerificationDocumentType.TaxCard))
+        if (company.CompanyType != CompanyType.Supplier
+            && !docs.Any(d => VerificationRules.IsBaseDocument(d.DocumentType)))
         {
             throw new ValidationException(
                 "Documents",
-                "The tax card is required before submission. The commercial register is optional.",
-                ErrorCodes.VerificationTaxCardRequired);
+                "Upload the commercial register or the tax card before submission.",
+                ErrorCodes.VerificationDocumentRequired);
         }
 
         company.VerificationStatus = CompanyVerificationStatus.UnderReview;
@@ -282,16 +292,24 @@ public class VerificationService : IVerificationService
         await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId, ct)
         ?? throw new NotFoundException($"Company {companyId} not found.");
 
-    private static void GuardUploadAllowed(Company company)
+    private static void GuardUploadAllowed(Company company, VerificationDocumentType docType, bool alreadyUploaded)
     {
-        if (company.VerificationStatus is
-            CompanyVerificationStatus.UnderReview or
-            CompanyVerificationStatus.Approved or
-            CompanyVerificationStatus.Rejected)
-        {
-            throw new ConflictException(
-                $"Document upload is not permitted while verification status is {company.VerificationStatus}.");
-        }
+        if (company.VerificationStatus is CompanyVerificationStatus.Pending or CompanyVerificationStatus.ChangesRequired)
+            return;
+
+        // P2 A-11: a supplier can add a missing base document (CR or tax card) at any time, even while under
+        // review or after a field-visit approval, so it can be verified on documents. It never replaces a file.
+        var addingMissingBase = company.CompanyType == CompanyType.Supplier
+            && VerificationRules.IsBaseDocument(docType)
+            && !alreadyUploaded
+            && (company.VerificationStatus == CompanyVerificationStatus.UnderReview
+                || (company.VerificationStatus == CompanyVerificationStatus.Approved
+                    && company.VerificationLevel == VerificationLevel.FieldVerified));
+        if (addingMissingBase)
+            return;
+
+        throw new ConflictException(
+            $"Document upload is not permitted while verification status is {company.VerificationStatus}.");
     }
 
     private static void ValidateFile(Stream stream, string fileName, long length)

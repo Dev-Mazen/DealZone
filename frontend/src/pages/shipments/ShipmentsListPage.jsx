@@ -76,7 +76,7 @@ const getStatusLabel = (status, isAr) => {
 }
 
 export default function ShipmentsListPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const { isBuyerOnly, isSupplierOnly, hasBothCapabilities, hasCompany, isVerified } = usePermissions()
@@ -151,9 +151,7 @@ export default function ShipmentsListPage() {
                   : 'Company Account in Preview Mode — Verification required to manage live shipments'}
               </p>
               <p className="text-[11px] text-amber-700 mt-0.5">
-                {isAr
-                  ? 'يرجى استكمال رفع السجل التجاري والبطاقة الضريبية لتفعيل خدمات النقل واللوجستيات.'
-                  : 'Please complete legal verification with CR and Tax Card to unlock logistics tracking.'}
+                {tx('verification.gateShort')}
               </p>
             </div>
           </div>

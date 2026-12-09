@@ -43,8 +43,8 @@ public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequ
             .MaximumLength(255).WithMessage("Website URL cannot exceed 255 characters.")
             .When(x => !string.IsNullOrEmpty(x.Website));
 
+        // P2 A-11: optional, like the commercial register. Without it the supplier is verified by a field visit.
         RuleFor(x => x.TaxIdNumber)
-            .NotEmpty().WithMessage("Tax ID number is required.")
             .MaximumLength(50).WithMessage("Tax ID cannot exceed 50 characters.");
 
         // Item 14: optional. Suppliers without a commercial register are verified by a field visit.
