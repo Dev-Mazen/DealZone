@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { X, Package, Building2 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFormat } from '../../hooks/useFormat'
 import { useToast } from '../../hooks/useToast'
 import Button from '../ui/Button'
 import Alert from '../ui/Alert'
@@ -44,7 +45,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
   // All hooks first, early return after
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const locale = isAr ? 'ar-EG' : 'en-US'
+  const fmt = useFormat()
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -193,7 +194,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
               </div>
               <div className="text-end shrink-0">
                 <div className="text-base font-extrabold text-[#06245B]">
-                  {hasValidPrice ? `${unitPrice.toLocaleString(locale)} ${t('order.modal.currency')}` : '—'}
+                  {hasValidPrice ? fmt.currency(unitPrice) : '—'}
                 </div>
                 <div className="text-xs text-slate-400">/ {unitName}</div>
               </div>
@@ -261,15 +262,15 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
                 <>
                   <div className="flex justify-between text-slate-600">
                     <span>{t('order.modal.subtotal')}</span>
-                    <span className="font-semibold">{subtotal.toLocaleString(locale)} {t('order.modal.currency')}</span>
+                    <span className="font-semibold">{fmt.currency(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
                     <span>{t('order.modal.vat')}</span>
-                    <span className="font-semibold">{vat.toLocaleString(locale)} {t('order.modal.currency')}</span>
+                    <span className="font-semibold">{fmt.currency(vat)}</span>
                   </div>
                   <div className="pt-2 mt-1 border-t border-slate-200 flex justify-between items-center font-bold text-[#06245B]">
                     <span>{t('order.modal.total')}</span>
-                    <span className="text-base text-[#1266D6]">{total.toLocaleString(locale)} {t('order.modal.currency')}</span>
+                    <span className="text-base text-[#1266D6]">{fmt.currency(total)}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 pt-1">
                     {t('order.modal.estimateNote')}

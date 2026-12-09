@@ -32,6 +32,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { orderStatusLabel } from '../../utils/orderStatus'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
+import { useFormat } from '../../hooks/useFormat'
 
 // Statuses a deal can have once it exists (AwaitingQuotes/QuotesReceived belong to the RFQ).
 const DEAL_FILTER_STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
@@ -44,6 +45,7 @@ const statusOptions = [
 
 
 export default function DealsListPage() {
+  const fmt = useFormat()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
@@ -471,7 +473,7 @@ export default function DealsListPage() {
                           {isAr ? 'القيمة الإجمالية المتفق عليها' : 'Agreed Contract Value'}
                         </span>
                         <span className="font-extrabold text-[#06245B] text-lg">
-                          {formatCurrency(deal.agreedPrice, deal.currency || 'EGP')}
+                          {fmt.currency(deal.agreedPrice, deal.currency || 'EGP')}
                         </span>
                       </div>
 

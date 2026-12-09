@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFormat } from '../../hooks/useFormat'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../hooks/useToast'
@@ -153,6 +154,7 @@ const fieldCls = 'text-[11px] text-slate-400'
 /* -------------------------------------------------------------------------- */
 
 function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf }) {
+  const fmt = useFormat()
   const t = (ar, en) => (isAr ? ar : en)
   const fixed = form.pricingMode === PRICING.FIXED
   const price = Number(form.unitPrice)
@@ -186,7 +188,7 @@ function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf
         <span className="text-xs text-slate-500">{fixed ? t('سعر الوحدة', 'Unit price') : t('التسعير', 'Pricing')}</span>
         {hasPrice ? (
           <span className="font-extrabold text-[#06245B] text-base">
-            {nf.format(price)} EGP
+            {fmt.currency(price)}
             {unitLabel && <span className="font-normal text-xs text-slate-400"> / {unitLabel}</span>}
           </span>
         ) : fixed ? (
@@ -240,7 +242,8 @@ function Counter({ value, max }) {
 
 function ProductDrawer({ editing, preset, categories, units, isAr, supplierName, onClose, onSaved }) {
   const t = (ar, en) => (isAr ? ar : en)
-  const nf = useMemo(() => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US', { maximumFractionDigits: 2 }), [isAr])
+  const fmt = useFormat()
+  const nf = useMemo(() => ({ format: fmt.number }), [fmt])
 
   const [initial] = useState(() => buildInitial(editing, preset, categories))
 
@@ -522,7 +525,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       min={0.01}
                       step={1}
                       decimals={2}
-                      suffix={unitLabel ? `EGP / ${unitLabel}` : 'EGP'}
+                      suffix={unitLabel ? `${fmt.currencyLabel()} / ${unitLabel}` : fmt.currencyLabel()}
                       placeholder="0.00"
                       disabled={isSaving}
                     />
@@ -545,7 +548,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                 {showMoqValue && (
                   <p className="flex items-center gap-1.5 text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                     <Info size={13} className="text-[#1266D6] shrink-0" />
-                    {t(`قيمة أقل طلب ممكن: ${nf.format(moqValue)} EGP (قبل الضريبة)`, `Smallest possible order: ${nf.format(moqValue)} EGP (before VAT)`)}
+                    {t(`قيمة أقل طلب ممكن: ${fmt.currency(moqValue)} (قبل الضريبة)`, `Smallest possible order: ${fmt.currency(moqValue)} (before VAT)`)}
                   </p>
                 )}
               </Section>
@@ -681,7 +684,8 @@ export default function SupplierProductsPage() {
   const [pricing, setPricing] = useState('all')
   const [sort, setSort] = useState('newest')
 
-  const nf = useMemo(() => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US', { maximumFractionDigits: 2 }), [isAr])
+  const fmt = useFormat()
+  const nf = useMemo(() => ({ format: fmt.number }), [fmt])
 
   const { data: categories } = useQuery({
     queryKey: ['catalog', 'categories'],
@@ -936,7 +940,7 @@ export default function SupplierProductsPage() {
                     <span className="text-xs text-slate-500">{fixed ? t('سعر الوحدة', 'Unit price') : t('التسعير', 'Pricing')}</span>
                     {fixed && p.unitPrice != null ? (
                       <span className="font-extrabold text-[#06245B] text-base text-end">
-                        {nf.format(p.unitPrice)} {p.currency || 'EGP'}
+                        {fmt.currency(p.unitPrice, p.currency)}
                         {p.unit && <span className="font-normal text-xs text-slate-400"> / {p.unit}</span>}
                       </span>
                     ) : (

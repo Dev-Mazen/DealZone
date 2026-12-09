@@ -1,54 +1,76 @@
 /**
- * Formatting utilities for DealZone
- * - EGP currency (decimal 18,2)
- * - Material quantities (decimal 18,4)
- * - Dates in ar-EG / en-US
- * - Status labels
+ * Formatting utilities for DealZone — the single source for numbers, dates and money (P2 T-03 / T-04).
+ * Components use the `useFormat()` hook, which binds these to the current language.
+ * - Arabic: Latin digits 0-9 with Arabic month names; currency «ج.م» after the amount.
+ * - English: en-US; currency "EGP" before the amount.
+ * When `lang` is omitted, the current UI language is used (never a hard-coded English default).
  */
+import { useUIStore } from '../store/uiStore'
+
+/** Current UI language ('ar' | 'en'). */
+export function currentLang() {
+  try { return useUIStore.getState().language === 'ar' ? 'ar' : 'en' } catch { return 'en' }
+}
+
+/** The Intl locale for a language: Arabic month names with Latin digits, or en-US. */
+export function localeOf(lang = currentLang()) {
+  return lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
+}
+
+function toNumber(value) {
+  if (value == null || value === '') return null
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  return Number.isNaN(num) ? null : num
+}
+
+// ============================================================
+// Numbers
+// ============================================================
+
+export function formatNumber(value, lang = currentLang(), maxDecimals = 2) {
+  const num = toNumber(value)
+  if (num == null) return '—'
+  return new Intl.NumberFormat(localeOf(lang), { minimumFractionDigits: 0, maximumFractionDigits: maxDecimals }).format(num)
+}
 
 // ============================================================
 // Currency
 // ============================================================
 
-export function formatCurrency(amount, lang = 'en', decimals) {
-  if (amount == null || amount === '') return '—'
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount
-  if (isNaN(num)) return '—'
+/** The currency label per language: «ج.م» / "EGP" for Egyptian pounds, otherwise the ISO code. */
+export function currencyLabel(lang = currentLang(), currency = 'EGP') {
+  const code = (currency || 'EGP').toUpperCase()
+  if (code === 'EGP') return lang === 'ar' ? 'ج.م' : 'EGP'
+  return code
+}
+
+export function formatCurrency(amount, lang = currentLang(), decimals, currency = 'EGP') {
+  const num = toNumber(amount)
+  if (num == null) return '—'
 
   const minDec = decimals !== undefined ? decimals : (num % 1 === 0 ? 0 : 2)
   const maxDec = decimals !== undefined ? decimals : 2
-
-  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
-    style: 'currency',
-    currency: 'EGP',
-    minimumFractionDigits: minDec,
-    maximumFractionDigits: maxDec,
-  }).format(num)
+  const n = new Intl.NumberFormat(localeOf(lang), { minimumFractionDigits: minDec, maximumFractionDigits: maxDec }).format(num)
+  const label = currencyLabel(lang, currency)
+  return lang === 'ar' ? `${n} ${label}` : `${label} ${n}`
 }
 
 // ============================================================
 // Quantities (up to 4 decimal places, no trailing zeros)
 // ============================================================
 
-export function formatQuantity(value, lang = 'en') {
-  if (value == null || value === '') return '—'
-  const num = typeof value === 'string' ? parseFloat(value) : value
-  if (isNaN(num)) return '—'
-
-  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4,
-  }).format(num)
+export function formatQuantity(value, lang = currentLang()) {
+  return formatNumber(value, lang, 4)
 }
 
 // ============================================================
 // Dates
 // ============================================================
 
-export function formatDate(iso, lang = 'en') {
+export function formatDate(iso, lang = currentLang()) {
   if (!iso) return '—'
   try {
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    return new Intl.DateTimeFormat(localeOf(lang), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -58,10 +80,10 @@ export function formatDate(iso, lang = 'en') {
   }
 }
 
-export function formatDateTime(iso, lang = 'en') {
+export function formatDateTime(iso, lang = currentLang()) {
   if (!iso) return '—'
   try {
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    return new Intl.DateTimeFormat(localeOf(lang), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -73,7 +95,7 @@ export function formatDateTime(iso, lang = 'en') {
   }
 }
 
-export function formatRelativeTime(iso, lang = 'en') {
+export function formatRelativeTime(iso, lang = currentLang()) {
   if (!iso) return '—'
   try {
     const diff = Date.now() - new Date(iso).getTime()
@@ -81,7 +103,7 @@ export function formatRelativeTime(iso, lang = 'en') {
     const hours = Math.floor(diff / 3_600_000)
     const days = Math.floor(diff / 86_400_000)
 
-    const rtf = new Intl.RelativeTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { numeric: 'auto' })
+    const rtf = new Intl.RelativeTimeFormat(localeOf(lang), { numeric: 'auto' })
 
     if (minutes < 1) return lang === 'ar' ? 'الآن' : 'just now'
     if (minutes < 60) return rtf.format(-minutes, 'minute')

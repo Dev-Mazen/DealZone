@@ -28,7 +28,7 @@ import Badge from '../../components/ui/Badge'
 import Card, { CardHeader } from '../../components/ui/Card'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
-import { formatDate } from '../../utils/format'
+import { formatDate, formatCurrency } from '../../utils/format'
 import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
 
@@ -276,7 +276,7 @@ export default function CompanyProfilePage() {
                           <span className="text-sm font-extrabold text-[#06245B]">
                             {p.pricingMode === 2
                               ? (isAr ? 'قابل للتفاوض' : 'Negotiable')
-                              : `${p.unitPrice?.toLocaleString()} ${p.currency} / ${p.unit}`}
+                              : `${formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / ${p.unit}`}
                           </span>
                         </div>
                         <Button

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { X, Handshake, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFormat } from '../../hooks/useFormat'
 import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { useToast } from '../../hooks/useToast'
 import Button from '../ui/Button'
@@ -26,6 +27,7 @@ export default function NegotiationOfferModal({
   const [proposedQuantity, setProposedQuantity] = useState(product?.minimumOrderQuantity || 10)
   const [proposedUnitPrice, setProposedUnitPrice] = useState(product?.unitPrice || 1000)
   const [currency] = useState(product?.currency || 'EGP')
+  const fmt = useFormat()
   const [targetDeliveryDate, setTargetDeliveryDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + (product?.deliveryLeadTimeDays || 14))
@@ -165,7 +167,7 @@ export default function NegotiationOfferModal({
                   <>
                     <span className="text-[11px] text-slate-400 block">{isAr ? 'السعر المعلن:' : 'Listed Price:'}</span>
                     <span className="text-sm font-bold text-[#06245B]">
-                      {product.unitPrice.toLocaleString()} {currency} / {unit}
+                      {fmt.currency(product.unitPrice, currency)} / {unit}
                     </span>
                   </>
                 ) : (
@@ -212,7 +214,7 @@ export default function NegotiationOfferModal({
                   min={0.01}
                   step={1}
                   decimals={2}
-                  suffix={currency}
+                  suffix={fmt.currencyLabel(currency)}
                   disabled={isSubmitting}
                 />
               </div>
@@ -267,7 +269,7 @@ export default function NegotiationOfferModal({
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex justify-between items-center text-sm font-bold text-[#06245B]">
               <span>{isAr ? 'إجمالي قيمة العرض المقترح:' : 'Total Proposed Offer Value:'}</span>
               <span className="text-base text-[#1266D6]">
-                {total.toLocaleString()} {currency}
+                {fmt.currency(total, currency)}
               </span>
             </div>
           </div>

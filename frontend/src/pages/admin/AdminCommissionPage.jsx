@@ -4,6 +4,7 @@ import { Percent } from 'lucide-react'
 import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
+import { formatDateTime } from '../../utils/format'
 
 const toNumberOrNull = (v) => {
   const s = String(v ?? '').trim()
@@ -51,7 +52,7 @@ export default function AdminCommissionPage() {
   })
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const fmt = (v) => new Date(v).toLocaleString(language === 'ar' ? 'ar-EG' : 'en-GB')
+  const fmt = (v) => formatDateTime(v, language)
   const field = (id, label, hint, step) => (
     <label key={id} className="block">
       <span className="text-xs font-semibold text-[#06245B]">{label}</span>

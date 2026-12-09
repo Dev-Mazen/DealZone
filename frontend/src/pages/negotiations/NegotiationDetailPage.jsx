@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Handshake, Clock, Building2, Calendar, MapPin, AlertCircle } from 'lucide-react'
 import { negotiationService } from '../../shared/api/services/negotiationService'
 import { useTranslation, getTranslation } from '../../hooks/useTranslation'
+import { useFormat } from '../../hooks/useFormat'
 import { NEGOTIATION_NOTE_MAX, negotiationNoteError } from '../../shared/validation/negotiationNote'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
@@ -56,6 +57,7 @@ function ActionModal({ isOpen, title, onClose, error, isAr, confirmLabel, confir
 }
 
 export default function NegotiationDetailPage() {
+  const fmt = useFormat()
   const { negotiationId } = useParams()
   const { language } = useTranslation()
   const isAr = language === 'ar'
@@ -220,14 +222,14 @@ export default function NegotiationDetailPage() {
           <div className="bg-[#EAF4FF]/60 rounded-2xl p-4 border border-[#1266D6]/20 text-start sm:text-end shrink-0">
             <span className="text-xs text-slate-500 block">{t('السعر الحالي', 'Current price')}</span>
             <span className="text-xl font-extrabold text-[#06245B]">
-              {price?.toLocaleString()} {neg.currency}
+              {fmt.currency(price, neg.currency)}
               {unit && <span className="text-xs font-normal text-slate-400"> / {unit}</span>}
             </span>
             <span className="text-xs font-semibold text-slate-600 block mt-0.5">
-              {t('الكمية:', 'Qty:')} {qty?.toLocaleString()} {unit}
+              {t('الكمية:', 'Qty:')} {fmt.number(qty)} {unit}
             </span>
             <span className="text-xs font-bold text-[#1266D6] block mt-1">
-              {t('الإجمالي:', 'Total:')} {total.toLocaleString()} {neg.currency}
+              {t('الإجمالي:', 'Total:')} {fmt.currency(total, neg.currency)}
             </span>
           </div>
         </div>
@@ -328,15 +330,15 @@ export default function NegotiationDetailPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
                   <div>
                     <span className="text-slate-400 block">{t('سعر الوحدة', 'Unit price')}</span>
-                    <strong className="text-slate-800 text-sm">{rev.unitPrice?.toLocaleString()} {neg.currency}</strong>
+                    <strong className="text-slate-800 text-sm">{fmt.currency(rev.unitPrice, neg.currency)}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400 block">{t('الكمية', 'Quantity')}</span>
-                    <strong className="text-slate-800 text-sm">{rev.quantity?.toLocaleString()} {unit}</strong>
+                    <strong className="text-slate-800 text-sm">{fmt.number(rev.quantity)} {unit}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400 block">{t('الإجمالي', 'Total')}</span>
-                    <strong className="text-[#1266D6] text-sm">{revTotal.toLocaleString()} {neg.currency}</strong>
+                    <strong className="text-[#1266D6] text-sm">{fmt.currency(revTotal, neg.currency)}</strong>
                   </div>
                 </div>
 
@@ -393,8 +395,8 @@ export default function NegotiationDetailPage() {
       >
         <p className="text-slate-600 leading-relaxed">
           {t(
-            `سيتم قبول العرض بسعر ${price?.toLocaleString()} ${neg.currency} للكمية ${qty} وإنشاء صفقة ملزمة. هل تريد المتابعة؟`,
-            `You are accepting ${price?.toLocaleString()} ${neg.currency} × ${qty}. This creates a binding deal. Continue?`
+            `هتقبل العرض بسعر ${fmt.currency(price, neg.currency)} للكمية ${fmt.number(qty)}. هيتعمل طلب، وأمر الشراء بيبقى رسمي لما الطرفين يأكدوه. تكمّل؟`,
+            `You are accepting ${fmt.currency(price, neg.currency)} × ${fmt.number(qty)}. This creates an order; the purchase order becomes official when both parties confirm it. Continue?`
           )}
         </p>
       </ActionModal>

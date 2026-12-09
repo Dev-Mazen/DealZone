@@ -10,6 +10,7 @@ import Input from '../../components/ui/Input'
 import Modal, { ConfirmModal } from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
+import { formatCurrency } from '../../utils/format'
 
 export default function AdminCatalogPage() {
   const { language } = useTranslation()
@@ -346,7 +347,7 @@ export default function AdminCatalogPage() {
                       {p.supplierCompanyName && <span>{p.supplierCompanyName} · </span>}
                       {p.categoryNameEn && <span>{p.categoryNameEn} · </span>}
                       {p.unitPrice != null
-                        ? <span>{p.unitPrice.toLocaleString()} {p.currency || 'EGP'} / {p.unit}</span>
+                        ? <span>{formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / {p.unit}</span>
                         : <span className="italic">{isAr ? 'بناءً على الطلب' : 'On request'}</span>}
                       {p.sku && <span className="font-mono ml-2">· SKU: {p.sku}</span>}
                     </p>

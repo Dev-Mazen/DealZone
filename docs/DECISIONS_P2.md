@@ -46,6 +46,27 @@
 - `PickupAddress` و `DeliveryAddress` ومكان أحداث التتبع في الـ API القديم للشحنات بقوا بيرجعوا بس للأدمن، أو للطرفين بعد تأكيد أمر الشراء.
 - «من / إلى» في قايمة الشحنات (مدينة + محافظة) فضلوا زي ما هم، لأن المنطقة مسموح تظهر قبل التأكيد.
 
+## T-03 + T-04: formatter واحد للأرقام والتواريخ والعملة
+
+- قرار يوسف (أ): الأرقام لاتيني 0-9 في العربي، وأسماء الشهور عربي. العملة «ج.م» بعد المبلغ في العربي، و «EGP» قبل المبلغ في الإنجليزي.
+- **المصدر الواحد:** `utils/format.js`.
+  - اللوكيل العربي `ar-EG-u-nu-latn`.
+  - `formatCurrency(amount, lang, decimals, currency)`.
+  - `formatNumber` و `currencyLabel`.
+- **الـ hook:** `hooks/useFormat.js`، وهو اللي المكونات بتستخدمه. بياخد اللغة من الـ store وبيتحدّث لما اللغة تتغير.
+- **النداءات القديمة اللي من غير لغة (43 نداء):** بقت بتاخد لغة الواجهة تلقائياً بدل `'en'`. ماغيّرتش كل سطر فيهم عشان الـ diff يفضل صغير. أي كود جديد بيستخدم `useFormat`.
+- **باج `DealsListPage`** (العملة كانت بتتبعت مكان اللغة) اتصلّح، وكمان نفس الباج في `DashboardPage` و `MyOffersPage`.
+- **كل `toLocaleString` و `new Intl` و `'ar-EG'`** اللي كانت جوه الصفحات اتشالت:
+  - Marketplace، Negotiations، NegotiationDetail، SupplierProducts.
+  - DirectPurchaseModal، NegotiationOfferModal، FormControls.
+  - AdminCatalog، AdminCommission، CompanyProfile.
+- **«EGP» الثابتة** في `SupplierProductsPage` بقت من الـ formatter.
+- **اختبار حارس** (`utils/format.test.jsx`):
+  - بيتأكد من الشكل في اللغتين.
+  - بيفشل لو حد رجّع `toLocaleString` أو `new Intl` أو `'ar-EG'` في مكوّن.
+  - بيفشل لو حد بعت العملة مكان اللغة.
+- **رسالة قبول التفاوض** كانت بتقول «صفقة ملزمة». اتعدلت: «هيتعمل طلب، وأمر الشراء بيبقى رسمي لما الطرفين يأكدوه» (نفس روح A-02).
+
 ## اكتشفت أثناء التنفيذ
 
 | # | الملاحظة | الملف | اتعمل إيه |

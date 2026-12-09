@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback, memo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import {
+import { useFormat } from '../../hooks/useFormat'
   Search,
   Package,
   Layers,
@@ -100,12 +101,12 @@ function ProductCardSkeleton() {
 const ProductCard = memo(function ProductCard({
   product,
   isAr,
-  numberFormat,
   actionState,
   ownCompanyId,
   onNegotiate,
   onBuy,
 }) {
+  const fmt = useFormat()
   const { hasPrice, isFixed } = getPricing(product)
   const lang = isAr ? 'ar' : 'en'
   const name = productName(product, isAr)
@@ -162,7 +163,7 @@ const ProductCard = memo(function ProductCard({
           </span>
           {hasPrice ? (
             <span className="font-extrabold text-[#06245B] text-base text-end">
-              {numberFormat.format(product.unitPrice)} {product.currency}
+              {fmt.currency(product.unitPrice, product.currency)}
               {unit && <span className="font-normal text-xs text-slate-400"> / {unit}</span>}
             </span>
           ) : (
@@ -190,7 +191,7 @@ const ProductCard = memo(function ProductCard({
             <div>
               {isAr ? 'الحد الأدنى: ' : 'MOQ: '}
               <strong className="text-slate-700 font-semibold">
-                {numberFormat.format(product.minimumOrderQuantity)} {unit}
+                {fmt.number(product.minimumOrderQuantity)} {unit}
               </strong>
             </div>
           )}
@@ -306,7 +307,7 @@ export default function MarketplacePage() {
   const [purchasingProduct, setPurchasingProduct] = useState(null)
   const [negotiatingProduct, setNegotiatingProduct] = useState(null)
 
-  const numberFormat = useMemo(() => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US'), [isAr])
+  const fmt = useFormat()
 
   const handleBuy = useCallback((product) => setPurchasingProduct(product), [])
   const handleNegotiate = useCallback((product) => setNegotiatingProduct(product), [])
@@ -569,8 +570,8 @@ export default function MarketplacePage() {
           {!isLoading && !isError && (
             <p className="text-xs text-slate-500 mb-3" aria-live="polite">
               {isAr
-                ? `${numberFormat.format(filteredProducts.length)} منتج`
-                : `${numberFormat.format(filteredProducts.length)} products`}
+                ? `${fmt.number(filteredProducts.length)} منتج`
+                : `${fmt.number(filteredProducts.length)} products`}
               {isFetching && <span className="ms-2 text-slate-400">{isAr ? '· جاري التحديث...' : '· updating...'}</span>}
             </p>
           )}
@@ -622,7 +623,6 @@ export default function MarketplacePage() {
                     key={product.id}
                     product={product}
                     isAr={isAr}
-                    numberFormat={numberFormat}
                     actionState={actionState}
                     ownCompanyId={user?.company?.id}
                     onNegotiate={canNegotiate ? handleNegotiate : undefined}

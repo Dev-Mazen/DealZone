@@ -20,6 +20,7 @@ import { useAuthStore } from '../../store/authStore'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFormat } from '../../hooks/useFormat'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
 import { dealService } from '../../shared/api/services/dealService'
@@ -35,7 +36,8 @@ const asItems = (d) => (Array.isArray(d) ? d : d?.items || d?.Items || [])
 
 /* ------------------------------ UI pieces ------------------------------ */
 
-function KpiCard({ to, icon: Icon, title, value, loading, attention = false, hint, numberFormat }) {
+function KpiCard({ to, icon: Icon, title, value, loading, attention = false, hint }) {
+  const fmt = useFormat()
   const highlight = attention && value > 0
   return (
     <Link
@@ -52,7 +54,7 @@ function KpiCard({ to, icon: Icon, title, value, loading, attention = false, hin
         {loading ? (
           <div className="h-8 w-12 mt-1 bg-slate-100 rounded animate-pulse" />
         ) : (
-          <p className="text-3xl font-extrabold text-[#06245B] leading-tight mt-0.5">{numberFormat.format(value ?? 0)}</p>
+          <p className="text-3xl font-extrabold text-[#06245B] leading-tight mt-0.5">{fmt.number(value ?? 0)}</p>
         )}
         {hint && <p className="text-[11px] text-slate-400 mt-0.5">{hint}</p>}
       </div>
@@ -101,6 +103,7 @@ const rowClass =
 /* -------------------------------- page -------------------------------- */
 
 export default function DashboardPage() {
+  const fmt = useFormat()
   const user = useAuthStore((s) => s.user)
   const { language, t: tr } = useTranslation()
   const isAr = language === 'ar'
@@ -115,7 +118,6 @@ export default function DashboardPage() {
   const ready = hasCompany && isVerified && !isAdmin
   const buyerReady = ready && isBuyer
   const supplierReady = ready && isSupplier
-  const numberFormat = useMemo(() => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US'), [isAr])
   const Arrow = isAr ? ArrowLeft : ArrowRight
 
   // قوائم حديثة
@@ -257,7 +259,7 @@ export default function DashboardPage() {
           {isBuyer && <span className="text-xs text-[#1266D6] font-semibold block mt-0.5 truncate">{offer.supplierCompanyName}</span>}
         </div>
         <div className="text-end shrink-0 space-y-1">
-          <span className="font-bold text-[#06245B] text-sm block">{formatCurrency(offer.totalAmount, offer.currency)}</span>
+          <span className="font-bold text-[#06245B] text-sm block">{fmt.currency(offer.totalAmount, offer.currency)}</span>
           <Badge variant={meta.variant} size="xs">{meta.label}</Badge>
         </div>
       </Link>
@@ -276,7 +278,7 @@ export default function DashboardPage() {
           <span className="text-xs text-slate-500 block mt-0.5">{formatDate(deal.createdAtUtc)}</span>
         </div>
         <div className="text-end shrink-0 space-y-1">
-          {amount != null && <span className="font-bold text-[#06245B] text-sm block">{formatCurrency(amount, deal.currency)}</span>}
+          {amount != null && <span className="font-bold text-[#06245B] text-sm block">{fmt.currency(amount, deal.currency)}</span>}
           <Badge variant={meta.variant} size="xs">{meta.label}</Badge>
         </div>
       </Link>
@@ -352,7 +354,6 @@ export default function DashboardPage() {
             attention={k.attention}
             value={k.value ?? k.q?.data?.totalCount ?? 0}
             loading={k.loading ?? k.q?.isLoading}
-            numberFormat={numberFormat}
           />
         ))}
       </div>

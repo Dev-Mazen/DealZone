@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
+import { formatNumber } from '../../utils/format'
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 
@@ -147,7 +148,7 @@ export function NumberField({
 
     const preview =
         num !== null && Math.abs(num) >= 1000
-            ? new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US', { maximumFractionDigits: decimals }).format(num)
+            ? formatNumber(num, isAr ? 'ar' : 'en', decimals)
             : null
 
     const stepBtn =

@@ -10,6 +10,7 @@ import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatDateTime } from '../../utils/format'
 import { statusMeta } from '../../utils/statusLabels'
+import { useFormat } from '../../hooks/useFormat'
 
 const PAGE_SIZE = 50
 const FILTERS = ['all', 'action', 'active', 'closed']
@@ -32,7 +33,7 @@ export default function NegotiationsPage() {
   const [params, setParams] = useSearchParams()
   const filterParam = params.get('f')
   const filter = FILTERS.includes(filterParam) ? filterParam : 'all'
-  const numberFormat = useMemo(() => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US'), [isAr])
+  const fmt = useFormat()
   const Arrow = isAr ? ArrowLeft : ArrowRight
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -119,7 +120,7 @@ export default function NegotiationsPage() {
                   filter === f ? 'bg-white/20' : f === 'action' && counts.action > 0 ? 'bg-amber-500 text-white' : 'bg-white text-slate-500'
                 }`}
               >
-                {numberFormat.format(counts[f])}
+                {fmt.number(counts[f])}
               </span>
             </button>
           ))}
@@ -227,14 +228,14 @@ export default function NegotiationsPage() {
                     <span className="text-xs text-slate-400 block">{t('الشروط الحالية', 'Current terms')}</span>
                     {typeof price === 'number' && (
                       <span className="text-base font-extrabold text-[#06245B] block">
-                        {numberFormat.format(price)} {neg.currency}
+                        {fmt.currency(price, neg.currency)}
                         {unit && <span className="text-xs font-normal text-slate-400"> / {unit}</span>}
                       </span>
                     )}
                     {typeof qty === 'number' && (
                       <span className="text-xs text-slate-500 block font-semibold">
-                        {numberFormat.format(qty)} {unit}
-                        {total != null && ` · ${numberFormat.format(total)} ${neg.currency || ''}`}
+                        {fmt.number(qty)} {unit}
+                        {total != null && ` · ${fmt.currency(total, neg.currency)}`}
                       </span>
                     )}
                   </div>

@@ -33,6 +33,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { statusMeta } from '../../utils/statusLabels'
+import { useFormat } from '../../hooks/useFormat'
 
 const statusOptions = [
   { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
@@ -46,6 +47,7 @@ const statusOptions = [
 ]
 
 export default function MyOffersPage() {
+  const fmt = useFormat()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
@@ -405,7 +407,7 @@ export default function MyOffersPage() {
                         {isAr ? 'إجمالي القيمة' : 'Total Value'}
                       </span>
                       <span className="font-extrabold text-[#06245B] text-sm">
-                        {formatCurrency(offer.totalAmount, offer.currency)}
+                        {fmt.currency(offer.totalAmount, offer.currency)}
                       </span>
                     </div>
 
@@ -556,7 +558,7 @@ export default function MyOffersPage() {
               <div>
                 <span className="text-slate-400 block mb-0.5">{isAr ? 'إجمالي القيمة' : 'Total Price'}</span>
                 <span className="font-extrabold text-[#06245B] text-base">
-                  {formatCurrency(offerDetail.totalAmount, offerDetail.currency)}
+                  {fmt.currency(offerDetail.totalAmount, offerDetail.currency)}
                 </span>
               </div>
               <div>
