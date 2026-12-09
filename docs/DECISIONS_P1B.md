@@ -20,6 +20,16 @@ Both are demo seed deals ("[Sample]" companies) in the **metals** sector, which 
 
 Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "we are not a shipping company". It is seed data only; nothing was changed.
 
+**Youssef's answer (2026-12-09): apply the proposals.** Done by the data-only migration `ResolveLegacyDemoDeals` (no hand edits):
+- `DZ-DEAL-2026-0042`: Legacy → Confirmed.
+- `DZ-DEAL-2026-0035`: stays Disputed; its previous status changes from Legacy to Confirmed.
+- Each change runs only if the deal is still in the exact state the decision was made on. Each is logged in `OrderStatusHistory` as an admin change (`admin.change`).
+- Down restores the old values and removes those two history rows. Tested up → down → up on `DealZoneDb_P1Test` only.
+
+## Other answers from Youssef (2026-12-09)
+- **Chemicals and polymers sectors:** stay closed, as the item 15 migration set them. Approved.
+- **P1-A PR:** opened by the user on GitHub.
+
 ## Legal name (company legal name)
 - The displayed company name is the **trade name**, which is always visible, as CLAUDE.md says.
 - The **legal name** follows `ContactVisibility.CanSeeCompanyContact`: the company itself, the admin, or the other party after both confirm the PO.
@@ -177,3 +187,7 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
 - **Admin list:** `GET /api/v1/admin/sectors/demand?sectorId=&fromUtc=&toUtc=&pageNumber=&pageSize=` (SystemAdmin only), newest first, page size capped at 100. One row per RFQ: sector, material, quantity + unit (first line, plus a line count), governorate, buyer **trade name only**, date. No phone, e-mail, address or legal name. The sector filter and paging run in memory after a narrow query (same approach as the sector counts; fine at today's volume).
 - **UI:** a "Closed-sector demand" section on `/admin/sectors` with sector and date filters and Previous/Next paging.
 - **Unchanged:** closed-sector RFQs are still not routed and nobody is notified; the buyer still sees "we'll contact you", no promise of offers.
+
+### Item 15 follow-up C: labels of spec values on the RFQ page
+- The RFQ detail API now returns `specDisplay` per item: key, label and option label in both languages, resolved from the stored sector template **whatever the sector's open state** (the template stays in the database when a sector closes). No migration. The public templates endpoint is unchanged (open sectors only).
+- If the template later loses a field, its label is null and the page shows a generic "Specification" label (AR + EN), never the raw key. The value itself is kept.
