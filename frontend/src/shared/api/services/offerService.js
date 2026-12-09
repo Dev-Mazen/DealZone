@@ -1,13 +1,23 @@
 import api from '../axios'
 
+const INACTIVE_OFFER_STATUSES = new Set(['Superseded', 'Withdrawn'])
+
+/** Current offer from the "mine" list: the first active one, else the most recent; null when none. */
+export function pickCurrentOffer(data) {
+  const list = Array.isArray(data) ? data : data?.items ?? (data ? [data] : [])
+  if (!list.length) return null
+  return list.find((o) => !INACTIVE_OFFER_STATUSES.has(o?.status)) ?? list[0]
+}
+
 export const offerService = {
   // Supplier submits offer for an RFQ
   create: (rfqId, data) =>
     api.post(`/rfqs/${rfqId}/offers`, data).then((r) => r.data),
 
   // Supplier views their own offer for an RFQ
+  // The API returns a list; the page needs the supplier's current offer or null (never an empty array).
   getMyOfferForRfq: (rfqId) =>
-    api.get(`/rfqs/${rfqId}/offers/mine`).then((r) => r.data),
+    api.get(`/rfqs/${rfqId}/offers/mine`).then((r) => pickCurrentOffer(r.data)),
 
   // Buyer views all offers for their RFQ
   getOffersForRfq: (rfqId) =>
