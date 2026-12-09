@@ -398,7 +398,7 @@ export default function RfqDetailPage() {
               <div>
                 <dt className="text-[#64748B] text-xs">{isAr ? 'عنوان التسليم' : 'Delivery Address'}</dt>
                 <dd className="font-medium text-[#1E293B]">
-                  {rfq.deliveryAddress}, {rfq.deliveryCity}, {rfq.deliveryGovernorate}
+                  {[rfq.deliveryAddress, rfq.deliveryCity, rfq.deliveryGovernorate].filter(Boolean).join(', ')}
                 </dd>
               </div>
             </div>
