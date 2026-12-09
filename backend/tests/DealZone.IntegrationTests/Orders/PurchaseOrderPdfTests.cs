@@ -51,6 +51,8 @@ public class PurchaseOrderPdfTests
 
         Assert.True(pdf.Length > 1000);
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DZ_PDF_FONT_DIR")))
+            Assert.Contains("Cairo", Encoding.Latin1.GetString(pdf)); // the bundled brand font is embedded
 
         var previewDir = Environment.GetEnvironmentVariable("DZ_PDF_PREVIEW_DIR");
         if (!string.IsNullOrWhiteSpace(previewDir))
