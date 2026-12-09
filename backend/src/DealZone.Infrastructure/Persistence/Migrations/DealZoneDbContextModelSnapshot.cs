@@ -733,6 +733,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal?>("DepositPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<Guid?>("DirectPurchaseId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1641,8 +1645,19 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(3)")
                         .HasDefaultValue("EGP");
 
+                    b.Property<decimal?>("DeliveryCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("DeliveryLeadTimeDays")
                         .HasColumnType("int");
+
+                    b.Property<int?>("DeliveryScope")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DepositPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<DateTimeOffset?>("LastModifiedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -1742,6 +1757,22 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Offers", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Offers.OfferDeliveryGovernorate", b =>
+                {
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GovernorateCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("OfferId", "GovernorateCode");
+
+                    b.HasIndex("GovernorateCode");
+
+                    b.ToTable("OfferDeliveryGovernorates", (string)null);
                 });
 
             modelBuilder.Entity("DealZone.Domain.Offers.OfferItem", b =>
@@ -2805,6 +2836,23 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("SupplierCompany");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Offers.OfferDeliveryGovernorate", b =>
+                {
+                    b.HasOne("DealZone.Domain.Geography.Governorate", null)
+                        .WithMany()
+                        .HasForeignKey("GovernorateCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DealZone.Domain.Offers.Offer", "Offer")
+                        .WithMany("DeliveryGovernorates")
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Offers.OfferItem", b =>
                 {
                     b.HasOne("DealZone.Domain.Offers.Offer", "Offer")
@@ -3050,6 +3098,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DealZone.Domain.Offers.Offer", b =>
                 {
+                    b.Navigation("DeliveryGovernorates");
+
                     b.Navigation("Items");
 
                     b.Navigation("Revisions");

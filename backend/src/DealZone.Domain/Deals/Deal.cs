@@ -35,7 +35,10 @@ public class Deal : AuditableEntity, IConcurrencyToken
     public Guid SupplierCompanyId { get; set; }
     public Company? SupplierCompany { get; set; }
 
+    /// <summary>Order total the buyer pays the supplier (items + delivery cost from the chosen quote).</summary>
     public decimal AgreedPrice { get; set; }
+    /// <summary>Deposit % from the chosen quote (item 13); null = the global Payments:DepositPercent.</summary>
+    public decimal? DepositPercent { get; set; }
     public string Currency { get; set; } = "EGP";
 
     public OrderStatus Status { get; set; } = OrderStatus.Confirmed;

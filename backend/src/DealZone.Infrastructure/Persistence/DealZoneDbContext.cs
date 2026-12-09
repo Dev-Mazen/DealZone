@@ -53,6 +53,7 @@ public class DealZoneDbContext : DbContext
     public DbSet<Rfq> Rfqs => Set<Rfq>();
     public DbSet<RfqItem> RfqItems => Set<RfqItem>();
     public DbSet<Offer> Offers => Set<Offer>();
+    public DbSet<OfferDeliveryGovernorate> OfferDeliveryGovernorates => Set<OfferDeliveryGovernorate>();
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<DealDispute> DealDisputes => Set<DealDispute>();

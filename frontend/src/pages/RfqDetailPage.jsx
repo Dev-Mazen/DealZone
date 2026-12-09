@@ -18,139 +18,7 @@ import Modal from '../components/ui/Modal'
 import { PageSpinner } from '../components/ui/Spinner'
 import { formatDate, formatDateTime, formatCurrency } from '../utils/format'
 import { statusMeta } from '../utils/statusLabels'
-
-const ACTIONABLE_OFFER_STATUSES = ['Submitted', 'UnderReview']
-
-function OfferCard({ offer, onAccept, onReject, canAccept }) {
-  const { language } = useTranslation()
-  const isAr = language === 'ar'
-  const [expanded, setExpanded] = useState(false)
-  const items = offer.items || []
-
-  const meta = statusMeta('offer', offer.status, isAr)
-
-  return (
-    <div className="bg-white rounded-xl border border-[rgba(6,36,91,0.08)] p-5">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <span className="text-xs font-mono text-[#64748B]">{offer.offerNumber}</span>
-          <Link
-            to={`/suppliers/${offer.supplierCompanyId}`}
-            className="font-semibold text-[#06245B] hover:text-[#1266D6] hover:underline mt-0.5 block"
-          >
-            {offer.supplierCompanyName}
-          </Link>
-          <p className="text-xs text-[#64748B]">
-            {offer.supplierCity}, {offer.supplierGovernorate}
-            {offer.revisionNumber > 1 && (
-              <span className="ms-2 bg-[#EAF4FF] text-[#1266D6] px-1.5 py-0.5 rounded text-xs font-medium">
-                {isAr ? `مراجعة ${offer.revisionNumber}` : `Rev. ${offer.revisionNumber}`}
-              </span>
-            )}
-          </p>
-        </div>
-        <Badge variant={meta.variant}>{meta.label}</Badge>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm mb-3">
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'المبلغ الإجمالي' : 'Total Amount'}</p>
-          <p className="font-bold text-[#06245B] text-base">{formatCurrency(offer.totalAmount)}</p>
-        </div>
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'مهلة التسليم' : 'Lead Time'}</p>
-          <p className="font-medium text-[#1E293B]">
-            {offer.deliveryLeadTimeDays} {isAr ? 'يوم' : 'days'}
-          </p>
-        </div>
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'الشحن مشمول' : 'Shipping'}</p>
-          <p className="font-medium text-[#1E293B]">
-            {offer.shippingIncluded
-              ? (isAr ? 'مشمول' : 'Included')
-              : (isAr ? 'غير مشمول' : 'Not Included')}
-          </p>
-        </div>
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'شروط الدفع' : 'Payment Terms'}</p>
-          <p className="font-medium text-[#1E293B]">{offer.paymentTerms}</p>
-        </div>
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'صالح حتى' : 'Valid Until'}</p>
-          <p className="font-medium text-[#1E293B]">{formatDate(offer.validityDateUtc)}</p>
-        </div>
-        <div>
-          <p className="text-[#64748B] text-xs mb-0.5">{isAr ? 'تاريخ التقديم' : 'Submitted'}</p>
-          <p className="font-medium text-[#1E293B]">{formatDateTime(offer.submittedAtUtc)}</p>
-        </div>
-      </div>
-
-      {/* Line items toggle */}
-      <button
-        onClick={() => setExpanded(!expanded)}
-        aria-expanded={expanded}
-        className="flex items-center gap-1.5 text-sm text-[#1266D6] hover:text-[#06245B] transition-colors"
-      >
-        {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        {expanded
-          ? (isAr ? 'إخفاء البنود' : 'Hide Line Items')
-          : (isAr
-            ? `${items.length} بند — عرض`
-            : `${items.length} line item${items.length !== 1 ? 's' : ''} — Show`)}
-      </button>
-
-      {expanded && (
-        <div className="mt-3 border-t border-[rgba(6,36,91,0.06)] pt-3 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-[#64748B] text-xs">
-                <th className="text-start pb-2">{isAr ? 'المادة' : 'Material'}</th>
-                <th className="text-end pb-2">{isAr ? 'الكمية' : 'Qty'}</th>
-                <th className="text-end pb-2">{isAr ? 'سعر الوحدة' : 'Unit Price'}</th>
-                <th className="text-end pb-2">{isAr ? 'الإجمالي' : 'Total'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[rgba(6,36,91,0.04)]">
-              {items.map((item) => (
-                <tr key={item.id} className="text-[#1E293B]">
-                  <td className="py-2">{item.rfqItemMaterialName}</td>
-                  <td className="py-2 text-end">{item.offeredQuantity}</td>
-                  <td className="py-2 text-end">{formatCurrency(item.unitPrice)}</td>
-                  <td className="py-2 text-end font-medium">{formatCurrency(item.totalPrice)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Notes */}
-      {offer.notes && (
-        <div className="mt-3 pt-3 border-t border-[rgba(6,36,91,0.06)]">
-          <p className="text-xs text-[#64748B] mb-1">{isAr ? 'ملاحظات:' : 'Notes:'}</p>
-          <p className="text-sm text-[#475569]">{offer.notes}</p>
-        </div>
-      )}
-
-      {/* Actions for buyer */}
-      {canAccept && ACTIONABLE_OFFER_STATUSES.includes(offer.status) && (
-        <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-[rgba(6,36,91,0.06)]">
-          <Button variant="primary" size="sm" onClick={onAccept}>
-            {isAr ? 'قبول العرض' : 'Accept Offer'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={onReject}>
-            {isAr ? 'رفض' : 'Reject'}
-          </Button>
-          <Link to={`/offers/${offer.id}/revisions`}>
-            <Button variant="ghost" size="sm">
-              {isAr ? 'المراجعات' : 'Revisions'}
-            </Button>
-          </Link>
-        </div>
-      )}
-    </div>
-  )
-}
+import OfferComparisonCard from '../components/offers/OfferComparisonCard'
 
 export default function RfqDetailPage() {
   const { rfqId } = useParams()
@@ -512,7 +380,7 @@ export default function RfqDetailPage() {
             title={isAr ? 'عرضي المقدّم' : 'My Submitted Offer'}
             subtitle={isAr ? 'عرضك الحالي لهذا الطلب' : 'Your current offer for this RFQ'}
           />
-          <OfferCard offer={myOffer} />
+          <OfferComparisonCard offer={myOffer} />
           {myOffer.status === 'Submitted' && (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
@@ -553,7 +421,7 @@ export default function RfqDetailPage() {
           ) : (
             <div className="space-y-4">
               {offers.map((offer) => (
-                <OfferCard
+                <OfferComparisonCard
                   key={offer.id}
                   offer={offer}
                   canAccept={rfq.status === 'Published' || rfq.status === 'Closed'}

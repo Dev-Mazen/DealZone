@@ -29,6 +29,14 @@ public class Offer : AuditableEntity, IConcurrencyToken
     public int DeliveryLeadTimeDays { get; set; }
     public bool ShippingIncluded { get; set; }
     public string PaymentTerms { get; set; } = string.Empty;
+
+    /// <summary>Deposit % asked by the supplier (0–100). Null on older quotes: the global Payments:DepositPercent applies.</summary>
+    public decimal? DepositPercent { get; set; }
+    /// <summary>Where the quote delivers. Null on older quotes (before item 13).</summary>
+    public DeliveryScope? DeliveryScope { get; set; }
+    /// <summary>Delivery cost in the quote currency, on top of the items; 0 for pickup or when included.</summary>
+    public decimal? DeliveryCost { get; set; }
+    public ICollection<OfferDeliveryGovernorate> DeliveryGovernorates { get; set; } = [];
     public string? Notes { get; set; }
     public string? ChangeSummary { get; set; }
     public DateTimeOffset SubmittedAtUtc { get; set; } = DateTimeOffset.UtcNow;

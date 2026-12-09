@@ -491,7 +491,7 @@ public class DealService : IDealService
 
         // Normally the order completes when the supplier confirms the balance receipt (PaymentReceiptService).
         // This direct step is only for orders with nothing left to pay (deposit = 100%).
-        if (PaymentReceiptService.ComputeBalance(deal.AgreedPrice, _paymentSettings.EffectiveDepositPercent) > 0)
+        if (PaymentReceiptService.ComputeBalance(deal.AgreedPrice, _paymentSettings.DepositPercentFor(deal.DepositPercent)) > 0)
         {
             throw new ConflictException("The order completes when the supplier confirms the balance receipt.")
                 .WithCode(ErrorCodes.ReceiptBalanceRequired);

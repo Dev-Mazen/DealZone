@@ -163,7 +163,7 @@ public class PaymentReceiptService : IPaymentReceiptService
 
         var now = _dateTimeProvider.UtcNow;
         var userId = _currentUser.Id!.Value;
-        var depositPercent = _settings.EffectiveDepositPercent;
+        var depositPercent = _settings.DepositPercentFor(deal.DepositPercent);
         var expected = kind == ReceiptKind.Deposit
             ? ComputeDeposit(deal.AgreedPrice, depositPercent)
             : ComputeBalance(deal.AgreedPrice, depositPercent);
@@ -408,7 +408,7 @@ public class PaymentReceiptService : IPaymentReceiptService
 
     private OrderPaymentsResponse Map(Deal deal, Caller caller)
     {
-        var depositPercent = _settings.EffectiveDepositPercent;
+        var depositPercent = _settings.DepositPercentFor(deal.DepositPercent);
         var next = NextReceiptKind(deal);
         var pendingOfNext = next.HasValue && deal.Receipts.Any(r => r.Kind == next && r.Status == ReceiptStatus.Pending);
 

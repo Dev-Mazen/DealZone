@@ -25,7 +25,9 @@ public class OfferValidatorTests
             Items: new List<CreateOfferItemRequest>
             {
                 new(Guid.NewGuid(), 35000, 100, "High tensile B500DWR", "Mill certs included")
-            });
+            },
+            DeliveryScope: "AllEgypt",
+            DeliveryCost: 0m);
 
         var result = _createOfferValidator.Validate(request);
 
@@ -55,11 +57,12 @@ public class OfferValidatorTests
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOfferRequest.DeliveryLeadTimeDays));
     }
 
+    // Item 13: payment terms are optional (deposit % and delivery terms are structured fields now).
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData(null)]
-    public void CreateOffer_WithEmptyPaymentTerms_ShouldFail(string? paymentTerms)
+    public void CreateOffer_WithEmptyPaymentTerms_IsAllowed(string? paymentTerms)
     {
         var request = new CreateOfferRequest(
             DeliveryLeadTimeDays: 5,
@@ -71,12 +74,26 @@ public class OfferValidatorTests
             Items: new List<CreateOfferItemRequest>
             {
                 new(Guid.NewGuid(), 1000, 10, null, null)
-            });
+            },
+            DeliveryScope: "WarehousePickup");
 
         var result = _createOfferValidator.Validate(request);
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateOfferRequest.PaymentTerms));
+        Assert.DoesNotContain(result.Errors, e => e.PropertyName == nameof(CreateOfferRequest.PaymentTerms));
+        Assert.True(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData("AllEgypt", null, true)]   // delivered: cost required
+    [InlineData("AllEgypt", 0.0, false)]   // 0 = included in the price
+    [InlineData("WarehousePickup", null, false)]
+    [InlineData(null, 10.0, true)]          // scope required
+    public void CreateOffer_DeliveryScopeAndCost_Rules(string? scope, double? cost, bool expectError)
+    {
+        var request = new CreateOfferRequest(5, false, "", DateTimeOffset.UtcNow.AddDays(7), "EGP", null,
+            new List<CreateOfferItemRequest> { new(Guid.NewGuid(), 10.5m, 10) }, DeliveryScope: scope, DeliveryCost: (decimal?)cost);
+
+        Assert.Equal(expectError, !_createOfferValidator.Validate(request).IsValid);
     }
 
     [Fact]

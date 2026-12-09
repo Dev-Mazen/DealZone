@@ -23,6 +23,12 @@ public static class ErrorCodes
 
     public const string GovernorateInvalid = "governorate.invalid";
 
+    public const string QuoteDepositInvalid = "quote.deposit.invalid";
+    public const string QuoteDeliveryScopeRequired = "quote.deliveryScope.required";
+    public const string QuoteDeliveryGovernoratesRequired = "quote.deliveryGovernorates.required";
+    public const string QuoteDeliveryCostInvalid = "quote.deliveryCost.invalid";
+    public const string QuotePriceDecimals = "quote.price.decimals";
+
     public const string ReceiptFileRequired = "receipt.fileRequired";
     public const string ReceiptFileTooLarge = "receipt.fileTooLarge";
     public const string ReceiptFileType = "receipt.fileType";

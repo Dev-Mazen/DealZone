@@ -2,24 +2,28 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { usePermissions } from '../../hooks/usePermissions'
+import { matchGovernorate, useGovernorates } from '../../hooks/useGovernorates'
 import { formatCurrency } from '../../utils/format'
 import { Card, CardHeader } from '../../components/ui/Card'
 import Input from '../../components/ui/Input'
-import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
-import { offerSchema } from '../../shared/validation/contracts.js'
+import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
+
+const offerSchema = buildQuoteSchema()
 
 export default function SubmitOfferPage() {
   const { rfqId } = useParams()
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { canSubmitOffers } = usePermissions()
 
   const { data: rfq, isLoading: rfqLoading } = useQuery({
@@ -34,25 +38,21 @@ export default function SubmitOfferPage() {
   })
 
   if (!canSubmitOffers) {
-    return (
-      <div className="text-center py-16 text-[#EF4444]">
-        You don't have permission to submit offers.
-      </div>
-    )
+    return <div className="text-center py-16 text-[#EF4444]">{t('quote.noPermission')}</div>
   }
 
   if (rfqLoading || unitsLoading) return <PageSpinner />
 
   if (!rfq) {
-    return <div className="text-center py-16 text-[#64748B]">RFQ not found.</div>
+    return <div className="text-center py-16 text-[#64748B]">{t('quote.rfqNotFound')}</div>
   }
 
   if (rfq.status !== 'Published') {
     return (
       <div className="text-center py-16">
-        <p className="text-[#64748B]">This RFQ is not accepting offers (Status: {rfq.status}).</p>
+        <p className="text-[#64748B]">{t('quote.rfqClosed')}</p>
         <Button variant="ghost" className="mt-4" onClick={() => navigate(`/rfqs/${rfqId}`)}>
-          Back to RFQ
+          {t('quote.backToRfq')}
         </Button>
       </div>
     )
@@ -63,29 +63,38 @@ export default function SubmitOfferPage() {
 
 function OfferForm({ rfqId, rfq, units }) {
   const navigate = useNavigate()
-  const { language } = useTranslation()
+  const { t, language } = useTranslation()
+  const isAr = language === 'ar'
   const toast = useToast()
+  const { governorates } = useGovernorates(isAr)
+  const buyerGovernorate = matchGovernorate(governorates, rfq.deliveryGovernorate)
+  const BackIcon = isAr ? ArrowRight : ArrowLeft
 
   const {
     register,
     control,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(offerSchema),
     defaultValues: {
       deliveryLeadTimeDays: 7,
-      shippingIncluded: false,
       paymentTerms: '',
       validityDateUtc: '',
       notes: '',
-      items: rfq.items?.map((item) => ({
-        rfqItemId: item.id,
-        unitPrice: item.targetPricePerUnit || '',
-        offeredQuantity: item.quantity,
-        notes: '',
-      })) || [],
+      depositPercent: '',
+      deliveryScope: '',
+      deliveryGovernorateCodes: [],
+      deliveryCost: '',
+      items:
+        rfq.items?.map((item) => ({
+          rfqItemId: item.id,
+          unitPrice: item.targetPricePerUnit || '',
+          offeredQuantity: item.quantity,
+          notes: '',
+        })) || [],
     },
   })
 
@@ -94,75 +103,79 @@ function OfferForm({ rfqId, rfq, units }) {
   const submitMutation = useMutation({
     mutationFn: (data) => offerService.create(rfqId, data),
     onSuccess: () => {
-      toast.success('Offer submitted successfully!')
+      toast.success(t('quote.submitted'))
       navigate(`/rfqs/${rfqId}`)
     },
-    onError: (err) => {
-      toast.error(err?.problem?.detail || 'Failed to submit offer')
-    },
+    onError: (err) => toast.error(err?.message || t('quote.submitFailed')),
   })
 
   const watchedItems = watch('items')
+  const scope = watch('deliveryScope')
+  const selectedCodes = watch('deliveryGovernorateCodes') || []
+  const deliveryCost = Number(watch('deliveryCost') || 0)
 
   const unitMap = {}
-  units?.forEach((u) => { unitMap[u.id] = u })
+  units?.forEach((u) => {
+    unitMap[u.id] = u
+  })
+  const itemName = (item) => (isAr ? item?.materialNameAr || item?.materialNameEn : item?.materialNameEn || item?.materialNameAr) || item?.materialCode
 
   const onSubmit = (data) => {
-    const payload = {
+    submitMutation.mutate({
       deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
-      shippingIncluded: Boolean(data.shippingIncluded),
-      paymentTerms: data.paymentTerms,
+      paymentTerms: data.paymentTerms?.trim() || '',
       validityDateUtc: new Date(data.validityDateUtc).toISOString(),
-      notes: data.notes || undefined,
+      notes: data.notes?.trim() || undefined,
+      ...quoteTermsPayload(data),
       items: data.items.map((it, idx) => ({
         rfqItemId: it.rfqItemId || rfq?.items?.[idx]?.id,
         unitPrice: Number(it.unitPrice),
         offeredQuantity: Number(it.offeredQuantity || rfq?.items?.[idx]?.quantity || 1),
-        notes: it.notes || undefined,
+        notes: it.notes?.trim() || undefined,
       })),
-    }
-    submitMutation.mutate(payload)
+    })
   }
 
-  const totalOfferedAmount = watchedItems?.reduce((sum, it, idx) => {
-    const qty = Number(it?.offeredQuantity || rfq?.items?.[idx]?.quantity || 0)
-    const price = Number(it?.unitPrice || 0)
-    return sum + (qty * price)
-  }, 0) || 0
+  const itemsTotal =
+    watchedItems?.reduce((sum, it, idx) => {
+      const qty = Number(it?.offeredQuantity || rfq?.items?.[idx]?.quantity || 0)
+      return sum + qty * Number(it?.unitPrice || 0)
+    }, 0) || 0
+  const grandTotal = itemsTotal + (scope && scope !== 'WarehousePickup' ? deliveryCost : 0)
+  const notDeliveringToBuyer =
+    (scope === 'WarehousePickup') || (scope === 'SelectedGovernorates' && buyerGovernorate && !selectedCodes.includes(buyerGovernorate.code))
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {/* Back */}
       <button
         onClick={() => navigate(`/rfqs/${rfqId}`)}
         className="flex items-center gap-2 text-sm text-[#64748B] hover:text-[#06245B] transition-colors"
       >
-        <ArrowLeft size={16} />
-        Back to RFQ
+        <BackIcon size={16} />
+        {t('quote.backToRfq')}
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-[#06245B]">Submit Offer</h1>
+        <h1 className="text-2xl font-bold text-[#06245B]">{t('quote.title')}</h1>
         <p className="text-sm text-[#64748B] mt-1">
-          RFQ #{rfq.rfqNumber} — {rfq.deliveryGovernorate}
+          <span dir="ltr">{rfq.rfqNumber}</span> · {t('quote.buyerGovernorate')}: {buyerGovernorate ? (isAr ? buyerGovernorate.nameAr : buyerGovernorate.nameEn) : rfq.deliveryGovernorate}
         </p>
       </div>
 
-      {/* RFQ items summary */}
       <Card>
-        <CardHeader title="RFQ Line Items" subtitle="Your offer must cover all items" />
+        <CardHeader title={t('quote.items.title')} subtitle={t('quote.items.subtitle')} />
         <div className="space-y-2">
           {rfq.items?.map((item) => (
             <div key={item.id} className="flex items-center justify-between py-2 border-b border-[rgba(6,36,91,0.06)] last:border-0">
               <div>
-                <p className="text-sm font-medium text-[#06245B]">{item.materialNameEn || item.materialCode}</p>
+                <p className="text-sm font-medium text-[#06245B]">{itemName(item)}</p>
                 <p className="text-xs text-[#64748B]">
-                  Qty: {item.quantity} {unitMap[item.unitOfMeasureId]?.symbol ?? ''}
+                  {t('quote.items.qty')}: <span dir="ltr">{item.quantity} {unitMap[item.unitOfMeasureId]?.symbol ?? ''}</span>
                 </p>
               </div>
               {item.targetUnitPrice && (
                 <span className="text-xs text-[#64748B]">
-                  Target: {formatCurrency(item.targetUnitPrice, language)}
+                  {t('quote.items.target')}: {formatCurrency(item.targetUnitPrice, language)}
                 </span>
               )}
             </div>
@@ -170,43 +183,48 @@ function OfferForm({ rfqId, rfq, units }) {
         </div>
       </Card>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Pricing per item */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <Card>
-          <CardHeader title="Your Pricing" />
+          <CardHeader title={t('quote.pricing.title')} />
           <div className="space-y-4">
             {fields.map((field, idx) => {
               const rfqItem = rfq.items?.[idx]
               const unit = unitMap[rfqItem?.unitOfMeasureId]
+              const priceError = errors.items?.[idx]?.unitPrice?.message
+              const noteError = errors.items?.[idx]?.notes?.message
               return (
                 <div key={field.id} className="p-4 bg-[#F4F7FB] rounded-xl">
                   <input type="hidden" {...register(`items.${idx}.rfqItemId`)} value={rfqItem?.id} />
                   <input type="hidden" {...register(`items.${idx}.offeredQuantity`)} value={rfqItem?.quantity || 1} />
                   <p className="text-sm font-semibold text-[#06245B] mb-3">
-                    {rfqItem?.materialNameEn || rfqItem?.materialCode}
-                    <span className="text-[#64748B] font-normal ms-2">
+                    {itemName(rfqItem)}
+                    <span className="text-[#64748B] font-normal ms-2" dir="ltr">
                       ({rfqItem?.quantity} {unit?.symbol})
                     </span>
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
                       {...register(`items.${idx}.unitPrice`)}
                       type="number"
-                      step="1"
-                      label={`Unit Price (EGP/${unit?.symbol ?? 'unit'})`}
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0.01"
+                      dir="ltr"
+                      label={t('quote.pricing.unitPrice', { unit: unit?.symbol ?? t('quote.pricing.unit') })}
                       placeholder="0.00"
-                      error={errors.items?.[idx]?.unitPrice?.message}
+                      error={priceError ? t(priceError) : undefined}
                       required
                     />
                     <Input
                       {...register(`items.${idx}.notes`)}
-                      label="Notes (optional)"
-                      placeholder="Any notes for this item"
+                      label={t('quote.pricing.itemNotes')}
+                      maxLength={300}
+                      error={noteError ? t(noteError) : undefined}
                     />
                   </div>
-                  {watchedItems?.[idx]?.unitPrice > 0 && rfqItem?.quantity > 0 && (
+                  {Number(watchedItems?.[idx]?.unitPrice) > 0 && rfqItem?.quantity > 0 && (
                     <p className="text-xs text-[#1266D6] mt-2">
-                      Line total: {formatCurrency(watchedItems[idx].unitPrice * rfqItem.quantity, language)}
+                      {t('quote.pricing.lineTotal')}: {formatCurrency(Number(watchedItems[idx].unitPrice) * rfqItem.quantity, language)}
                     </p>
                   )}
                 </div>
@@ -215,90 +233,72 @@ function OfferForm({ rfqId, rfq, units }) {
           </div>
         </Card>
 
-        {/* Commercial terms */}
         <Card>
-          <CardHeader title="Commercial Terms" />
+          <CardHeader title={t('quote.terms.title')} />
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 {...register('deliveryLeadTimeDays')}
                 type="number"
-                label="Delivery Lead Time (days)"
-                placeholder="7"
-                error={errors.deliveryLeadTimeDays?.message}
+                dir="ltr"
+                label={t('quote.leadTime.label')}
+                error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
                 required
               />
               <Input
                 {...register('validityDateUtc')}
                 type="date"
-                label="Offer Valid Until"
-                error={errors.validityDateUtc?.message}
+                label={t('quote.validity.label')}
+                error={errors.validityDateUtc?.message ? t(errors.validityDateUtc.message) : undefined}
                 required
                 min={new Date().toISOString().split('T')[0]}
               />
             </div>
 
+            <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
+
             <Input
               {...register('paymentTerms')}
-              label="Payment Terms"
-              placeholder="e.g. 30% upfront, 70% on delivery"
-              error={errors.paymentTerms?.message}
-              required
-            />
-
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                {...register('shippingIncluded')}
-                type="checkbox"
-                className="w-4 h-4 rounded accent-[#06245B]"
-              />
-              <span className="text-sm font-medium text-[#1E293B]">
-                Shipping cost included in price
-              </span>
-            </label>
-
-            <Textarea
-              {...register('notes')}
-              label="Additional Notes (optional)"
-              placeholder="Any additional information about your offer…"
-              rows={3}
+              label={t('quote.paymentTerms.label')}
+              placeholder={t('quote.paymentTerms.placeholder')}
+              maxLength={250}
+              error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
             />
           </div>
         </Card>
 
-        {/* Total Summary */}
-        <div className="bg-[#EAF4FF] border border-[#1266D6]/20 rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-[#64748B] uppercase font-semibold tracking-wider">
-              {language === 'ar' ? 'إجمالي قيمة العرض' : 'Total Offer Value'}
-            </p>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              {fields.length} {language === 'ar' ? 'بنود مشمولة' : 'line items covered'}
-            </p>
+        {notDeliveringToBuyer && (
+          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            {t(scope === 'WarehousePickup' ? 'quote.warn.pickup' : 'quote.warn.notBuyerGovernorate')}
           </div>
-          <p className="text-2xl font-bold text-[#06245B]">
-            {formatCurrency(totalOfferedAmount, language)}
-          </p>
+        )}
+
+        <div className="bg-[#EAF4FF] border border-[#1266D6]/20 rounded-xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-sm text-[#475569]">
+            <span>{t('quote.total.items')}</span>
+            <span>{formatCurrency(itemsTotal, language)}</span>
+          </div>
+          {scope && scope !== 'WarehousePickup' && (
+            <div className="flex items-center justify-between text-sm text-[#475569]">
+              <span>{t('quote.total.delivery')}</span>
+              <span>{formatCurrency(deliveryCost, language)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between pt-1">
+            <p className="text-xs text-[#64748B] font-semibold">{t('quote.total.grand')}</p>
+            <p className="text-2xl font-bold text-[#06245B]">{formatCurrency(grandTotal, language)}</p>
+          </div>
         </div>
 
         <div className="flex gap-3 justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => navigate(`/rfqs/${rfqId}`)}
-          >
-            Cancel
+          <Button type="button" variant="ghost" onClick={() => navigate(`/rfqs/${rfqId}`)}>
+            {t('common.cancel')}
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            loading={submitMutation.isPending}
-          >
-            Submit Offer
+          <Button type="submit" variant="primary" loading={submitMutation.isPending}>
+            {t('quote.submit')}
           </Button>
         </div>
       </form>
     </div>
   )
 }
-

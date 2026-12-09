@@ -1,26 +1,36 @@
 import { Profiler } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
 import { catalogService } from '../../shared/api/services/catalogService'
+import { useUIStore } from '../../store/uiStore'
+import { translations } from '../../hooks/useTranslation'
 import SubmitOfferPage from './SubmitOfferPage'
 
 const permission = vi.hoisted(() => ({ canSubmitOffers: true }))
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permission }))
-vi.mock('../../hooks/useTranslation', () => ({ useTranslation: () => ({ language: 'en' }) }))
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../shared/api/services/rfqService', () => ({ rfqService: { get: vi.fn() } }))
 vi.mock('../../shared/api/services/offerService', () => ({ offerService: { create: vi.fn() } }))
 vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getUnits: vi.fn(async () => []) } }))
+vi.mock('../../shared/api/services/referenceService', () => ({
+  referenceService: {
+    getGovernorates: vi.fn(async () => [
+      { code: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', countryCode: 'EG', isActive: true, sortOrder: 10 },
+      { code: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', countryCode: 'EG', isActive: true, sortOrder: 20 },
+      { code: 'alexandria', nameAr: 'الإسكندرية', nameEn: 'Alexandria', countryCode: 'EG', isActive: true, sortOrder: 30 },
+    ]),
+  },
+}))
 
 const rfq = {
   id: 'rfq-1', status: 'Published', rfqNumber: 'RFQ-1', deliveryGovernorate: 'Cairo',
   items: [
-    { id: 'line-1', materialNameEn: 'Steel', quantity: 5, targetPricePerUnit: 20 },
-    { id: 'line-2', materialNameEn: 'Copper', quantity: 3 },
+    { id: 'line-1', materialNameEn: 'Cotton', materialNameAr: 'قطن', quantity: 5, targetPricePerUnit: 20 },
+    { id: 'line-2', materialNameEn: 'Polyester', materialNameAr: 'بوليستر', quantity: 3 },
   ],
 }
 const prices = () => document.querySelectorAll('input[name$=".unitPrice"]')
@@ -43,87 +53,132 @@ function mount(onRender = () => {}) {
   return client
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-  permission.canSubmitOffers = true
-  rfqService.get.mockResolvedValue(rfq)
-  offerService.create.mockResolvedValue({ id: 'offer-1' })
-  catalogService.getUnits.mockResolvedValue([])
-})
+describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
+  const tr = (k) => translations[lang][k]
+  const pricingHeading = () => screen.findByRole('heading', { name: tr('quote.pricing.title') })
+  const byLabel = (k) => screen.getByLabelText(new RegExp(tr(k).replace(/[()%/]/g, '.')))
 
-it('renders every pricing row in the first form commit after loading', async () => {
-  let resolveRfq
-  rfqService.get.mockReturnValue(new Promise(resolve => { resolveRfq = resolve }))
-  const committedRowCounts = []
-  mount(() => {
-    if (document.querySelector('form')) committedRowCounts.push(prices().length)
+  beforeEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+    useUIStore.setState({ language: lang })
+    permission.canSubmitOffers = true
+    rfqService.get.mockResolvedValue(rfq)
+    offerService.create.mockResolvedValue({ id: 'offer-1' })
+    catalogService.getUnits.mockResolvedValue([])
   })
-  expect(document.querySelector('form')).toBeNull()
-  await act(async () => resolveRfq(rfq))
-  await screen.findByRole('heading', { name: 'Your Pricing' })
-  expect(committedRowCounts.length).toBeGreaterThan(0)
-  expect(committedRowCounts.every(count => count === 2)).toBe(true)
-  expect(prices()[0]).toHaveValue(20)
-})
 
-it('keeps entered prices and terms when the same RFQ refreshes', async () => {
-  const client = mount()
-  await screen.findByRole('heading', { name: 'Your Pricing' })
-  fireEvent.change(prices()[0], { target: { value: '75' } })
-  fireEvent.change(screen.getByLabelText(/Payment Terms/), { target: { value: 'Net 30' } })
-  await act(async () => client.setQueryData(['rfq', 'rfq-1'], { ...rfq, deliveryGovernorate: 'Giza' }))
-  await screen.findByText(/Giza/)
-  expect(prices()[0]).toHaveValue(75)
-  expect(screen.getByLabelText(/Payment Terms/)).toHaveValue('Net 30')
-})
-
-it('waits for unit labels before mounting the form', async () => {
-  let resolveUnits
-  catalogService.getUnits.mockReturnValue(new Promise(resolve => { resolveUnits = resolve }))
-  const client = mount()
-  await waitFor(() => expect(client.getQueryData(['rfq', 'rfq-1'])).toEqual(rfq))
-  expect(document.querySelector('form')).toBeNull()
-  await act(async () => resolveUnits([]))
-  await screen.findByRole('heading', { name: 'Your Pricing' })
-  expect(prices()).toHaveLength(2)
-})
-
-it('initializes a fresh form when navigating to another RFQ', async () => {
-  rfqService.get.mockImplementation(async id => id === 'rfq-1' ? rfq : {
-    ...rfq, id, items: [{ id: 'line-3', materialNameEn: 'Aluminium', quantity: 9, targetPricePerUnit: 40 }],
+  it('renders every pricing row in the first form commit after loading', async () => {
+    let resolveRfq
+    rfqService.get.mockReturnValue(new Promise((resolve) => { resolveRfq = resolve }))
+    const committedRowCounts = []
+    mount(() => {
+      if (document.querySelector('form')) committedRowCounts.push(prices().length)
+    })
+    expect(document.querySelector('form')).toBeNull()
+    await act(async () => resolveRfq(rfq))
+    await pricingHeading()
+    expect(committedRowCounts.length).toBeGreaterThan(0)
+    expect(committedRowCounts.every((count) => count === 2)).toBe(true)
+    expect(prices()[0]).toHaveValue(20)
+    // no English left in the Arabic page
+    if (lang === 'ar') {
+      expect(screen.queryByText(/Submit Offer|Your Pricing|Payment Terms|Offer Valid Until/)).toBeNull()
+      expect(screen.getAllByText('قطن').length).toBeGreaterThan(0)
+    }
   })
-  mount()
-  await screen.findByRole('heading', { name: 'Your Pricing' })
-  fireEvent.change(prices()[0], { target: { value: '75' } })
-  fireEvent.click(screen.getByRole('link', { name: 'Next RFQ' }))
-  await waitFor(() => expect(prices()).toHaveLength(1))
-  expect(prices()[0]).toHaveValue(40)
-})
 
-it('submits the existing complete offer payload and opens the RFQ detail', async () => {
-  mount()
-  await screen.findByRole('heading', { name: 'Your Pricing' })
-  fireEvent.change(prices()[1], { target: { value: '30' } })
-  fireEvent.change(screen.getByLabelText(/Payment Terms/), { target: { value: 'Net 30' } })
-  fireEvent.change(screen.getByLabelText(/Offer Valid Until/), { target: { value: '2099-01-01' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Submit Offer' }))
-  await screen.findByText('RFQ detail')
-  expect(offerService.create).toHaveBeenCalledExactlyOnceWith('rfq-1', {
-    deliveryLeadTimeDays: 7, shippingIncluded: false, paymentTerms: 'Net 30',
-    validityDateUtc: '2099-01-01T00:00:00.000Z', notes: undefined,
-    items: [
-      { rfqItemId: 'line-1', unitPrice: 20, offeredQuantity: 5, notes: undefined },
-      { rfqItemId: 'line-2', unitPrice: 30, offeredQuantity: 3, notes: undefined },
-    ],
+  it('price accepts up to 2 decimals', () => {
+    // the input allows cents; the schema rule is covered in quoteSchema.test.jsx
+    mount()
+    return pricingHeading().then(() => {
+      expect(prices()[0]).toHaveAttribute('step', '0.01')
+      expect(prices()[0]).toHaveAttribute('inputmode', 'decimal')
+    })
   })
-})
 
-describe('offer guards', () => {
-  it.each(['permission', 'status'])('does not mount a form when blocked by %s', async gate => {
+  it('keeps entered prices and terms when the same RFQ refreshes', async () => {
+    const client = mount()
+    await pricingHeading()
+    fireEvent.change(prices()[0], { target: { value: '75.5' } })
+    fireEvent.change(byLabel('quote.paymentTerms.label'), { target: { value: 'Net 30' } })
+    await act(async () => client.setQueryData(['rfq', 'rfq-1'], { ...rfq, deliveryGovernorate: 'Giza' }))
+    await screen.findByText(new RegExp(lang === 'ar' ? 'الجيزة' : 'Giza'))
+    expect(prices()[0]).toHaveValue(75.5)
+    expect(byLabel('quote.paymentTerms.label')).toHaveValue('Net 30')
+  })
+
+  it('waits for unit labels before mounting the form', async () => {
+    let resolveUnits
+    catalogService.getUnits.mockReturnValue(new Promise((resolve) => { resolveUnits = resolve }))
+    const client = mount()
+    await waitFor(() => expect(client.getQueryData(['rfq', 'rfq-1'])).toEqual(rfq))
+    expect(document.querySelector('form')).toBeNull()
+    await act(async () => resolveUnits([]))
+    await pricingHeading()
+    expect(prices()).toHaveLength(2)
+  })
+
+  it('initializes a fresh form when navigating to another RFQ', async () => {
+    rfqService.get.mockImplementation(async (id) => (id === 'rfq-1' ? rfq : {
+      ...rfq, id, items: [{ id: 'line-3', materialNameEn: 'Linen', quantity: 9, targetPricePerUnit: 40 }],
+    }))
+    mount()
+    await pricingHeading()
+    fireEvent.change(prices()[0], { target: { value: '75' } })
+    fireEvent.click(screen.getByRole('link', { name: 'Next RFQ' }))
+    await waitFor(() => expect(prices()).toHaveLength(1))
+    expect(prices()[0]).toHaveValue(40)
+  })
+
+  it('submits the quote with deposit, delivery scope, governorates, cost and notes', async () => {
+    mount()
+    await pricingHeading()
+    fireEvent.change(prices()[1], { target: { value: '30.25' } })
+    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
+    fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.SelectedGovernorates')))
+    fireEvent.click(await screen.findByLabelText(lang === 'ar' ? 'القاهرة' : 'Cairo'))
+    fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '150' } })
+    fireEvent.change(document.getElementById('quote-notes'), { target: { value: 'Ready stock' } })
+    fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
+    await screen.findByText('RFQ detail')
+    expect(offerService.create).toHaveBeenCalledExactlyOnceWith('rfq-1', {
+      deliveryLeadTimeDays: 7, paymentTerms: '', validityDateUtc: '2099-01-01T00:00:00.000Z', notes: 'Ready stock',
+      depositPercent: 40, deliveryScope: 'SelectedGovernorates', deliveryGovernorateCodes: ['cairo'], deliveryCost: 150, shippingIncluded: false,
+      items: [
+        { rfqItemId: 'line-1', unitPrice: 20, offeredQuantity: 5, notes: undefined },
+        { rfqItemId: 'line-2', unitPrice: 30.25, offeredQuantity: 3, notes: undefined },
+      ],
+    })
+  })
+
+  it('warns when the selected governorates leave out the buyer, and for pickup', async () => {
+    mount()
+    await pricingHeading()
+    fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.SelectedGovernorates')))
+    fireEvent.click(await screen.findByLabelText(lang === 'ar' ? 'الإسكندرية' : 'Alexandria'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(tr('quote.warn.notBuyerGovernorate'))
+    fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.WarehousePickup')))
+    expect(await screen.findByRole('alert')).toHaveTextContent(tr('quote.warn.pickup'))
+    fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('blocks submit without a delivery scope and shows the translated error', async () => {
+    mount()
+    await pricingHeading()
+    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
+    expect(await screen.findByText(tr('quote.deliveryScope.required'))).toBeInTheDocument()
+    expect(offerService.create).not.toHaveBeenCalled()
+  })
+
+  it.each(['permission', 'status'])('does not mount a form when blocked by %s', async (gate) => {
     permission.canSubmitOffers = gate !== 'permission'
     if (gate === 'status') rfqService.get.mockResolvedValue({ ...rfq, status: 'Closed' })
     mount()
-    await screen.findByText(gate === 'permission' ? /don't have permission/ : /not accepting offers/)
+    await screen.findByText(tr(gate === 'permission' ? 'quote.noPermission' : 'quote.rfqClosed'))
     expect(document.querySelector('form')).toBeNull()
     expect(offerService.create).not.toHaveBeenCalled()
   })

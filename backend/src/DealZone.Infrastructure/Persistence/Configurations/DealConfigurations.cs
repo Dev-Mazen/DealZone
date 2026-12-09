@@ -39,6 +39,8 @@ public class DealConfiguration : IEntityTypeConfiguration<Deal>
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(d => d.DepositPercent).HasPrecision(5, 2);
+
         builder.Property(d => d.Currency)
             .HasMaxLength(3)
             .HasDefaultValue("EGP")

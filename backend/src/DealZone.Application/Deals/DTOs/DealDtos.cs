@@ -27,7 +27,12 @@ public record DealCommercialTermsSnapshot(
     DateTimeOffset? EstimatedDeliveryDateUtc,
     DateTimeOffset ValidityDateUtc,
     string? Notes,
-    IReadOnlyList<DealItemSnapshot> Items);
+    IReadOnlyList<DealItemSnapshot> Items,
+    decimal? DepositPercent = null,
+    string? DeliveryScope = null,
+    IReadOnlyList<string>? DeliveryGovernorateCodes = null,
+    decimal? DeliveryCost = null,
+    decimal? ItemsTotal = null);
 
 public record CancelDealRequest(string Reason);
 

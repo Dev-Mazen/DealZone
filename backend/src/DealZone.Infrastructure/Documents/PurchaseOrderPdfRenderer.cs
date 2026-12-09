@@ -205,6 +205,11 @@ public static class PurchaseOrderPdfRenderer
                 // Totals
                 col.Item().AlignRight().Width(260).Column(t =>
                 {
+                    if (po.DeliveryCost is { } dc && dc > 0)
+                    {
+                        TotalRow(t, T("po.itemsTotal"), Money(po.ItemsTotal ?? po.Total - dc));
+                        TotalRow(t, T("po.deliveryCost"), Money(dc));
+                    }
                     TotalRow(t, T("po.total"), Money(po.Total), bold: true);
                     if (po.Commission is { } cm)
                     {
@@ -217,7 +222,19 @@ public static class PurchaseOrderPdfRenderer
                 // Delivery terms
                 col.Item().Element(e => Section(e, T("po.delivery"), c =>
                 {
-                    if (po.ShippingIncluded.HasValue)
+                    if (po.DeliveryScope is { Length: > 0 } scope)
+                    {
+                        // Item 13: where the chosen quote delivers, and the delivery cost.
+                        if (scope == "SelectedGovernorates" && po.DeliveryGovernorates is { Count: > 0 } govs)
+                            c.Item().Text(T("po.delivery.scope.SelectedGovernorates") + ": " + string.Join(isAr ? "، " : ", ", govs.Select(g => isAr ? g.NameAr : g.NameEn)));
+                        else
+                            c.Item().Text(T("po.delivery.scope." + scope));
+                        if (scope != "WarehousePickup")
+                            c.Item().Text(po.DeliveryCost is { } cost && cost > 0
+                                ? T("po.delivery.cost", new Dictionary<string, string> { ["amount"] = Money(cost) })
+                                : T("po.delivery.costIncluded"));
+                    }
+                    else if (po.ShippingIncluded.HasValue)
                         c.Item().Text(T(po.ShippingIncluded.Value ? "po.delivery.bySupplier" : "po.delivery.pickup"));
                     if (po.DeliveryLeadTimeDays.HasValue)
                         c.Item().Text(T("po.delivery.leadTime", new Dictionary<string, string> { ["days"] = po.DeliveryLeadTimeDays.Value.ToString(culture) }));

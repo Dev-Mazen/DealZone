@@ -14,7 +14,11 @@ public record CreateOfferRequest(
     DateTimeOffset ValidityDateUtc,
     string? Currency,
     string? Notes,
-    IReadOnlyList<CreateOfferItemRequest> Items);
+    IReadOnlyList<CreateOfferItemRequest> Items,
+    decimal? DepositPercent = null,
+    string? DeliveryScope = null,
+    IReadOnlyList<string>? DeliveryGovernorateCodes = null,
+    decimal? DeliveryCost = null);
 
 public record ReviseOfferRequest(
     int DeliveryLeadTimeDays,
@@ -24,7 +28,11 @@ public record ReviseOfferRequest(
     string? Currency,
     string? Notes,
     string? ChangeSummary,
-    IReadOnlyList<CreateOfferItemRequest> Items);
+    IReadOnlyList<CreateOfferItemRequest> Items,
+    decimal? DepositPercent = null,
+    string? DeliveryScope = null,
+    IReadOnlyList<string>? DeliveryGovernorateCodes = null,
+    decimal? DeliveryCost = null);
 
 public record AcceptOfferRequest(string? Notes = null);
 
@@ -71,7 +79,38 @@ public record OfferDetailResponse(
     IReadOnlyList<OfferItemResponse> Items,
     Guid? DealId = null,
     DateTimeOffset? WithdrawnAtUtc = null,
-    string? WithdrawalReason = null);
+    string? WithdrawalReason = null,
+    QuoteTermsResponse? Terms = null,
+    SupplierComparisonInfo? Supplier = null);
+
+/// <summary>
+/// Item 13 quote terms. DepositPercent is what the supplier asked (null on older quotes);
+/// EffectiveDepositPercent is what applies (the global default when null). DeliversToBuyer is null when unknown (older quote).
+/// </summary>
+public record QuoteTermsResponse(
+    decimal? DepositPercent,
+    decimal EffectiveDepositPercent,
+    string? DeliveryScope,
+    IReadOnlyList<GovernorateRef> DeliveryGovernorates,
+    decimal? DeliveryCost,
+    decimal ItemsTotal,
+    decimal GrandTotal,
+    bool? DeliversToBuyer);
+
+public record GovernorateRef(string Code, string NameAr, string NameEn);
+
+/// <summary>What the buyer may see about a supplier before confirmation (no contact data).</summary>
+public record SupplierComparisonInfo(
+    string? Governorate,
+    string? City,
+    bool IsVerified,
+    string? VerificationLevel,
+    decimal? AverageRating,
+    int ReviewCount,
+    int CompletedDeals,
+    string? MinOrderQuantity,
+    bool? IssuesInvoices,
+    int? YearsActive);
 
 public record OfferSummaryResponse(
     Guid Id,

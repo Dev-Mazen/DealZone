@@ -10,7 +10,11 @@ using DealZone.Domain.Exceptions;
 using DealZone.Domain.Notifications;
 using DealZone.Domain.Offers;
 using DealZone.Domain.Rfqs;
+using DealZone.Application.Offers.Validators;
+using DealZone.Domain.Geography;
+using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -24,6 +28,7 @@ public class OfferService : IOfferService
     private readonly IEmailService _emailService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<OfferService> _logger;
+    private readonly PaymentSettings _payments;
 
     public OfferService(
         DealZoneDbContext context,
@@ -31,8 +36,10 @@ public class OfferService : IOfferService
         INotificationService notificationService,
         IEmailService emailService,
         IDateTimeProvider dateTimeProvider,
-        ILogger<OfferService> logger)
+        ILogger<OfferService> logger,
+        IOptions<PaymentSettings>? paymentSettings = null)
     {
+        _payments = paymentSettings?.Value ?? new PaymentSettings();
         _context = context;
         _currentUser = currentUser;
         _notificationService = notificationService;
@@ -113,10 +120,11 @@ public class OfferService : IOfferService
             ValidityDateUtc = request.ValidityDateUtc,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
             ShippingIncluded = request.ShippingIncluded,
-            PaymentTerms = request.PaymentTerms.Trim(),
+            PaymentTerms = request.PaymentTerms?.Trim() ?? string.Empty,
             Notes = request.Notes?.Trim(),
             SubmittedAtUtc = now
         };
+        await ApplyQuoteTermsAsync(offer, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, cancellationToken);
 
         foreach (var itemReq in request.Items)
         {
@@ -387,11 +395,12 @@ public class OfferService : IOfferService
             ValidityDateUtc = request.ValidityDateUtc,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
             ShippingIncluded = request.ShippingIncluded,
-            PaymentTerms = request.PaymentTerms.Trim(),
+            PaymentTerms = request.PaymentTerms?.Trim() ?? string.Empty,
             Notes = request.Notes?.Trim(),
             ChangeSummary = request.ChangeSummary?.Trim(),
             SubmittedAtUtc = now
         };
+        await ApplyQuoteTermsAsync(newRevision, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, cancellationToken);
 
         foreach (var itemReq in request.Items)
         {
@@ -503,10 +512,11 @@ public class OfferService : IOfferService
             .Include(o => o.Items)
                 .ThenInclude(i => i.RfqItem)
             .Where(o => o.RfqId == rfqId && o.Status != OfferStatus.Superseded)
-            .OrderBy(o => o.TotalAmount)
+            .OrderBy(o => o.TotalAmount + (o.DeliveryCost ?? 0))
             .ToListAsync(cancellationToken);
 
-        return offers.Select(o => MapToDetailResponse(o, isSupplierOwner: false)).ToList();
+        // Comparison screen: terms + what the buyer may know about each supplier (no contact data).
+        return await EnrichAsync(offers, o => MapToDetailResponse(o, isSupplierOwner: false), withSupplier: true, cancellationToken);
     }
 
     // -------------------------------------------------------------------------
@@ -637,7 +647,12 @@ public class OfferService : IOfferService
             now.AddDays(offer.DeliveryLeadTimeDays),
             offer.ValidityDateUtc,
             offer.Notes,
-            snapshotItems);
+            snapshotItems,
+            offer.DepositPercent,
+            offer.DeliveryScope?.ToString(),
+            await _context.OfferDeliveryGovernorates.AsNoTracking().Where(g => g.OfferId == offer.Id).Select(g => g.GovernorateCode).ToListAsync(cancellationToken),
+            offer.DeliveryCost,
+            offer.TotalAmount);
 
         var termsSnapshotJson = JsonSerializer.Serialize(termsSnapshot);
 
@@ -649,7 +664,9 @@ public class OfferService : IOfferService
             OfferRevisionNumber = offer.RevisionNumber,
             BuyerCompanyId = buyerCompany.Id,
             SupplierCompanyId = offer.SupplierCompanyId,
-            AgreedPrice = offer.TotalAmount,
+            // The order total is what the buyer pays the supplier: items + the quote's delivery cost.
+            AgreedPrice = offer.TotalAmount + (offer.DeliveryCost ?? 0m),
+            DepositPercent = offer.DepositPercent,
             Currency = offer.Currency,
             Status = OrderStatus.Confirmed,
             DeliveryTerms = deliveryTermsSummary,
@@ -938,8 +955,128 @@ public class OfferService : IOfferService
             throw new NotFoundException($"Offer with ID '{offerId}' was not found.");
         }
 
-        return MapToDetailResponse(offer, isSupplierOwner: isSupplier);
+        return (await EnrichAsync([offer], o => MapToDetailResponse(o, isSupplierOwner: isSupplier), withSupplier: isBuyer, cancellationToken))[0];
     }
+
+    // -------------------------------------------------------------------------
+    // Item 13: quote terms (deposit, delivery scope, governorates, delivery cost)
+    // -------------------------------------------------------------------------
+
+    private async Task<IReadOnlyList<Governorate>> GovernorateRowsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _context.Governorates.AsNoTracking().ToListAsync(cancellationToken);
+        return rows.Count > 0 ? rows : GovernorateSeed.Egypt; // empty only before the seed ran (in-memory tests)
+    }
+
+    /// <summary>Validates against the Governorates table and sets the terms. Pickup forces cost 0; "shipping included" = delivered at cost 0.</summary>
+    private async Task ApplyQuoteTermsAsync(Offer offer, decimal? depositPercent, string? scopeText, IReadOnlyList<string>? codes, decimal? cost, CancellationToken cancellationToken)
+    {
+        if (!QuoteRules.IsValidDeposit(depositPercent))
+            throw new ValidationException("DepositPercent", QuoteRules.DepositMessage, ErrorCodes.QuoteDepositInvalid);
+        var scope = QuoteRules.ParseScope(scopeText)
+            ?? throw new ValidationException("DeliveryScope", "Choose where you deliver.", ErrorCodes.QuoteDeliveryScopeRequired);
+
+        offer.DepositPercent = depositPercent;
+        offer.DeliveryScope = scope;
+        offer.DeliveryGovernorates.Clear();
+
+        if (scope == DeliveryScope.SelectedGovernorates)
+        {
+            var table = await GovernorateRowsAsync(cancellationToken);
+            foreach (var raw in codes ?? [])
+            {
+                var g = GovernorateMatcher.Match(table, raw);
+                if (g is null || !g.IsActive)
+                    throw new ValidationException("DeliveryGovernorateCodes", "Unknown governorate: " + raw, ErrorCodes.GovernorateInvalid);
+                if (offer.DeliveryGovernorates.All(x => x.GovernorateCode != g.Code))
+                    offer.DeliveryGovernorates.Add(new OfferDeliveryGovernorate { GovernorateCode = g.Code });
+            }
+            if (offer.DeliveryGovernorates.Count == 0)
+                throw new ValidationException("DeliveryGovernorateCodes", "Choose at least one governorate you deliver to.", ErrorCodes.QuoteDeliveryGovernoratesRequired);
+        }
+
+        if (scope == DeliveryScope.WarehousePickup)
+        {
+            offer.DeliveryCost = 0m;
+        }
+        else
+        {
+            if (!QuoteRules.IsValidDeliveryCost(cost))
+                throw new ValidationException("DeliveryCost", "Enter the delivery cost (0 if included).", ErrorCodes.QuoteDeliveryCostInvalid);
+            offer.DeliveryCost = cost;
+        }
+        offer.ShippingIncluded = scope != DeliveryScope.WarehousePickup && offer.DeliveryCost == 0m;
+    }
+
+    /// <summary>Does the quote deliver to this governorate code? Null when unknown (older quote or unmapped RFQ governorate).</summary>
+    internal static bool? DeliversTo(DeliveryScope? scope, IEnumerable<string> offerCodes, string? buyerGovernorateCode) => scope switch
+    {
+        null => null,
+        DeliveryScope.AllEgypt => true,
+        DeliveryScope.WarehousePickup => false,
+        DeliveryScope.SelectedGovernorates => buyerGovernorateCode is null ? null : offerCodes.Contains(buyerGovernorateCode, StringComparer.OrdinalIgnoreCase),
+        _ => null,
+    };
+
+    private async Task<List<OfferDetailResponse>> EnrichAsync(IReadOnlyList<Offer> offers, Func<Offer, OfferDetailResponse> map, bool withSupplier, CancellationToken cancellationToken)
+    {
+        var ids = offers.Select(o => o.Id).ToList();
+        var codes = await _context.OfferDeliveryGovernorates.AsNoTracking().Where(x => ids.Contains(x.OfferId)).ToListAsync(cancellationToken);
+        var names = (await GovernorateRowsAsync(cancellationToken)).ToDictionary(g => g.Code, StringComparer.OrdinalIgnoreCase);
+
+        var ratings = new Dictionary<Guid, (decimal Avg, int Count)>();
+        var completed = new Dictionary<Guid, int>();
+        if (withSupplier && offers.Count > 0)
+        {
+            var supplierIds = offers.Select(o => o.SupplierCompanyId).Distinct().ToList();
+            ratings = (await _context.Reviews.AsNoTracking()
+                    .Where(r => supplierIds.Contains(r.TargetCompanyId) && !r.IsDeleted)
+                    .GroupBy(r => r.TargetCompanyId)
+                    .Select(g => new { g.Key, Avg = g.Average(r => (decimal)r.Rating), Count = g.Count() })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Key, x => (Math.Round(x.Avg, 1), x.Count));
+            completed = (await _context.Deals.AsNoTracking()
+                    .Where(d => supplierIds.Contains(d.SupplierCompanyId) && (d.Status == OrderStatus.Completed || d.Status == OrderStatus.Rated))
+                    .GroupBy(d => d.SupplierCompanyId)
+                    .Select(g => new { g.Key, Count = g.Count() })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Key, x => x.Count);
+        }
+
+        return offers.Select(o =>
+        {
+            var mine = codes.Where(c => c.OfferId == o.Id).Select(c => c.GovernorateCode).ToList();
+            var terms = new QuoteTermsResponse(
+                o.DepositPercent,
+                _payments.DepositPercentFor(o.DepositPercent),
+                o.DeliveryScope?.ToString(),
+                mine.Select(c => names.TryGetValue(c, out var g) ? new GovernorateRef(g.Code, g.NameAr, g.NameEn) : new GovernorateRef(c, c, c)).ToList(),
+                o.DeliveryCost,
+                o.TotalAmount,
+                o.TotalAmount + (o.DeliveryCost ?? 0m),
+                DeliversTo(o.DeliveryScope, mine, o.Rfq?.DeliveryGovernorateCode));
+
+            SupplierComparisonInfo? supplier = null;
+            if (withSupplier && o.SupplierCompany is { } c)
+            {
+                ratings.TryGetValue(c.Id, out var rating);
+                supplier = new SupplierComparisonInfo(
+                    c.Governorate, c.City,
+                    c.VerificationStatus == CompanyVerificationStatus.Approved,
+                    SupplierVerificationLevelOf(c),
+                    rating.Count > 0 ? rating.Avg : null, rating.Count,
+                    completed.GetValueOrDefault(c.Id),
+                    SupplierMinOrderOf(c), SupplierIssuesInvoicesOf(c), SupplierYearsActiveOf(c));
+            }
+            return map(o) with { Terms = terms, Supplier = supplier };
+        }).ToList();
+    }
+
+    // Supplier profile fields are filled by item 14 (two-level verification and supplier profile).
+    private static string? SupplierVerificationLevelOf(Company c) => null;
+    private static string? SupplierMinOrderOf(Company c) => null;
+    private static bool? SupplierIssuesInvoicesOf(Company c) => null;
+    private static int? SupplierYearsActiveOf(Company c) => null;
 
     private static string GenerateOfferNumber(DateTimeOffset date)
     {

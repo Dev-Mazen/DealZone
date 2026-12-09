@@ -55,3 +55,34 @@ Also noted: 0042's shipment is marked "DealZone arranged". That conflicts with "
   - Counted: submitted RFQs (not drafts, not deleted), dated by publication. A quote counts unless withdrawn.
   - Every active governorate is listed, also with zero RFQs, so the gaps are visible. Unmapped old values appear in their own row.
   - The aggregation runs in memory after a narrow projection. That's fine at today's volume; move it to SQL if RFQs grow past tens of thousands.
+
+## Item 13: quote terms (deposit, delivery, notes) and the comparison screen
+- **New quote fields (`Offers`):** `DepositPercent` (nullable), `DeliveryScope` (`SelectedGovernorates` | `AllEgypt` | `WarehousePickup`), `DeliveryCost`, and a child table `OfferDeliveryGovernorates` (quote → governorate code, FK to the governorates table).
+  - Migration `AddQuoteTerms` is additive with a Down (4 nullable columns + 1 table). Tested up → down → up on `DealZoneDb_P1Test`; 13 quotes and 15 deals intact.
+  - Old quotes keep NULL terms. The screen shows them as "not stated (older quote)" and gives no warning; nothing is guessed.
+- **Deposit:** 1–100 with up to 2 decimals, or empty = the platform default (`Payments:DepositPercent`, 30 today).
+  - 0 is not allowed, because the order flow has a deposit step.
+  - The deal stores the quote's value (`Deals.DepositPercent`). The PO and the deposit/balance receipts read it through one helper (`DepositPercentFor`), falling back to the default.
+- **Delivery:**
+  - `SelectedGovernorates` needs at least one active governorate from the table (codes or AR/EN names are accepted and stored as codes).
+  - Pickup forces the delivery cost to 0.
+  - The other scopes need a cost ≥ 0, where 0 means "included in the price".
+  - The old `ShippingIncluded` flag is now derived (delivered at cost 0), so older screens keep working.
+- **Totals:** the deal's agreed price = items total + delivery cost. The PO shows the items total, the delivery cost and the delivery scope/governorates from the chosen quote.
+  - The revision rule "the revised price must be lower" still compares the items total only.
+- **Price:** up to 2 decimals, checked in the validator (`quote.price.decimals`) and in the form (`step=0.01`).
+- **Notes:** the quote notes and item notes use the same rules as negotiation notes: 300 characters and the P0 contact filter, with the same error codes (`negotiation.note.*`).
+  - The filter also covers the material specs and payment terms.
+  - Payment terms are now **optional**, because the deposit and the delivery are structured fields. Two old unit tests that required them were updated.
+- **Comparison (buyer, RFQ page):** each quote shows:
+  - total (items + delivery), lead time, verification, rating (average and count), completed deals on DealZone, MOQ, validity
+  - deposit (marked "platform default" when the quote has none)
+  - "Delivers to" (governorate names in the UI language / all Egypt / pickup) and the delivery cost
+  - A clear warning when the quote does not deliver to the RFQ's governorate, or is pickup only (`deliversToBuyer = false`, computed on the server from codes).
+  - Only the company name is shown; contact details stay locked as before.
+  - Quotes are sorted by total including delivery.
+  - The MOQ, verification level and years active come from item 14. Until then they show "not stated" / "verified".
+- **Submit and revise pages:** all text now comes from the i18n files (AR/EN), RTL-aware, with the same `QuoteTermsFields` component.
+  - The supplier also sees the warning when their governorate selection leaves out the buyer.
+  - The unused English-only `offerSchema` / `reviseOfferSchema` were removed from `contracts.js`.
+- **Not yet in this item:** deals created from direct purchase / negotiation do not carry quote terms. That is item 12.

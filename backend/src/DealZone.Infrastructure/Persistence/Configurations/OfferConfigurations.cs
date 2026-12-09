@@ -63,6 +63,10 @@ public class OfferConfiguration : IEntityTypeConfiguration<Offer>
         builder.Property(o => o.RevisionNumber)
             .HasDefaultValue(1);
 
+        builder.Property(o => o.DepositPercent).HasPrecision(5, 2);
+        builder.Property(o => o.DeliveryCost).HasPrecision(18, 2);
+        builder.Property(o => o.DeliveryScope).HasConversion<int?>();
+
         builder.Property(o => o.RowVersion)
             .IsRowVersion();
 
@@ -124,5 +128,18 @@ public class OfferItemConfiguration : IEntityTypeConfiguration<OfferItem>
             .HasForeignKey(i => i.RfqItemId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class OfferDeliveryGovernorateConfiguration : IEntityTypeConfiguration<DealZone.Domain.Offers.OfferDeliveryGovernorate>
+{
+    public void Configure(EntityTypeBuilder<DealZone.Domain.Offers.OfferDeliveryGovernorate> builder)
+    {
+        builder.ToTable("OfferDeliveryGovernorates");
+        builder.HasKey(x => new { x.OfferId, x.GovernorateCode });
+        builder.Property(x => x.GovernorateCode).HasMaxLength(50);
+        builder.HasOne(x => x.Offer).WithMany(o => o.DeliveryGovernorates).HasForeignKey(x => x.OfferId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<DealZone.Domain.Geography.Governorate>().WithMany().HasForeignKey(x => x.GovernorateCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.GovernorateCode);
     }
 }

@@ -233,6 +233,10 @@ public class PurchaseOrderService : IPurchaseOrderService
         int? leadDays = null;
         string? paymentTerms = null;
         string? notes = null;
+        string? deliveryScope = null;
+        var deliveryCodes = new List<string>();
+        decimal? deliveryCost = null;
+        decimal? itemsTotal = null;
 
         if (!string.IsNullOrWhiteSpace(deal.CommercialTermsSnapshotJson))
         {
@@ -259,6 +263,12 @@ public class PurchaseOrderService : IPurchaseOrderService
                 if (root.TryGetProperty("DeliveryLeadTimeDays", out var ld) && ld.TryGetInt32(out var d)) leadDays = d;
                 paymentTerms = Str(root, "PaymentTerms");
                 notes = Str(root, "Notes");
+                // Item 13: delivery terms of the chosen quote
+                deliveryScope = Str(root, "DeliveryScope");
+                deliveryCost = Dec(root, "DeliveryCost");
+                itemsTotal = Dec(root, "ItemsTotal");
+                if (root.TryGetProperty("DeliveryGovernorateCodes", out var dg) && dg.ValueKind == JsonValueKind.Array)
+                    deliveryCodes.AddRange(dg.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
             }
             catch (JsonException)
             {
@@ -269,7 +279,18 @@ public class PurchaseOrderService : IPurchaseOrderService
         if (lines.Count == 0)
             lines.Add(new PurchaseOrderLine(deal.DealNumber, null, 1, deal.AgreedPrice, deal.AgreedPrice));
 
-        var depositPercent = _payments.EffectiveDepositPercent;
+        var depositPercent = _payments.DepositPercentFor(deal.DepositPercent);
+        List<DealZone.Application.Offers.DTOs.GovernorateRef>? deliveryGovernorates = null;
+        if (deliveryCodes.Count > 0)
+        {
+            var rows = await _context.Governorates.AsNoTracking().ToListAsync(cancellationToken);
+            IReadOnlyList<DealZone.Domain.Geography.Governorate> table = rows.Count > 0 ? rows : DealZone.Domain.Geography.GovernorateSeed.Egypt;
+            deliveryGovernorates = deliveryCodes
+                .Select(c => table.FirstOrDefault(g => string.Equals(g.Code, c, StringComparison.OrdinalIgnoreCase)) is { } g
+                    ? new DealZone.Application.Offers.DTOs.GovernorateRef(g.Code, g.NameAr, g.NameEn)
+                    : new DealZone.Application.Offers.DTOs.GovernorateRef(c, c, c))
+                .ToList();
+        }
         return new PurchaseOrderSnapshot(
             number, now, deal.DealNumber, Party(deal.BuyerCompanyId), Party(deal.SupplierCompanyId), lines,
             deal.AgreedPrice, deal.Currency, shippingIncluded, leadDays, deal.EstimatedDeliveryDateUtc, paymentTerms,
@@ -277,7 +298,11 @@ public class PurchaseOrderService : IPurchaseOrderService
             PaymentReceiptService.ComputeDeposit(deal.AgreedPrice, depositPercent),
             PaymentReceiptService.ComputeBalance(deal.AgreedPrice, depositPercent),
             notes,
-            BuildCommission(deal.AgreedPrice));
+            BuildCommission(deal.AgreedPrice),
+            deliveryScope,
+            deliveryGovernorates,
+            deliveryCost,
+            itemsTotal);
     }
 
     /// <summary>VAT applies to the commission only, and only when the Commission flag is ON and a rate is configured.</summary>

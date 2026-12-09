@@ -2,7 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { offerService } from '../../shared/api/services/offerService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
@@ -12,13 +12,16 @@ import Input from '../../components/ui/Input'
 import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
-import { reviseOfferSchema as reviseSchema } from '../../shared/validation/contracts.js'
+import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import QuoteTermsSummary from '../../components/offers/QuoteTermsSummary'
+import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
+
+const reviseSchema = buildQuoteSchema({ revise: true })
 
 export default function ReviseOfferPage() {
   const { offerId } = useParams()
   const navigate = useNavigate()
-  const { language } = useTranslation()
-  const toast = useToast()
+  const { t } = useTranslation()
 
   const { data: offer, isLoading } = useQuery({
     queryKey: ['offer', offerId],
@@ -26,76 +29,104 @@ export default function ReviseOfferPage() {
     enabled: !!offerId,
   })
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(reviseSchema),
-    values: offer
-      ? {
-          deliveryLeadTimeDays: offer.deliveryLeadTimeDays,
-          shippingIncluded: offer.shippingIncluded,
-          paymentTerms: offer.paymentTerms,
-          validityDateUtc: offer.validityDateUtc?.split('T')[0] ?? '',
-          changeSummary: '',
-          notes: offer.notes ?? '',
-          items: offer.items?.map((it) => ({
-            rfqItemId: it.rfqItemId,
-            unitPrice: it.unitPrice,
-            offeredQuantity: it.offeredQuantity,
-            notes: it.notes ?? '',
-          })) ?? [],
-        }
-      : undefined,
-  })
-
-  const { fields } = useFieldArray({ control, name: 'items' })
-  const watchedItems = watch('items')
-
-  const reviseMutation = useMutation({
-    mutationFn: (data) =>
-      offerService.revise(offerId, {
-        deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
-        shippingIncluded: Boolean(data.shippingIncluded),
-        paymentTerms: data.paymentTerms,
-        validityDateUtc: new Date(data.validityDateUtc).toISOString(),
-        changeSummary: data.changeSummary,
-        notes: data.notes || undefined,
-        items: data.items.map((it) => ({
-          rfqItemId: it.rfqItemId,
-          unitPrice: Number(it.unitPrice),
-          offeredQuantity: Number(it.offeredQuantity),
-          notes: it.notes || undefined,
-        })),
-      }),
-    onSuccess: (newOffer) => {
-      toast.success('Offer revised successfully!')
-      navigate(`/offers/${newOffer.id}/revisions`)
-    },
-    onError: (err) => {
-      toast.error(err?.problem?.detail || 'Failed to revise offer')
-    },
-  })
-
   if (isLoading) return <PageSpinner />
 
   if (!offer) {
-    return <div className="text-center py-16 text-[#64748B]">Offer not found.</div>
+    return <div className="text-center py-16 text-[#64748B]">{t('quote.revise.notFound')}</div>
   }
 
   if (!['Submitted', 'UnderReview'].includes(offer.status)) {
     return (
       <div className="text-center py-16">
-        <p className="text-[#64748B]">This offer cannot be revised (Status: {offer.status}).</p>
+        <p className="text-[#64748B]">{t('quote.revise.notAllowed')}</p>
         <Button variant="ghost" className="mt-4" onClick={() => navigate('/offers')}>
-          Back to Offers
+          {t('quote.revise.back')}
         </Button>
       </div>
     )
   }
+
+  return <ReviseForm key={offer.id} offerId={offerId} offer={offer} />
+}
+
+/** Prefill the delivery terms from the current quote (older quotes have no scope yet). */
+function termsDefaults(offer) {
+  const terms = offer.terms
+  return {
+    depositPercent: terms?.depositPercent ?? '',
+    deliveryScope: terms?.deliveryScope ?? '',
+    deliveryGovernorateCodes: terms?.deliveryGovernorates?.map((g) => g.code) ?? [],
+    deliveryCost: terms?.deliveryScope && terms.deliveryScope !== 'WarehousePickup' ? terms?.deliveryCost ?? '' : '',
+  }
+}
+
+function ReviseForm({ offerId, offer }) {
+  const navigate = useNavigate()
+  const { t, language } = useTranslation()
+  const isAr = language === 'ar'
+  const toast = useToast()
+  const BackIcon = isAr ? ArrowRight : ArrowLeft
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(reviseSchema),
+    defaultValues: {
+      deliveryLeadTimeDays: offer.deliveryLeadTimeDays,
+      paymentTerms: offer.paymentTerms ?? '',
+      validityDateUtc: offer.validityDateUtc?.split('T')[0] ?? '',
+      changeSummary: '',
+      notes: offer.notes ?? '',
+      ...termsDefaults(offer),
+      items:
+        offer.items?.map((it) => ({
+          rfqItemId: it.rfqItemId,
+          unitPrice: it.unitPrice,
+          offeredQuantity: it.offeredQuantity,
+          notes: it.notes ?? '',
+        })) ?? [],
+    },
+  })
+
+  const { fields } = useFieldArray({ control, name: 'items' })
+  const watchedItems = watch('items')
+  const scope = watch('deliveryScope')
+  const deliveryCost = Number(watch('deliveryCost') || 0)
+
+  const reviseMutation = useMutation({
+    mutationFn: (data) =>
+      offerService.revise(offerId, {
+        deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
+        paymentTerms: data.paymentTerms?.trim() || '',
+        validityDateUtc: new Date(data.validityDateUtc).toISOString(),
+        changeSummary: data.changeSummary.trim(),
+        notes: data.notes?.trim() || undefined,
+        ...quoteTermsPayload(data),
+        items: data.items.map((it) => ({
+          rfqItemId: it.rfqItemId,
+          unitPrice: Number(it.unitPrice),
+          offeredQuantity: Number(it.offeredQuantity),
+          notes: it.notes?.trim() || undefined,
+        })),
+      }),
+    onSuccess: (newOffer) => {
+      toast.success(t('quote.revise.done'))
+      navigate(`/offers/${newOffer.id}/revisions`)
+    },
+    onError: (err) => toast.error(err?.message || t('quote.revise.failed')),
+  })
+
+  const itemsTotal =
+    watchedItems?.reduce((sum, it, idx) => {
+      const qty = Number(it?.offeredQuantity || offer?.items?.[idx]?.offeredQuantity || 0)
+      return sum + qty * Number(it?.unitPrice || 0)
+    }, 0) || 0
+  const grandTotal = itemsTotal + (scope && scope !== 'WarehousePickup' ? deliveryCost : 0)
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -103,76 +134,77 @@ export default function ReviseOfferPage() {
         onClick={() => navigate('/offers')}
         className="flex items-center gap-2 text-sm text-[#64748B] hover:text-[#06245B] transition-colors"
       >
-        <ArrowLeft size={16} />
-        Back to My Offers
+        <BackIcon size={16} />
+        {t('quote.revise.back')}
       </button>
 
       <div>
-        <h1 className="text-2xl font-bold text-[#06245B]">Revise Offer</h1>
+        <h1 className="text-2xl font-bold text-[#06245B]">{t('quote.revise.title')}</h1>
         <p className="text-sm text-[#64748B] mt-1">
-          Original offer submitted {formatDate(offer.submittedAt, language)}
+          {t('quote.revise.submittedOn', { date: formatDate(offer.submittedAtUtc ?? offer.submittedAt, language) })}
         </p>
       </div>
 
-      {/* Current offer summary */}
       <Card>
-        <CardHeader title="Current Offer Summary" />
+        <CardHeader title={t('quote.revise.current')} />
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <p className="text-[#64748B]">Lead time</p>
-            <p className="font-medium text-[#06245B]">{offer.deliveryLeadTimeDays} days</p>
+            <p className="text-[#64748B]">{t('quote.leadTime.label')}</p>
+            <p className="font-medium text-[#06245B]">{t('quote.days', { count: offer.deliveryLeadTimeDays })}</p>
           </div>
           <div>
-            <p className="text-[#64748B]">Valid until</p>
+            <p className="text-[#64748B]">{t('quote.validity.label')}</p>
             <p className="font-medium text-[#06245B]">{formatDate(offer.validityDateUtc, language)}</p>
           </div>
-          <div>
-            <p className="text-[#64748B]">Payment terms</p>
-            <p className="font-medium text-[#06245B]">{offer.paymentTerms}</p>
-          </div>
-          <div>
-            <p className="text-[#64748B]">Shipping</p>
-            <p className="font-medium text-[#06245B]">{offer.shippingIncluded ? 'Included' : 'Not included'}</p>
-          </div>
+          {offer.paymentTerms && (
+            <div className="col-span-2">
+              <p className="text-[#64748B]">{t('quote.paymentTerms.label')}</p>
+              <p className="font-medium text-[#06245B]">{offer.paymentTerms}</p>
+            </div>
+          )}
         </div>
+        <QuoteTermsSummary terms={offer.terms} className="mt-3" />
       </Card>
 
-      <form onSubmit={handleSubmit((data) => reviseMutation.mutate(data))} className="space-y-6">
-        {/* Pricing per item */}
+      <form onSubmit={handleSubmit((data) => reviseMutation.mutate(data))} className="space-y-6" noValidate>
         <Card>
-          <CardHeader title="Revised Item Pricing" subtitle="Update line item unit prices if needed" />
+          <CardHeader title={t('quote.revise.pricing')} subtitle={t('quote.revise.pricingHint')} />
           <div className="space-y-4">
             {fields.map((field, idx) => {
               const offerItem = offer.items?.[idx]
+              const priceError = errors.items?.[idx]?.unitPrice?.message
+              const noteError = errors.items?.[idx]?.notes?.message
               return (
                 <div key={field.id} className="p-4 bg-[#F4F7FB] rounded-xl">
                   <input type="hidden" {...register(`items.${idx}.rfqItemId`)} value={offerItem?.rfqItemId} />
                   <input type="hidden" {...register(`items.${idx}.offeredQuantity`)} value={offerItem?.offeredQuantity || 1} />
                   <p className="text-sm font-semibold text-[#06245B] mb-3">
-                    {offerItem?.rfqItemMaterialName || `Item ${idx + 1}`}
-                    <span className="text-[#64748B] font-normal ms-2">
-                      ({offerItem?.offeredQuantity} units)
-                    </span>
+                    {offerItem?.rfqItemMaterialName || t('quote.items.itemN', { n: idx + 1 })}
+                    <span className="text-[#64748B] font-normal ms-2" dir="ltr">({offerItem?.offeredQuantity})</span>
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
                       {...register(`items.${idx}.unitPrice`)}
                       type="number"
-                      step="1"
-                      label="Unit Price (EGP)"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0.01"
+                      dir="ltr"
+                      label={t('quote.pricing.unitPrice', { unit: t('quote.pricing.unit') })}
                       placeholder="0.00"
-                      error={errors.items?.[idx]?.unitPrice?.message}
+                      error={priceError ? t(priceError) : undefined}
                       required
                     />
                     <Input
                       {...register(`items.${idx}.notes`)}
-                      label="Notes (optional)"
-                      placeholder="Notes for revised item"
+                      label={t('quote.pricing.itemNotes')}
+                      maxLength={300}
+                      error={noteError ? t(noteError) : undefined}
                     />
                   </div>
-                  {watchedItems?.[idx]?.unitPrice > 0 && offerItem?.offeredQuantity > 0 && (
+                  {Number(watchedItems?.[idx]?.unitPrice) > 0 && offerItem?.offeredQuantity > 0 && (
                     <p className="text-xs text-[#1266D6] mt-2">
-                      Line total: {formatCurrency(watchedItems[idx].unitPrice * offerItem.offeredQuantity, language)}
+                      {t('quote.pricing.lineTotal')}: {formatCurrency(Number(watchedItems[idx].unitPrice) * offerItem.offeredQuantity, language)}
                     </p>
                   )}
                 </div>
@@ -182,97 +214,77 @@ export default function ReviseOfferPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Revised Terms" />
+          <CardHeader title={t('quote.terms.title')} />
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
                 {...register('deliveryLeadTimeDays')}
                 type="number"
-                label="Delivery Lead Time (days)"
-                error={errors.deliveryLeadTimeDays?.message}
+                dir="ltr"
+                label={t('quote.leadTime.label')}
+                error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
                 required
               />
               <Input
                 {...register('validityDateUtc')}
                 type="date"
-                label="Offer Valid Until"
-                error={errors.validityDateUtc?.message}
+                label={t('quote.validity.label')}
+                error={errors.validityDateUtc?.message ? t(errors.validityDateUtc.message) : undefined}
                 required
                 min={new Date().toISOString().split('T')[0]}
               />
             </div>
 
+            <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
+
             <Input
               {...register('paymentTerms')}
-              label="Payment Terms"
-              error={errors.paymentTerms?.message}
-              required
-            />
-
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                {...register('shippingIncluded')}
-                type="checkbox"
-                className="w-4 h-4 rounded accent-[#06245B]"
-              />
-              <span className="text-sm font-medium text-[#1E293B]">Shipping cost included</span>
-            </label>
-
-            <Textarea
-              {...register('notes')}
-              label="Additional Notes (optional)"
-              rows={3}
+              label={t('quote.paymentTerms.label')}
+              placeholder={t('quote.paymentTerms.placeholder')}
+              maxLength={250}
+              error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
             />
           </div>
         </Card>
 
         <Card>
-          <CardHeader
-            title="Change Summary"
-            subtitle="Explain what changed and why"
-          />
+          <CardHeader title={t('quote.changeSummary.title')} subtitle={t('quote.changeSummary.hint')} />
           <Textarea
             {...register('changeSummary')}
-            label="Describe the changes"
-            placeholder="e.g. Reduced lead time from 14 to 7 days due to stock availability; updated payment terms."
-            rows={4}
-            error={errors.changeSummary?.message}
+            label={t('quote.changeSummary.label')}
+            rows={3}
+            maxLength={300}
+            error={errors.changeSummary?.message ? t(errors.changeSummary.message) : undefined}
             required
           />
         </Card>
 
-        {/* Total Summary */}
-        <div className="bg-[#EAF4FF] border border-[#1266D6]/20 rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-[#64748B] uppercase font-semibold tracking-wider">
-              {language === 'ar' ? 'إجمالي العرض بعد التعديل' : 'Revised Total Offer Value'}
-            </p>
-            <p className="text-xs text-[#64748B] mt-0.5">
-              {fields.length} {language === 'ar' ? 'بنود مشمولة' : 'line items covered'}
-            </p>
+        <div className="bg-[#EAF4FF] border border-[#1266D6]/20 rounded-xl p-4 space-y-1">
+          <div className="flex items-center justify-between text-sm text-[#475569]">
+            <span>{t('quote.total.items')}</span>
+            <span>{formatCurrency(itemsTotal, language)}</span>
           </div>
-          <p className="text-2xl font-bold text-[#06245B]">
-            {formatCurrency(
-              watchedItems?.reduce((sum, it, idx) => {
-                const qty = Number(it?.offeredQuantity || offer?.items?.[idx]?.offeredQuantity || 0)
-                const price = Number(it?.unitPrice || 0)
-                return sum + (qty * price)
-              }, 0) || 0,
-              language
-            )}
-          </p>
+          {scope && scope !== 'WarehousePickup' && (
+            <div className="flex items-center justify-between text-sm text-[#475569]">
+              <span>{t('quote.total.delivery')}</span>
+              <span>{formatCurrency(deliveryCost, language)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between pt-1">
+            <p className="text-xs text-[#64748B] font-semibold">{t('quote.total.grand')}</p>
+            <p className="text-2xl font-bold text-[#06245B]">{formatCurrency(grandTotal, language)}</p>
+          </div>
         </div>
 
         <div className="flex gap-3 justify-end">
           <Button type="button" variant="ghost" onClick={() => navigate('/offers')}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="submit" variant="primary" loading={reviseMutation.isPending}>
-            Submit Revision
+            {t('quote.revise.submit')}
           </Button>
         </div>
       </form>
     </div>
   )
 }
-
