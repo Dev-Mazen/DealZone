@@ -1,4 +1,5 @@
 import Logo from '../common/Logo'
+import { useTranslation } from '../../hooks/useTranslation'
 
 // Named export alias for pages that import { Spinner }
 export function Spinner({ size = 20, className = '', variant }) {
@@ -46,13 +47,14 @@ export function PageSpinner() {
 }
 
 export function FullPageSpinner() {
+  const { t: tr } = useTranslation()
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-[#F4F7FB] z-50">
       <div className="flex flex-col items-center gap-4">
         {/* Official DealZone Logo */}
         <Logo size="lg" link={false} />
         <SpinnerIcon size={28} className="text-[#06245B]" />
-        <p className="text-sm font-medium text-[#64748B]">Loading DealZone…</p>
+        <p className="text-sm font-medium text-[#64748B]">{tr('common.loadingApp')}</p>
       </div>
     </div>
   )

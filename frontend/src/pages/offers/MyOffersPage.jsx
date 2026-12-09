@@ -137,7 +137,7 @@ export default function MyOffersPage() {
     mutationFn: () => offerService.accept(selectedOfferId, 'Accepted via DealZone Commercial Portal'),
     onSuccess: (deal) => {
       toast.success(
-        isAr ? 'تم قبول العرض بنجاح وإبرام الصفقة التجارية الملزمة!' : 'Offer accepted! Binding deal created.'
+        tx('offer.selected.toast')
       )
       queryClient.invalidateQueries({ queryKey: ['offers'] })
       queryClient.invalidateQueries({ queryKey: ['deals'] })
@@ -223,7 +223,7 @@ export default function MyOffersPage() {
             <p className="text-sm text-slate-500 mt-1 max-w-xl">
               {activeTab === 'received'
                 ? isAr
-                  ? 'قارن بين عروض الأسعار وفترات التوريد واقبل العرض الأنسب لإبرام صفقة تجارية ملزمة.'
+                  ? tx('offers.received.subtitle')
                   : 'Compare supplier quotes, lead times, and payment terms to accept and close deals.'
                 : isAr
                 ? 'تابع حالة عروضك المقدمة، وقم بتعديل الأسعار للفوز بطلبات التوريد الصناعي.'

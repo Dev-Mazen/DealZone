@@ -454,7 +454,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('nameEn', e.target.value)}
                       maxLength={200}
                       disabled={isSaving}
-                      placeholder="High-strength rebar"
+                      placeholder={t('قماش جيرسيه قطن', 'Cotton jersey fabric')}
                     />
                   </FormField>
                 </div>
@@ -484,7 +484,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('sku', e.target.value)}
                       maxLength={50}
                       disabled={!!editing || isSaving}
-                      placeholder="REBAR-12MM"
+                      placeholder="COT-JER-180"
                     />
                   </FormField>
                 </div>

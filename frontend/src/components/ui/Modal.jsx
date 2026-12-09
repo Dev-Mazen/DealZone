@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import Button from './Button'
+import { useTranslation } from '../../hooks/useTranslation'
 
 const sizeClasses = {
   sm: 'max-w-sm',
@@ -22,6 +23,7 @@ export default function Modal({
   footer,
   size = 'md',
 }) {
+  const { t: tr } = useTranslation()
   const dialogRef = useRef(null)
   const isModalOpen = open ?? isOpen ?? false
 
@@ -84,7 +86,7 @@ export default function Modal({
             <button
               onClick={onClose}
               className="shrink-0 w-8 h-8 rounded-xl text-slate-400 hover:text-[#06245B] hover:bg-slate-200/60 flex items-center justify-center transition-colors"
-              aria-label="Close"
+              aria-label={tr('common.close')}
             >
               <X size={18} />
             </button>

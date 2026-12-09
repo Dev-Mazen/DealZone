@@ -50,7 +50,7 @@ export default function Footer({ className = '' }) {
           </div>
 
           {/* Nav Links */}
-          <nav aria-label="Footer Navigation" className="flex flex-wrap justify-center items-center gap-6 text-xs text-slate-400">
+          <nav aria-label={t('footer.nav')} className="flex flex-wrap justify-center items-center gap-6 text-xs text-slate-400">
             <Link to="/" className="hover:text-white transition-colors">{isAr ? 'الرئيسية' : 'Home'}</Link>
             <Link to="/about" className="hover:text-white transition-colors">{isAr ? 'عن المنصة' : 'About'}</Link>
             {showCatalog && (

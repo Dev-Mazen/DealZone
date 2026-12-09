@@ -22,6 +22,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
+import { howItWorksSteps } from '../../components/public/howItWorks'
 
 export default function AboutPage() {
   const { language, t } = useTranslation()
@@ -49,9 +50,7 @@ export default function AboutPage() {
     },
     {
       title: isAr ? 'مخاطر التخلف عن التوريد والتسليم' : 'Fulfillment & Logistics Risk',
-      desc: isAr
-        ? 'تأخر الشحنات وتضارب مواعيد التسليم دون وجود عقود ملزمة أو تتبع لمراحل النقل من المستودع إلى باب المصنع.'
-        : 'Unreliable freight dispatch and broken delivery promises without binding commercial commitments or logistics tracking.',
+      desc: t('about.pain.delivery'),
     },
   ]
 
@@ -78,13 +77,9 @@ export default function AboutPage() {
     },
     {
       icon: Scale,
-      title: isAr ? 'صفقات ملزمة وتجميد تجاري' : 'Contractually Binding Deals',
-      desc: isAr
-        ? 'بمجرد قبول العرض، تتشكل صفقة تجارية ملزمة تجمد الأسعار والكميات والمواعيد المتفق عليها دون أي مجال للتراجع المنفرد.'
-        : 'Offer acceptance forms an atomic binding deal with frozen commercial snapshots and unambiguous legal terms.',
-      bullets: isAr
-        ? ['تجميد فوري للأسعار والكميات', 'منع الإلغاء العشوائي', 'حماية حقوق الطرفين']
-        : ['Frozen commercial snapshots', 'Protection against unilateral default', 'Enforceable counterparty terms'],
+      title: t('about.po.title'),
+      desc: t('about.po.desc'),
+      bullets: [t('about.po.b1'), t('about.po.b2'), t('about.po.b3')],
     },
     {
       icon: Truck,
@@ -143,9 +138,7 @@ export default function AboutPage() {
           </h1>
 
           <p className="text-base sm:text-xl text-slate-100 max-w-3xl mx-auto leading-relaxed mb-10">
-            {isAr
-              ? 'DealZone هي المنصة الرقمية الموحدة لربط مصانع الإنتاج بموردي المواد الخام المعتمدين في مصر. نوفر بنية تعاقدية شفافة، تسعيراً تنافسياً، وتتبعاً لوجستياً دقيقاً يحمي استمرارية سلاسل الإمداد الوطنية.'
-              : 'DealZone is the standardized B2B digital marketplace bridging Egyptian manufacturing factories with verified raw material suppliers. We provide contract transparency, fair competitive pricing, and end-to-end fulfillment tracking.'}
+            {t('about.hero.body')}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -221,9 +214,7 @@ export default function AboutPage() {
               {isAr ? 'أركان الثقة والشفافية في DealZone' : 'The Four Pillars of Industrial Trust'}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              {isAr
-                ? 'قمنا بهندسة بنية تكنولوجية وقانونية تضمن أمان المعاملات وتلزم الطرفين بأعلى معايير الانضباط التجاري.'
-                : 'Engineered with clean architectural standards to ensure counterparty security, audit readiness, and commercial binding.'}
+              {t('about.principles.body')}
             </p>
           </div>
 
@@ -295,26 +286,10 @@ export default function AboutPage() {
                 {isAr ? 'كيف تعمل المنصة' : 'How It Works'}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-6">
-                {isAr ? 'ثلاث خطوات بسيطة لصفقة ناجحة' : 'Three Steps to a Closed Deal'}
+                {t('how.heading')}
               </h2>
               <div className="space-y-6">
-                {[
-                  {
-                    step: '01',
-                    title: isAr ? 'انشر طلب الشراء' : 'Publish Your RFQ',
-                    desc: isAr ? 'حدد المواد والكميات والمواصفات' : 'Specify materials, quantities, and technical specs',
-                  },
-                  {
-                    step: '02',
-                    title: isAr ? 'استلم العروض وقارنها' : 'Receive & Compare Offers',
-                    desc: isAr ? 'مقارنة بند ببند من موردين معتمدين' : 'Line-by-line comparison from verified suppliers',
-                  },
-                  {
-                    step: '03',
-                    title: isAr ? 'ثبّت الصفقة وتابع الشحن' : 'Close Deal & Track Logistics',
-                    desc: isAr ? 'عقد ملزم فوري مع تتبع الشحنة' : 'Instant binding contract with shipment tracking',
-                  },
-                ].map((item, i) => (
+                {howItWorksSteps(t).map((st) => ({ ...st, desc: st.short })).map((item, i) => (
                   <div key={i} className="flex gap-4">
                     <div className="text-2xl font-black text-[#00D9F5] leading-none w-8 shrink-0 mt-1">
                       {item.step}
@@ -374,9 +349,7 @@ export default function AboutPage() {
                   {isAr ? 'للمصانع والمشترين الصناعيين' : 'For Industrial Manufacturers & Buyers'}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                  {isAr
-                    ? 'حافظ على استمرارية خطوط إنتاجك بأفضل تكلفة توريد ودون مخاطر التعامل مع جهات غير موثقة.'
-                    : 'Secure continuous factory operations with competitive raw material quotes and guaranteed supplier vetting.'}
+                  {t('about.buyers.body')}
                 </p>
                 <ul className="space-y-3 text-xs sm:text-sm font-semibold text-slate-700">
                   <li className="flex items-center gap-2">
@@ -389,7 +362,7 @@ export default function AboutPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'تجميد الأسعار وحماية ميزانية المشتريات' : 'Lock commercial budgets with frozen price snapshots'}</span>
+                    <span>{t('about.buyers.b3')}</span>
                   </li>
                 </ul>
               </div>

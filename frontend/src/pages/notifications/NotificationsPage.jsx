@@ -35,10 +35,10 @@ export default function NotificationsPage() {
   const markAllMutation = useMutation({
     mutationFn: () => notificationService.markAllAsRead(),
     onSuccess: (res) => {
-      toast.success(`Marked ${res?.markedAsReadCount ?? 0} notifications as read`)
+      toast.success(t('notification.markedRead', { count: res?.markedAsReadCount ?? 0 }))
       qc.invalidateQueries({ queryKey: ['notifications'] })
     },
-    onError: () => toast.error('Failed to mark all as read'),
+    onError: () => toast.error(t('notification.markAllFailed')),
   })
 
   const notifications = data?.items ?? []
@@ -94,7 +94,7 @@ export default function NotificationsPage() {
                 : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]',
             ].join(' ')}
           >
-            {f === 'all' ? t('common.all') : 'Unread'}
+            {f === 'all' ? t('common.all') : t('notification.filter.unread')}
           </button>
         ))}
       </div>
@@ -104,7 +104,7 @@ export default function NotificationsPage() {
         <EmptyState
           icon={Bell}
           title={t('notification.noNotifications')}
-          description="You're all caught up!"
+          description={t('notification.allCaughtUp')}
         />
       ) : (
         <Card noPadding>
@@ -144,7 +144,7 @@ export default function NotificationsPage() {
                     disabled={markReadMutation.isPending}
                     className="shrink-0 text-xs text-[#1266D6] hover:text-[#06245B] transition-colors whitespace-nowrap"
                   >
-                    Mark read
+                    {t('notification.markRead')}
                   </button>
                 )}
               </li>

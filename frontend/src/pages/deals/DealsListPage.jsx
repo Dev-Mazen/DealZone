@@ -136,9 +136,7 @@ export default function DealsListPage() {
           {isAr ? 'ملف الشركة مطلوب للوصول إلى الصفقات' : 'Company Profile Required'}
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
-          {isAr
-            ? 'لإبرام الصفقات التجارية ومتابعة مراحل التوريد والمدفوعات، يجب أولاً إنشاء ملف الشركة التجاري.'
-            : 'To execute legally binding raw materials contracts, please register your company profile first.'}
+          {tx('deals.companyRequired')}
         </p>
         <Button as={Link} to="/onboarding" variant="primary" size="md">
           {isAr ? 'إنشاء ملف الشركة الآن' : 'Create Company Profile'}
@@ -186,9 +184,7 @@ export default function DealsListPage() {
                 ? isAr
                   ? 'صفقات البيع والمبيعات'
                   : 'Sales & Supply Contracts'
-                : isAr
-                ? 'الصفقات التجارية الملزمة'
-                : 'Commercial Deals & Contracts'}
+                : tx('deals.title.all')}
             </h1>
             <Badge variant="cyan">
               {isLoading ? '...' : `${filteredItems.length} ${isAr ? 'صفقة' : 'deals'}`}
@@ -203,9 +199,7 @@ export default function DealsListPage() {
               ? isAr
                 ? 'متابعة أوامر الشراء ومواعيد التسليم وحالة الدفع'
                 : 'Follow purchase orders, delivery dates and payment status'
-              : isAr
-              ? 'متابعة الصفقات المنعقدة والجدول الزمني للشحنات وتأكيد الاستلام'
-              : 'Track binding contracts, fulfillment milestones, and counterparty commitments'}
+              : tx('deals.subtitle.all')}
           </p>
         </div>
 
@@ -337,9 +331,7 @@ export default function DealsListPage() {
           icon={Handshake}
           title={isAr ? 'لا توجد صفقات تجارية مطابقة' : 'No Deals Found'}
           description={
-            isAr
-              ? 'تتشكل الصفقات الملزمة فور قبول أحد عروض الأسعار المقدمة في طلبات التوريد أو المفاوضات.'
-              : 'Binding deals are atomically created upon accepting an industrial quote in open RFQs or negotiations.'
+            tx('deals.empty.body')
           }
           action={
             <Button as={Link} to="/rfqs" variant="primary">

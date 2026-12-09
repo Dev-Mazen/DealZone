@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react'
 import { useToastStore } from '../../hooks/useToast'
+import { useTranslation } from '../../hooks/useTranslation'
 
 const icons = {
   success: CheckCircle,
@@ -17,6 +18,7 @@ const colors = {
 }
 
 function ToastItem({ toast }) {
+  const { t: tr } = useTranslation()
   const remove = useToastStore((s) => s.remove)
   const Icon = icons[toast.variant]
 
@@ -40,7 +42,7 @@ function ToastItem({ toast }) {
       <button
         onClick={() => remove(toast.id)}
         className="shrink-0 p-0.5 rounded hover:bg-white/20 transition-colors"
-        aria-label="Close"
+        aria-label={tr('common.close')}
       >
         <X size={16} />
       </button>

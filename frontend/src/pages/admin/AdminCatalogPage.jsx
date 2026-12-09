@@ -13,7 +13,7 @@ import { useToast } from '../../hooks/useToast'
 import { formatCurrency } from '../../utils/format'
 
 export default function AdminCatalogPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -73,7 +73,7 @@ export default function AdminCatalogPage() {
   const deleteCategoryMutation = useMutation({
     mutationFn: (id) => catalogService.deleteCategory(id),
     onSuccess: () => {
-      toast.success('Category deleted')
+      toast.success(tx('adminCatalog.categoryDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'categories'] })
     },
     onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete category'),
@@ -83,7 +83,7 @@ export default function AdminCatalogPage() {
   const createUnitMutation = useMutation({
     mutationFn: (data) => catalogService.createUnit(data),
     onSuccess: () => {
-      toast.success('Unit created successfully')
+      toast.success(tx('adminCatalog.unitCreated'))
       setShowAddUnit(false)
       setNewUnit({ nameEn: '', nameAr: '', code: '', symbolEn: '', symbolAr: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'units'] })
@@ -94,7 +94,7 @@ export default function AdminCatalogPage() {
   const deleteUnitMutation = useMutation({
     mutationFn: (id) => catalogService.deleteUnit(id),
     onSuccess: () => {
-      toast.success('Unit deleted')
+      toast.success(tx('adminCatalog.unitDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'units'] })
     },
     onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete unit'),
@@ -104,7 +104,7 @@ export default function AdminCatalogPage() {
   const createMaterialMutation = useMutation({
     mutationFn: (data) => catalogService.createMaterial(data),
     onSuccess: () => {
-      toast.success('Material created successfully')
+      toast.success(tx('adminCatalog.materialCreated'))
       setShowAddMaterial(false)
       setNewMat({ nameEn: '', nameAr: '', code: '', categoryId: '', defaultUnitId: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
@@ -115,7 +115,7 @@ export default function AdminCatalogPage() {
   const deleteMaterialMutation = useMutation({
     mutationFn: (id) => catalogService.deleteMaterial(id),
     onSuccess: () => {
-      toast.success('Material deleted')
+      toast.success(tx('adminCatalog.materialDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
     },
     onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete material'),
@@ -179,7 +179,7 @@ export default function AdminCatalogPage() {
       {activeTab === 'categories' && (
         <Card noPadding>
           <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
-            <h3 className="font-semibold text-[#06245B]">Industrial Material Categories</h3>
+            <h3 className="font-semibold text-[#06245B]">{tx('adminCatalog.categories')}</h3>
             <Button
               variant="primary"
               size="sm"
@@ -241,7 +241,7 @@ export default function AdminCatalogPage() {
       {activeTab === 'materials' && (
         <Card noPadding>
           <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
-            <h3 className="font-semibold text-[#06245B]">Standard Raw Materials</h3>
+            <h3 className="font-semibold text-[#06245B]">{tx('adminCatalog.materials')}</h3>
             <Button
               variant="primary"
               size="sm"
@@ -276,7 +276,7 @@ export default function AdminCatalogPage() {
       {activeTab === 'units' && (
         <Card noPadding>
           <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
-            <h3 className="font-semibold text-[#06245B]">Measurement Units</h3>
+            <h3 className="font-semibold text-[#06245B]">{tx('adminCatalog.units')}</h3>
             <Button
               variant="primary"
               size="sm"
@@ -459,7 +459,7 @@ export default function AdminCatalogPage() {
       </Modal>
 
       {/* Add Material Modal */}
-      <Modal open={showAddMaterial} onClose={() => setShowAddMaterial(false)} title="Add Standard Material">
+      <Modal open={showAddMaterial} onClose={() => setShowAddMaterial(false)} title={tx('adminCatalog.addMaterial')}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -468,47 +468,47 @@ export default function AdminCatalogPage() {
           className="space-y-4"
         >
           <Input
-            label="Name (English)"
+            label={tx('adminCatalog.nameEn')}
             value={newMat.nameEn}
             onChange={(e) => setNewMat({ ...newMat, nameEn: e.target.value })}
             required
           />
           <Input
-            label="Name (Arabic)"
+            label={tx('adminCatalog.nameAr')}
             value={newMat.nameAr}
             onChange={(e) => setNewMat({ ...newMat, nameAr: e.target.value })}
             dir="rtl"
             required
           />
           <Input
-            label="Code"
+            label={tx('adminCatalog.code')}
             value={newMat.code}
             onChange={(e) => setNewMat({ ...newMat, code: e.target.value })}
             required
           />
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#1E293B]">Category</label>
+            <label className="text-sm font-medium text-[#1E293B]">{tx('adminCatalog.category')}</label>
             <select
               value={newMat.categoryId}
               onChange={(e) => setNewMat({ ...newMat, categoryId: e.target.value })}
               className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
               required
             >
-              <option value="">Select category</option>
+              <option value="">{tx('adminCatalog.selectCategory')}</option>
               {categories?.map((c) => (
                 <option key={c.id} value={c.id}>{c.nameEn}</option>
               ))}
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#1E293B]">Default Unit *</label>
+            <label className="text-sm font-medium text-[#1E293B]">{tx('adminCatalog.defaultUnit')} *</label>
             <select
               value={newMat.defaultUnitId}
               onChange={(e) => setNewMat({ ...newMat, defaultUnitId: e.target.value })}
               className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
               required
             >
-              <option value="">Select default unit</option>
+              <option value="">{tx('adminCatalog.selectUnit')}</option>
               {units?.map((u) => (
                 <option key={u.id} value={u.id}>{u.nameEn} ({u.symbolEn})</option>
               ))}
@@ -526,7 +526,7 @@ export default function AdminCatalogPage() {
       </Modal>
 
       {/* Add Unit Modal */}
-      <Modal open={showAddUnit} onClose={() => setShowAddUnit(false)} title="Add Unit of Measure">
+      <Modal open={showAddUnit} onClose={() => setShowAddUnit(false)} title={tx('adminCatalog.addUnit')}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -535,13 +535,13 @@ export default function AdminCatalogPage() {
           className="space-y-4"
         >
           <Input
-            label="Name (English)"
+            label={tx('adminCatalog.nameEn')}
             value={newUnit.nameEn}
             onChange={(e) => setNewUnit({ ...newUnit, nameEn: e.target.value })}
             required
           />
           <Input
-            label="Name (Arabic)"
+            label={tx('adminCatalog.nameAr')}
             value={newUnit.nameAr}
             onChange={(e) => setNewUnit({ ...newUnit, nameAr: e.target.value })}
             dir="rtl"
@@ -555,12 +555,12 @@ export default function AdminCatalogPage() {
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Symbol (EN)"
+              label={tx('adminCatalog.symbolEn')}
               value={newUnit.symbolEn}
               onChange={(e) => setNewUnit({ ...newUnit, symbolEn: e.target.value })}
             />
             <Input
-              label="Symbol (AR)"
+              label={tx('adminCatalog.symbolAr')}
               value={newUnit.symbolAr}
               onChange={(e) => setNewUnit({ ...newUnit, symbolAr: e.target.value })}
               dir="rtl"

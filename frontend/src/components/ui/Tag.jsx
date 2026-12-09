@@ -1,3 +1,4 @@
+import { useTranslation } from '../../hooks/useTranslation'
 const variants = {
   success: 'bg-[#10B981] text-white',
   warning: 'bg-[#F59E0B] text-white',
@@ -29,6 +30,7 @@ export default function Tag({
   className = '',
   ...props
 }) {
+  const { t: tr } = useTranslation()
   return (
     <span
       className={[
@@ -54,7 +56,7 @@ export default function Tag({
             iconSizes[size],
             'flex items-center justify-center',
           ].join(' ')}
-          aria-label="Remove tag"
+          aria-label={tr('common.removeTag')}
         >
           <svg
             viewBox="0 0 14 14"

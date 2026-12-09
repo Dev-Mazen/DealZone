@@ -28,8 +28,8 @@ const trustPoints = [
   },
   {
     icon: Handshake,
-    en: 'Structured RFQs, offer comparison and binding deals',
-    ar: 'تقديم طلبات الأسعار وإبرام الصفقات بأمان تام',
+    en: 'Structured RFQs, quote comparison and numbered purchase orders',
+    ar: 'طلبات أسعار منظمة، مقارنة عروض، وأوامر شراء مرقّمة',
   },
 ]
 
@@ -198,7 +198,7 @@ export default function RegisterPage() {
               <Input
                 {...register('fullName')}
                 label={isAr ? 'الاسم الكامل' : 'Full Name'}
-                placeholder="Ahmed Hassan"
+                placeholder={t('auth.placeholder.fullName')}
                 startIcon={<User size={18} />}
                 error={errors.fullName?.message}
                 required

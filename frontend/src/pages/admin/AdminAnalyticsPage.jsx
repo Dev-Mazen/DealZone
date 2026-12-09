@@ -27,7 +27,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import { formatCurrency, formatDate } from '../../utils/format'
 
 export default function AdminAnalyticsPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
 
@@ -241,7 +241,7 @@ export default function AdminAnalyticsPage() {
         />
 
         <StatKpiCard
-          title={isAr ? 'الصفقات التجارية الملزمة' : 'Binding Deals'}
+          title={tx('analytics.confirmedOrders')}
           value={kpis?.totalDeals || 0}
           change={`${kpis?.inProgressDeals || 0} ${isAr ? 'قيد التنفيذ' : 'in progress'}`}
           isPositive={true}
@@ -374,7 +374,7 @@ export default function AdminAnalyticsPage() {
                 {isAr ? 'حركة الصفقات الشهرية على المنصة' : 'Monthly Deal Formation Volume'}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                {isAr ? 'عدد الصفقات الملزمة المبرمة شهرياً' : 'Number of legally binding deals executed per month'}
+                {tx('analytics.confirmedOrdersPerMonth')}
               </p>
             </div>
           </div>

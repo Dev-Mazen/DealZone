@@ -1,4 +1,5 @@
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react'
+import { useTranslation } from '../../hooks/useTranslation'
 
 const icons = {
   success: CheckCircle,
@@ -33,6 +34,7 @@ export default function Alert({
   onDismiss,
   className = '',
 }) {
+  const { t: tr } = useTranslation()
   const Icon = icons[type]
   const colorScheme = colors[type]
 
@@ -57,7 +59,7 @@ export default function Alert({
         <button
           onClick={onDismiss}
           className={`shrink-0 p-0.5 rounded hover:bg-black/10 transition-colors ${colorScheme.icon}`}
-          aria-label="Dismiss alert"
+          aria-label={tr('common.dismiss')}
         >
           <X size={16} />
         </button>

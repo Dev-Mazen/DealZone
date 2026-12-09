@@ -19,9 +19,10 @@ import Button from '../../components/ui/Button'
 import { useTranslation } from '../../hooks/useTranslation'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
+import { howItWorksSteps } from '../../components/public/howItWorks'
 
 export default function LandingPage() {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
 
   const features = [
@@ -77,32 +78,9 @@ export default function LandingPage() {
     },
   ]
 
-  const steps = [
-    {
-      step: '01',
-      title: isAr ? 'انشر طلب الشراء (RFQ)' : 'Publish Structured RFQ',
-      desc: isAr
-        ? 'حدد المواد الخام والكميات المطلوبة ومكان التسليم والمواصفات الفنية بدقة.'
-        : 'Specify materials, exact target quantities, delivery location, and technical parameters.',
-      image: '/images/rfqs-competitive-pricing.jpeg',
-    },
-    {
-      step: '02',
-      title: isAr ? 'استلم عروض أسعار تنافسية' : 'Receive Supplier Offers',
-      desc: isAr
-        ? 'قارن عروض الأسعار المفصلة من الموردين الموثّقين مع إمكانية طلب مراجعة العرض.'
-        : 'Compare itemized proposals from verified suppliers and request structured revisions.',
-      image: '/images/marketplace-categories.jpeg',
-    },
-    {
-      step: '03',
-      title: isAr ? 'ثبّت الصفقة وتتبع الشحن' : 'Form Deal & Track Logistics',
-      desc: isAr
-        ? 'تعاقد فوري ملزم يثبت الشروط التجارية مع متابعة مراحل الشحن والتسليم حتى باب المصنع.'
-        : 'Atomic binding deal freezes terms and enables end-to-end logistics tracking to factory door.',
-      image: '/images/how-it-works-logistics.jpeg',
-    },
-  ]
+  // P2 A-02: the same steps as the about page (components/public/howItWorks.js).
+  const STEP_IMAGES = ['/images/rfqs-competitive-pricing.jpeg', '/images/marketplace-categories.jpeg', '/images/how-it-works-logistics.jpeg']
+  const steps = howItWorksSteps(tx).map((st, i) => ({ ...st, image: STEP_IMAGES[i] }))
 
   return (
     <div className="min-h-screen bg-[#F4F7FB] selection:bg-[#00D9F5]/20 selection:text-[#06245B]">
@@ -152,9 +130,7 @@ export default function LandingPage() {
 
           {/* Subtitle */}
           <p className="text-base sm:text-xl text-slate-100 max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
-            {isAr
-              ? 'اربط مصنعك بموردي مواد خام موثّقين في مصر. أدر طلبات الشراء، قارن عروض الأسعار، وأتمم صفقاتك بكل موثوقية وأمان.'
-              : 'Connect your factory with verified Egyptian raw material suppliers. Publish RFQs, compare itemized offers, and close legally binding deals with total transparency.'}
+            {tx('landing.hero.body')}
           </p>
 
           {/* Call to Actions */}
@@ -192,7 +168,7 @@ export default function LandingPage() {
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
-              <span>{isAr ? 'إلزام قانوني وتجميد للأسعار' : 'Legally Binding Commercial Deals'}</span>
+              <span>{tx('landing.trust.po')}</span>
             </div>
           </div>
         </div>

@@ -17,7 +17,7 @@ export default function Logo({
   className = '',
   link = true,
 }) {
-  const { language } = useTranslation()
+  const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
 
   // Enlarged display sizes across all variants for prominent brand visibility and legibility
@@ -53,7 +53,7 @@ export default function Logo({
         <div className={`${currentSize.img} shrink-0 flex items-center justify-center transition-all duration-200 group-hover:scale-105`}>
           <img
             src={logoTransparent}
-            alt="DealZone Official Logo"
+            alt={tx('logo.alt')}
             className="h-full w-auto object-contain block drop-shadow-md"
             loading="eager"
           />
@@ -64,7 +64,7 @@ export default function Logo({
         >
           <img
             src={logoTransparent}
-            alt="DealZone Official Logo"
+            alt={tx('logo.alt')}
             className="h-full w-auto object-contain block drop-shadow-sm"
             loading="eager"
           />
@@ -129,7 +129,7 @@ export default function Logo({
         to="/"
         onClick={handleLogoClick}
         className="inline-flex items-center shrink-0 cursor-pointer"
-        aria-label="DealZone Home"
+        aria-label={tx('logo.home')}
       >
         {content}
       </Link>

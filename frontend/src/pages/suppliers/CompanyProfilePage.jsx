@@ -489,7 +489,7 @@ export default function CompanyProfilePage() {
               )}
               <div className="flex items-center gap-2">
                 <CheckCircle size={14} className="text-emerald-500 shrink-0" />
-                <span>{isAr ? 'مخول بالتعاقد التجاري الملزم' : 'Authorized for Binding Deals'}</span>
+                <span>{t('profile.canTrade')}</span>
               </div>
             </div>
           </Card>
