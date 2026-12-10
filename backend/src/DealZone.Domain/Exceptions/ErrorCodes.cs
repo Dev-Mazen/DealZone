@@ -101,6 +101,31 @@ public static class ErrorCodes
     public const string ShipmentProviderUnavailable = "shipment.providerUnavailable";
     public const string ShipmentSignatureInvalid = "shipment.signatureInvalid";
 
+    // P2 T-07 (phase 1): errors people actually hit when registering, posting RFQs, quoting and ordering.
+    public const string OfferValidityPast = "offer.validity.past";
+    public const string OfferRevisionNotLower = "offer.revision.notLower";
+    public const string OfferItemsRequired = "offer.items.required";
+    public const string OfferItemsIncomplete = "offer.items.incomplete";
+    public const string RfqClosingDatePast = "rfq.closingDate.past";
+    public const string RfqDeliveryBeforeClosing = "rfq.deliveryDate.beforeClosing";
+    public const string RfqItemsRequired = "rfq.items.required";
+    public const string RfqTargetOwn = "rfq.target.own";
+    public const string RfqTargetNotSupplier = "rfq.target.notSupplier";
+    public const string RfqTargetNotVerified = "rfq.target.notVerified";
+    public const string NegotiationQuantityInvalid = "negotiation.quantity.invalid";
+    public const string NegotiationPriceInvalid = "negotiation.price.invalid";
+    public const string PurchaseQuantityInvalid = "purchase.quantity.invalid";
+    public const string PurchaseBelowMoq = "purchase.belowMoq";
+    public const string PurchaseNegotiationOnly = "purchase.negotiationOnly";
+    public const string AuthCodeInvalid = "auth.code.invalid";
+    public const string AuthCodeLocked = "auth.code.locked";
+    public const string AuthCodeExpired = "auth.code.expired";
+    public const string AuthLinkExpired = "auth.link.expired";
+    public const string AuthLinkInvalid = "auth.link.invalid";
+    public const string AuthCodeWait = "auth.code.wait";
+    public const string AuthCodeLimit = "auth.code.limit";
+    public const string AuthResetInvalid = "auth.reset.invalid";
+
     /// <summary>Attaches a code to any exception; the global handler copies it to the response.</summary>
     public static TException WithCode<TException>(this TException exception, string code) where TException : Exception
     {

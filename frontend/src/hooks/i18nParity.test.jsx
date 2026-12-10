@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { translations, getTranslation } from './useTranslation'
-import { translateErrorCodes } from '../shared/api/axios'
+import { translateErrorCodes, fallbackForStatus } from '../shared/api/axios'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 // Permanent bilingual rule: every key must exist, non-empty, in both Arabic and English.
 describe('i18n parity (ar/en)', () => {
@@ -53,4 +55,24 @@ describe('API error codes are translated in both languages', () => {
     expect(translateErrorCodes({ code: 'something.unknown' }, 'ar')).toBeNull()
     expect(translateErrorCodes({}, 'en')).toBeNull()
   })
+})
+
+describe('every backend error code has Arabic and English text (T-07)', () => {
+  const source = readFileSync(resolve(process.cwd(), '../backend/src/DealZone.Domain/Exceptions/ErrorCodes.cs'), 'utf8')
+  const codes = [...source.matchAll(/public const string \w+ = "([^"]+)";/g)].map((m) => m[1]).filter((c) => c !== 'dz.code')
+
+  it('finds the codes', () => expect(codes.length).toBeGreaterThan(80))
+
+  it.each(codes)('%s is translated in both languages', (code) => {
+    expect(getTranslation(code, 'en')).not.toBe(code)
+    expect(getTranslation(code, 'ar')).toMatch(/[؀-ۿ]/)
+  })
+})
+
+describe('general fallback for 403/404/409 without a code (T-07)', () => {
+  it.each([403, 404, 409, 429, 500])('status %s has Arabic and English text', (status) => {
+    expect(fallbackForStatus(status, 'en')).toBeTruthy()
+    expect(fallbackForStatus(status, 'ar')).toMatch(/[؀-ۿ]/)
+  })
+  it('has none for other statuses', () => expect(fallbackForStatus(400, 'ar')).toBeNull())
 })

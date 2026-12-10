@@ -139,19 +139,19 @@ public class PurchasingService : IPurchasingService
         // Quantity constraints validation
         if (request.Quantity <= 0)
         {
-            throw new ValidationException(nameof(request.Quantity), "Purchase quantity must be greater than zero.");
+            throw new ValidationException(nameof(request.Quantity), "Purchase quantity must be greater than zero.").WithCode(ErrorCodes.PurchaseQuantityInvalid);
         }
 
         if (request.Quantity < product.MinimumOrderQuantity)
         {
             throw new ValidationException(
                 nameof(request.Quantity),
-                $"Requested quantity ({request.Quantity:G29}) is less than the minimum order quantity ({product.MinimumOrderQuantity:G29} {unitName}).");
+                $"Requested quantity ({request.Quantity:G29}) is less than the minimum order quantity ({product.MinimumOrderQuantity:G29} {unitName}).").WithCode(ErrorCodes.PurchaseBelowMoq);
         }
 
         if (product.PricingMode != ProductPricingMode.Fixed || !product.UnitPrice.HasValue)
         {
-            throw new ValidationException(nameof(product.PricingMode), "This product is only available via price negotiation. Direct purchase is not supported.");
+            throw new ValidationException(nameof(product.PricingMode), "This product is only available via price negotiation. Direct purchase is not supported.").WithCode(ErrorCodes.PurchaseNegotiationOnly);
         }
 
         if (product.AvailableQuantity.HasValue && request.Quantity > product.AvailableQuantity.Value)

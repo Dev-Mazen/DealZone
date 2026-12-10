@@ -1,4 +1,5 @@
 using DealZone.Application.Common.Exceptions;
+using DealZone.Application.Common.Localization;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Verification.DTOs;
 using DealZone.Domain.Companies;
@@ -232,12 +233,11 @@ public class VerificationService : IVerificationService
         company.VerificationStatus = CompanyVerificationStatus.UnderReview;
         await _context.SaveChangesAsync(cancellationToken);
 
-        await _notificationService.CreateNotificationsForCompanyMembersAsync(
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             companyId,
             [CompanyRole.Owner, CompanyRole.Admin],
             NotificationType.CompanyVerificationSubmitted,
-            "Verification Application Submitted",
-            $"Verification documents for '{company.LegalName}' were submitted and are now under review.",
+            new LocalizedText("notif.legacy.verificationSubmitted", new Dictionary<string, string> { ["company"] = company.LegalName }),
             "Company",
             companyId,
             $"verification_submitted_{companyId}_{_dateTimeProvider.UtcNow.Ticks}",

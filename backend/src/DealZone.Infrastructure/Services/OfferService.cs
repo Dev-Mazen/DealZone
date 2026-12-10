@@ -66,7 +66,7 @@ public class OfferService : IOfferService
 
         if (request.ValidityDateUtc <= now)
         {
-            throw new ValidationException(nameof(request.ValidityDateUtc), "Offer validity date must be in the future.");
+            throw new ValidationException(nameof(request.ValidityDateUtc), "Offer validity date must be in the future.").WithCode(ErrorCodes.OfferValidityPast);
         }
 
         var rfq = await _context.Rfqs
@@ -323,7 +323,7 @@ public class OfferService : IOfferService
 
         if (request.ValidityDateUtc <= now)
         {
-            throw new ValidationException(nameof(request.ValidityDateUtc), "Offer validity date must be in the future.");
+            throw new ValidationException(nameof(request.ValidityDateUtc), "Offer validity date must be in the future.").WithCode(ErrorCodes.OfferValidityPast);
         }
 
         var offer = await _context.Offers
@@ -380,7 +380,7 @@ public class OfferService : IOfferService
 
         if (totalAmount >= offer.TotalAmount)
         {
-            throw new ValidationException(nameof(request.Items), $"Revised offer total amount ({totalAmount:N2} {offer.Currency}) must be strictly lower than your previous revision ({offer.TotalAmount:N2} {offer.Currency}) to remain competitive.");
+            throw new ValidationException(nameof(request.Items), $"Revised offer total amount ({totalAmount:N2} {offer.Currency}) must be strictly lower than your previous revision ({offer.TotalAmount:N2} {offer.Currency}) to remain competitive.").WithCode(ErrorCodes.OfferRevisionNotLower);
         }
 
         // Supersede previous offer
@@ -911,7 +911,7 @@ public class OfferService : IOfferService
     {
         if (offeredItems.Count == 0)
         {
-            throw new ValidationException("Items", "At least one offer line item is required.");
+            throw new ValidationException("Items", "At least one offer line item is required.").WithCode(ErrorCodes.OfferItemsRequired);
         }
 
         var rfqItemIds = rfqItems.Select(i => i.Id).ToHashSet();
@@ -933,7 +933,7 @@ public class OfferService : IOfferService
         // All RFQ items must be covered
         if (offeredIds.Count != rfqItemIds.Count)
         {
-            throw new ValidationException("Items", "The offer must include pricing for all requested items in the RFQ.");
+            throw new ValidationException("Items", "The offer must include pricing for all requested items in the RFQ.").WithCode(ErrorCodes.OfferItemsIncomplete);
         }
     }
 

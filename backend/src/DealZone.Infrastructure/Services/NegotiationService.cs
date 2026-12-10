@@ -88,12 +88,12 @@ public class NegotiationService : INegotiationService
 
         if (request.Quantity <= 0)
         {
-            throw new ValidationException(nameof(request.Quantity), "Quantity must be greater than zero.");
+            throw new ValidationException(nameof(request.Quantity), "Quantity must be greater than zero.").WithCode(ErrorCodes.NegotiationQuantityInvalid);
         }
 
         if (request.ProposedUnitPrice < 0)
         {
-            throw new ValidationException(nameof(request.ProposedUnitPrice), "Proposed price cannot be negative.");
+            throw new ValidationException(nameof(request.ProposedUnitPrice), "Proposed price cannot be negative.").WithCode(ErrorCodes.NegotiationPriceInvalid);
         }
 
         // Check no active open negotiation already exists for this buyer + product

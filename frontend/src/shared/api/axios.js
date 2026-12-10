@@ -172,6 +172,19 @@ export function translateErrorCodes(problem, lang = currentLanguage()) {
   return texts.length ? texts.join(' ') : null
 }
 
+/** General translated text for common statuses, used only when the server sent no known error code. */
+const STATUS_FALLBACK_KEYS = {
+  403: 'error.http.forbidden',
+  404: 'error.http.notFound',
+  409: 'error.http.conflict',
+  429: 'error.http.tooManyRequests',
+}
+
+export function fallbackForStatus(status, lang = currentLanguage()) {
+  const key = STATUS_FALLBACK_KEYS[status] || (status >= 500 ? 'error.http.server' : null)
+  return key && hasTranslation(key) ? getTranslation(key, lang) : null
+}
+
 export function buildApiError(error) {
   const problem = (error.response?.data) || {
     status: error.response?.status ?? 0,
@@ -187,7 +200,13 @@ export function buildApiError(error) {
   }
   // Prefer the translated text for API error codes (the code is the i18n key), in the UI language.
   const translated = translateErrorCodes(problem)
+  const status = problem.status || error.response?.status || 0
   if (translated) message = translated
+  else if (!(problem.errors && Object.keys(problem.errors).length) && !(currentLanguage() === 'en' && problem.detail)) {
+    // No known code and no field messages: show a translated general text. The server text is English only,
+    // so it stays for English readers when it carries a specific detail.
+    message = fallbackForStatus(status) || message
+  }
 
   const apiError = new Error(message)
   apiError.status = problem.status || error.response?.status || 0

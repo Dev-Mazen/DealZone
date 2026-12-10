@@ -310,17 +310,17 @@ public class AuthService : IAuthService
 
         if (verification == null)
         {
-            throw new DomainException("Invalid or expired verification code.");
+            throw new DomainException("Invalid or expired verification code.").WithCode(ErrorCodes.AuthCodeInvalid);
         }
 
         if (verification.Attempts >= 5)
         {
-            throw new DomainException("Too many invalid attempts. This verification code has been locked. Please request a new code.");
+            throw new DomainException("Too many invalid attempts. This verification code has been locked. Please request a new code.").WithCode(ErrorCodes.AuthCodeLocked);
         }
 
         if (now > verification.CodeExpiresAtUtc)
         {
-            throw new DomainException("Verification code has expired. Please request a new code.");
+            throw new DomainException("Verification code has expired. Please request a new code.").WithCode(ErrorCodes.AuthCodeExpired);
         }
 
         var inputHash = ComputeCodeHash(request.Code.Trim());
@@ -333,7 +333,7 @@ public class AuthService : IAuthService
             verification.Attempts++;
             await _context.SaveChangesAsync(cancellationToken);
             var remaining = Math.Max(0, 5 - verification.Attempts);
-            throw new DomainException($"Invalid verification code. {remaining} attempt(s) remaining.");
+            throw new DomainException($"Invalid verification code. {remaining} attempt(s) remaining.").WithCode(ErrorCodes.AuthCodeInvalid);
         }
 
         verification.ConsumedAtUtc = now;
@@ -357,7 +357,7 @@ public class AuthService : IAuthService
         {
             if (now > verification.ExpiresAtUtc)
             {
-                throw new DomainException("This confirmation link has expired. Please request a new one.");
+                throw new DomainException("This confirmation link has expired. Please request a new one.").WithCode(ErrorCodes.AuthLinkExpired);
             }
 
             verification.ConsumedAtUtc = now;
@@ -375,7 +375,7 @@ public class AuthService : IAuthService
         {
             if (user.EmailConfirmationExpiresAtUtc.HasValue && user.EmailConfirmationExpiresAtUtc < now)
             {
-                throw new DomainException("This confirmation link has expired. Please request a new one.");
+                throw new DomainException("This confirmation link has expired. Please request a new one.").WithCode(ErrorCodes.AuthLinkExpired);
             }
 
             user.IsEmailConfirmed = true;
@@ -385,7 +385,7 @@ public class AuthService : IAuthService
             return;
         }
 
-        throw new DomainException("Invalid or expired email confirmation link.");
+        throw new DomainException("Invalid or expired email confirmation link.").WithCode(ErrorCodes.AuthLinkInvalid);
     }
 
     public async Task ResendConfirmationAsync(ResendConfirmationRequest request, CancellationToken cancellationToken = default)
@@ -414,7 +414,7 @@ public class AuthService : IAuthService
         if (latestVerification != null && (now - latestVerification.CreatedAtUtc).TotalSeconds < 60)
         {
             var remaining = 60 - (int)(now - latestVerification.CreatedAtUtc).TotalSeconds;
-            throw new DomainException($"Please wait {remaining} seconds before requesting a new confirmation code.");
+            throw new DomainException($"Please wait {remaining} seconds before requesting a new confirmation code.").WithCode(ErrorCodes.AuthCodeWait);
         }
 
         // Hourly limit (max 5 per user)
@@ -423,7 +423,7 @@ public class AuthService : IAuthService
 
         if (hourlyCount >= 5)
         {
-            throw new DomainException("Maximum verification requests exceeded for this hour. Please try again later.");
+            throw new DomainException("Maximum verification requests exceeded for this hour. Please try again later.").WithCode(ErrorCodes.AuthCodeLimit);
         }
 
         // Invalidate prior unconsumed verifications
@@ -495,7 +495,7 @@ public class AuthService : IAuthService
             user.PasswordResetExpiresAtUtc == null ||
             user.PasswordResetExpiresAtUtc < _dateTimeProvider.UtcNow)
         {
-            throw new DomainException("Invalid or expired password reset token.");
+            throw new DomainException("Invalid or expired password reset token.").WithCode(ErrorCodes.AuthResetInvalid);
         }
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.NewPassword);

@@ -72,26 +72,26 @@ public class RfqService : IRfqService
 
         if (request.ClosingDateUtc <= now)
         {
-            throw new ValidationException(nameof(request.ClosingDateUtc), "Closing date must be in the future.");
+            throw new ValidationException(nameof(request.ClosingDateUtc), "Closing date must be in the future.").WithCode(ErrorCodes.RfqClosingDatePast);
         }
 
         if (request.RequiredDeliveryDateUtc.HasValue && request.RequiredDeliveryDateUtc.Value < request.ClosingDateUtc)
         {
             throw new ValidationException(
                 nameof(request.RequiredDeliveryDateUtc),
-                "Required delivery date must be on or after the closing date.");
+                "Required delivery date must be on or after the closing date.").WithCode(ErrorCodes.RfqDeliveryBeforeClosing);
         }
 
         if (request.PublishImmediately && (request.Items == null || request.Items.Count == 0))
         {
-            throw new ValidationException("Items", "An RFQ must have at least one line item to be published.");
+            throw new ValidationException("Items", "An RFQ must have at least one line item to be published.").WithCode(ErrorCodes.RfqItemsRequired);
         }
 
         if (request.TargetSupplierCompanyId.HasValue)
         {
             if (request.TargetSupplierCompanyId.Value == buyerCompany.Id)
             {
-                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "An RFQ cannot target the buyer's own company.");
+                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "An RFQ cannot target the buyer's own company.").WithCode(ErrorCodes.RfqTargetOwn);
             }
 
             var targetSupplier = await _context.Companies
@@ -101,12 +101,12 @@ public class RfqService : IRfqService
 
             if (targetSupplier.CompanyType != CompanyType.Supplier)
             {
-                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "The targeted company must be a registered Supplier.");
+                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "The targeted company must be a registered Supplier.").WithCode(ErrorCodes.RfqTargetNotSupplier);
             }
 
             if (targetSupplier.VerificationStatus != CompanyVerificationStatus.Approved)
             {
-                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "The targeted supplier must be verified.");
+                throw new ValidationException(nameof(request.TargetSupplierCompanyId), "The targeted supplier must be verified.").WithCode(ErrorCodes.RfqTargetNotVerified);
             }
         }
 
@@ -196,14 +196,14 @@ public class RfqService : IRfqService
 
         if (request.ClosingDateUtc <= now)
         {
-            throw new ValidationException(nameof(request.ClosingDateUtc), "Closing date must be in the future.");
+            throw new ValidationException(nameof(request.ClosingDateUtc), "Closing date must be in the future.").WithCode(ErrorCodes.RfqClosingDatePast);
         }
 
         if (request.RequiredDeliveryDateUtc.HasValue && request.RequiredDeliveryDateUtc.Value < request.ClosingDateUtc)
         {
             throw new ValidationException(
                 nameof(request.RequiredDeliveryDateUtc),
-                "Required delivery date must be on or after the closing date.");
+                "Required delivery date must be on or after the closing date.").WithCode(ErrorCodes.RfqDeliveryBeforeClosing);
         }
 
         rfq.Title = request.Title.Trim();
@@ -481,12 +481,12 @@ public class RfqService : IRfqService
 
         if (rfq.Items.Count == 0)
         {
-            throw new ValidationException("Items", "Cannot publish an RFQ without at least one line item.");
+            throw new ValidationException("Items", "Cannot publish an RFQ without at least one line item.").WithCode(ErrorCodes.RfqItemsRequired);
         }
 
         if (rfq.ClosingDateUtc <= now)
         {
-            throw new ValidationException(nameof(rfq.ClosingDateUtc), "Closing date must be in the future to publish.");
+            throw new ValidationException(nameof(rfq.ClosingDateUtc), "Closing date must be in the future to publish.").WithCode(ErrorCodes.RfqClosingDatePast);
         }
 
         rfq.Status = RfqStatus.Published;
