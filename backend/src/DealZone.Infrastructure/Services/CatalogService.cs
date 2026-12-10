@@ -81,6 +81,10 @@ public class CatalogService : ICatalogService
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
             ?? throw new NotFoundException($"Material category {id} was not found.");
 
+        // Archived categories are history: only an admin can still open one by id.
+        if (category.IsArchived && !_currentUser.IsSystemAdmin)
+            throw new NotFoundException($"Material category {id} was not found.");
+
         return MapCategory(category);
     }
 
@@ -107,13 +111,14 @@ public class CatalogService : ICatalogService
 
         if (request.ParentCategoryId.HasValue)
         {
-            var parentExists = await _context.MaterialCategories
-                .AnyAsync(c => c.Id == request.ParentCategoryId.Value, cancellationToken);
+            var parent = await _context.MaterialCategories.AsNoTracking()
+                .Where(c => c.Id == request.ParentCategoryId.Value)
+                .Select(c => new { c.IsArchived })
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new NotFoundException($"Parent category {request.ParentCategoryId.Value} not found.");
 
-            if (!parentExists)
-            {
-                throw new NotFoundException($"Parent category {request.ParentCategoryId.Value} not found.");
-            }
+            if (parent.IsArchived)
+                throw new ConflictException("The parent category is archived. Restore it first.").WithCode(ErrorCodes.CategoryParentArchived);
         }
 
         var category = new MaterialCategory
@@ -127,6 +132,8 @@ public class CatalogService : ICatalogService
             DisplayOrder = request.DisplayOrder,
             IsActive = true,
             IsArchived = false,
+            // A new sector (root) starts CLOSED: the admin opens it from the tree when its KPI gate is met (Stage-Gate).
+            IsOpen = request.ParentCategoryId.HasValue,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
 
@@ -194,16 +201,71 @@ public class CatalogService : ICatalogService
     public async Task DeleteCategoryAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var category = await _context.MaterialCategories
-            .Include(c => c.SubCategories)
-            .Include(c => c.Materials)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
             ?? throw new NotFoundException($"Material category {id} was not found.");
 
-        category.IsArchived = true;
-        category.IsActive = false;
+        if (await _context.MaterialCategories.IgnoreQueryFilters().AnyAsync(c => c.ParentCategoryId == id, cancellationToken))
+            throw new ConflictException("This category has sub-categories. Archive it instead of deleting it.").WithCode(ErrorCodes.CategoryHasChildren);
+
+        if (await IsReferencedAsync(id, cancellationToken))
+            throw new ConflictException("This category is used by requests, products, offers or companies, so it cannot be deleted. Archive it instead.").WithCode(ErrorCodes.CategoryInUse);
+
+        _context.MaterialCategories.Remove(category);
+        await _context.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Deleted unused material category {CategoryCode} ({CategoryId})", category.Code, id);
+    }
+
+    /// <summary>True when anything in the platform's history points at the category (offers reach it through the RFQ lines).</summary>
+    private async Task<bool> IsReferencedAsync(Guid id, CancellationToken ct) =>
+        await _context.Materials.IgnoreQueryFilters().AnyAsync(m => m.CategoryId == id, ct)
+        || await _context.CatalogProducts.IgnoreQueryFilters().AnyAsync(p => p.CategoryId == id, ct)
+        || await _context.RfqItems.IgnoreQueryFilters().AnyAsync(i => i.CategoryId == id, ct)
+        || await _context.Rfqs.IgnoreQueryFilters().AnyAsync(r => r.TargetCategoryId == id, ct)
+        || await _context.Companies.IgnoreQueryFilters().AnyAsync(c => c.SectorId == id, ct)
+        || await _context.SectorGateAudits.AnyAsync(a => a.SectorId == id, ct)
+        || await _context.SectorOpenNotices.AnyAsync(n => n.SectorId == id, ct);
+
+    public async Task<CategoryDto> RenameCategoryAsync(Guid id, RenameCategoryRequest request, CancellationToken cancellationToken = default)
+    {
+        var category = await _context.MaterialCategories
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
+            ?? throw new NotFoundException($"Material category {id} was not found.");
+
+        category.NameAr = request.NameAr.Trim();
+        category.NameEn = request.NameEn.Trim();
+        await _context.SaveChangesAsync(cancellationToken);
+        return MapCategory(category);
+    }
+
+    public async Task<CategoryDto> SetCategoryArchivedAsync(Guid id, bool archived, CancellationToken cancellationToken = default)
+    {
+        var all = await _context.MaterialCategories.ToListAsync(cancellationToken);
+        var category = all.FirstOrDefault(c => c.Id == id)
+            ?? throw new NotFoundException($"Material category {id} was not found.");
+
+        if (archived)
+        {
+            if (category.ParentCategoryId == null && category.IsOpen)
+                throw new ConflictException("Close the sector before archiving it.").WithCode(ErrorCodes.SectorCloseBeforeArchive);
+
+            // The whole branch goes with it: nothing under an archived node stays visible.
+            var branch = new List<MaterialCategory> { category };
+            for (var i = 0; i < branch.Count; i++)
+                branch.AddRange(all.Where(c => c.ParentCategoryId == branch[i].Id && !branch.Contains(c)));
+            foreach (var c in branch) { c.IsArchived = true; c.IsActive = false; }
+        }
+        else
+        {
+            var parent = category.ParentCategoryId.HasValue ? all.FirstOrDefault(c => c.Id == category.ParentCategoryId) : null;
+            if (parent is { IsArchived: true })
+                throw new ConflictException("The parent category is archived. Restore it first.").WithCode(ErrorCodes.CategoryParentArchived);
+            category.IsArchived = false;
+            category.IsActive = true;
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Archived material category {CategoryCode} ({CategoryId})", category.Code, id);
+        _logger.LogInformation("{Action} material category {CategoryCode} ({CategoryId})", archived ? "Archived" : "Restored", category.Code, id);
+        return MapCategory(category);
     }
 
     // -------------------------------------------------------------------------

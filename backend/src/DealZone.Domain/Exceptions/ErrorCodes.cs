@@ -34,6 +34,13 @@ public static class ErrorCodes
     /// <summary>Phase 3.5: the chosen sector is not a sector (root category) of the sector table.</summary>
     public const string SectorInvalid = "sector.invalid";
 
+    /// <summary>Round two D: a category or sector referenced by RFQs, products, offers or companies cannot be deleted, only archived.</summary>
+    public const string CategoryInUse = "category.inUse";
+    public const string CategoryHasChildren = "category.hasChildren";
+    public const string CategoryParentArchived = "category.parentArchived";
+    /// <summary>An open sector must be closed before it is archived (its waiting demand would be hidden otherwise).</summary>
+    public const string SectorCloseBeforeArchive = "sector.closeBeforeArchive";
+
     public const string QuoteDepositInvalid = "quote.deposit.invalid";
     public const string QuoteBalanceInvalid = "quote.balance.invalid";
     public const string QuoteDeliveryScopeRequired = "quote.deliveryScope.required";

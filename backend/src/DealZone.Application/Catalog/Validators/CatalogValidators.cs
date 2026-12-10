@@ -29,6 +29,19 @@ public class CreateCategoryRequestValidator : AbstractValidator<CreateCategoryRe
     }
 }
 
+public class RenameCategoryRequestValidator : AbstractValidator<RenameCategoryRequest>
+{
+    public RenameCategoryRequestValidator()
+    {
+        RuleFor(x => x.NameAr)
+            .NotEmpty().WithMessage("Arabic category name is required.")
+            .MaximumLength(150).WithMessage("Arabic category name must not exceed 150 characters.");
+        RuleFor(x => x.NameEn)
+            .NotEmpty().WithMessage("English category name is required.")
+            .MaximumLength(150).WithMessage("English category name must not exceed 150 characters.");
+    }
+}
+
 public class UpdateCategoryRequestValidator : AbstractValidator<UpdateCategoryRequest>
 {
     public UpdateCategoryRequestValidator()

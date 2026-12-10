@@ -42,6 +42,31 @@ public class AdminCatalogController : ApiControllerBase
     // Categories
     // -------------------------------------------------------------------------
 
+    /// <summary>The whole tree for the admin, archived and inactive nodes included (the public list hides them).</summary>
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategoryTree(CancellationToken cancellationToken)
+        => Ok(await _catalogService.GetCategoriesAsync(includeInactive: true, cancellationToken));
+
+    [HttpPut("categories/{id:guid}/rename")]
+    public async Task<IActionResult> RenameCategory(
+        Guid id,
+        [FromBody] RenameCategoryRequest request,
+        [FromServices] IValidator<RenameCategoryRequest> validator,
+        CancellationToken cancellationToken)
+    {
+        await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
+        return Ok(await _catalogService.RenameCategoryAsync(id, request, cancellationToken));
+    }
+
+    /// <summary>Hides the category and its branch from buyers and suppliers; history keeps pointing at it.</summary>
+    [HttpPost("categories/{id:guid}/archive")]
+    public async Task<IActionResult> ArchiveCategory(Guid id, CancellationToken cancellationToken)
+        => Ok(await _catalogService.SetCategoryArchivedAsync(id, true, cancellationToken));
+
+    [HttpPost("categories/{id:guid}/unarchive")]
+    public async Task<IActionResult> UnarchiveCategory(Guid id, CancellationToken cancellationToken)
+        => Ok(await _catalogService.SetCategoryArchivedAsync(id, false, cancellationToken));
+
     [HttpPost("categories")]
     public async Task<IActionResult> CreateCategory(
         [FromBody] CreateCategoryRequest request,

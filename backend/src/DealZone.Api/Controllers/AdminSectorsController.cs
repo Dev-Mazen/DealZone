@@ -18,8 +18,8 @@ public class AdminSectorsController : ApiControllerBase
     public AdminSectorsController(ISectorAdminService sectors) => _sectors = sectors;
 
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken cancellationToken)
-        => Ok(await _sectors.ListAsync(cancellationToken));
+    public async Task<IActionResult> List([FromQuery] bool includeArchived, CancellationToken cancellationToken)
+        => Ok(await _sectors.ListAsync(cancellationToken, includeArchived));
 
     /// <summary>Closed-sector demand: RFQs that arrived while their sector was closed. No contact data.</summary>
     [HttpGet("demand")]

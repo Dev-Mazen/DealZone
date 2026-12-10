@@ -18,7 +18,8 @@ public record SectorGateRow(
     int ActiveProducts,
     SectorWaitingCounts? Waiting = null,
     SectorWaitingDemand? Demand = null,
-    SectorLastChange? LastChange = null);
+    SectorLastChange? LastChange = null,
+    bool IsArchived = false);
 
 /// <summary>
 /// Round two (A-04): what is waiting in a closed sector besides registered companies. Waiting RFQs are the buyers'
@@ -87,7 +88,8 @@ public record ClosedSectorDemandRow(
 
 public interface ISectorAdminService
 {
-    Task<IReadOnlyList<SectorGateRow>> ListAsync(CancellationToken cancellationToken = default);
+    /// <summary>Sectors (root categories). Archived ones only when the admin asks for them (history view).</summary>
+    Task<IReadOnlyList<SectorGateRow>> ListAsync(CancellationToken cancellationToken = default, bool includeArchived = false);
 
     /// <summary>Opens or closes a sector. Only root categories are sectors. Nothing is deleted or moved.</summary>
     /// <summary>RFQs submitted while their sector was closed (the demand test), newest first.</summary>

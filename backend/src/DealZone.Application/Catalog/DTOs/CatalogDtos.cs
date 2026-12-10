@@ -46,6 +46,9 @@ public record UpdateCategoryRequest(
     bool IsActive,
     bool IsArchived);
 
+/// <summary>Round two D: rename a category or sector (both languages) without touching anything else.</summary>
+public record RenameCategoryRequest(string NameAr, string NameEn);
+
 public record UnitOfMeasureDto(
     Guid Id,
     string Code,

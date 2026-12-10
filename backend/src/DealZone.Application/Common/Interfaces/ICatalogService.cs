@@ -17,7 +17,11 @@ public interface ICatalogService
     // Admin CRUD
     Task<CategoryDto> CreateCategoryAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default);
     Task<CategoryDto> UpdateCategoryAsync(Guid id, UpdateCategoryRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Real delete, only for a category nothing refers to (no children, materials, products, RFQs, companies). Otherwise a 409 with a code; archive instead.</summary>
     Task DeleteCategoryAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<CategoryDto> RenameCategoryAsync(Guid id, RenameCategoryRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Archive hides the category (and everything under it) from buyers and suppliers; history keeps pointing at it. Unarchive restores that one node.</summary>
+    Task<CategoryDto> SetCategoryArchivedAsync(Guid id, bool archived, CancellationToken cancellationToken = default);
 
     Task<MaterialDto> CreateMaterialAsync(CreateMaterialRequest request, CancellationToken cancellationToken = default);
     Task<MaterialDto> UpdateMaterialAsync(Guid id, UpdateMaterialRequest request, CancellationToken cancellationToken = default);

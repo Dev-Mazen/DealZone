@@ -36,11 +36,11 @@ public class SectorAdminService : ISectorAdminService
         _routing = routing?.Value;
     }
 
-    public async Task<IReadOnlyList<SectorGateRow>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SectorGateRow>> ListAsync(CancellationToken cancellationToken = default, bool includeArchived = false)
     {
         var categories = await _db.MaterialCategories.AsNoTracking()
-            .Where(c => !c.IsArchived)
-            .Select(c => new { c.Id, c.ParentCategoryId, c.Code, c.NameAr, c.NameEn, c.DisplayOrder, c.IsOpen })
+            .Where(c => includeArchived || !c.IsArchived)
+            .Select(c => new { c.Id, c.ParentCategoryId, c.Code, c.NameAr, c.NameEn, c.DisplayOrder, c.IsOpen, c.IsArchived })
             .ToListAsync(cancellationToken);
         var parent = categories.ToDictionary(c => c.Id, c => c.ParentCategoryId);
         Guid RootOf(Guid id)
@@ -122,7 +122,8 @@ public class SectorAdminService : ISectorAdminService
                     productRoots.Count(r => r.Root == c.Id),
                     waiting,
                     DemandOf(mine.Where(r => r.Waiting).Select(r => (r.BuyerCompanyId, r.TargetBudget)).ToList(), productRoots.Where(r => r.Root == c.Id).ToList()),
-                    lastChanges.TryGetValue(c.Id, out var last) ? new SectorLastChange(last.IsOpen, last.ChangedByEmail, last.ChangedAtUtc) : null);
+                    lastChanges.TryGetValue(c.Id, out var last) ? new SectorLastChange(last.IsOpen, last.ChangedByEmail, last.ChangedAtUtc) : null,
+                    c.IsArchived);
             })
             .ToList();
     }
