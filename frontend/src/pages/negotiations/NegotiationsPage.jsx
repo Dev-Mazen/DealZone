@@ -27,9 +27,8 @@ const asItems = (data) => {
 }
 
 export default function NegotiationsPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const t = (ar, en) => (isAr ? ar : en)
   const { isSupplier } = usePermissions()
   const [params, setParams] = useSearchParams()
   const filterParam = params.get('f')
@@ -81,10 +80,10 @@ export default function NegotiationsPage() {
     }, { replace: true })
 
   const tabLabels = {
-    all: t('الكل', 'All'),
-    action: t('ينتظر ردك', 'Needs your response'),
-    active: t('جارية', 'Active'),
-    closed: t('مغلقة', 'Closed'),
+    all: t('common.all'),
+    action: t('negotiations.needsYourResponse'),
+    active: t('negotiations.active'),
+    closed: t('negotiations.closed'),
   }
 
   const truncated = data?.totalCount != null && data.totalCount > all.length
@@ -94,18 +93,18 @@ export default function NegotiationsPage() {
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1266D6] text-xs font-bold mb-2">
           <Handshake size={14} />
-          <span>{t('التفاوض على الأسعار', 'Price negotiations')}</span>
+          <span>{t('negotiations.priceNegotiations')}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">
-          {t('المفاوضات', 'Negotiations')}
+          {t('negotiations.negotiations')}
         </h1>
         <p className="text-sm text-slate-500 mt-1 max-w-2xl">
           {isSupplier
-            ? t('عروض المشترين على منتجاتك. ردّ بالقبول أو الرفض أو عرض مضاد.', 'Buyer offers on your products. Accept, reject or send a counteroffer.')
-            : t('تابع عروضك على منتجات الموردين والعروض المضادة والصفقات الناتجة عنها.', 'Track your offers on supplier products, counteroffers and the resulting deals.')}
+            ? t('negotiations.buyerOffersOnYour2')
+            : t('negotiations.trackYourOffersOn')}
         </p>
 
-        <div role="tablist" aria-label={t('تصفية المفاوضات', 'Filter negotiations')} className="mt-5 flex flex-wrap gap-2">
+        <div role="tablist" aria-label={t('negotiations.filterNegotiations')} className="mt-5 flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -141,26 +140,26 @@ export default function NegotiationsPage() {
       ) : isError ? (
         <div className="bg-white rounded-3xl p-12 border border-red-200 text-center space-y-4">
           <AlertCircle size={36} className="mx-auto text-red-500" />
-          <p className="text-sm text-slate-600">{t('تعذّر تحميل المفاوضات.', 'Could not load negotiations.')}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>{t('إعادة المحاولة', 'Retry')}</Button>
+          <p className="text-sm text-slate-600">{t('negotiations.couldNotLoadNegotiations')}</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>{t('myOffers.retry')}</Button>
         </div>
       ) : items.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 border border-slate-200/80 text-center">
           <EmptyState
             icon={Handshake}
-            title={filter === 'all' ? t('لا توجد مفاوضات', 'No negotiations') : t('لا توجد نتائج في هذا التصنيف', 'Nothing in this view')}
+            title={filter === 'all' ? t('negotiations.noNegotiations') : t('negotiations.nothingInThisView')}
             description={
               filter !== 'all'
-                ? t('جرّب تصنيفًا آخر.', 'Try another view.')
+                ? t('negotiations.tryAnotherView')
                 : isSupplier
-                  ? t('ستظهر هنا عروض المشترين على منتجاتك.', 'Buyer offers on your products will appear here.')
-                  : t('ابدأ مفاوضة من صفحة أي منتج في السوق.', 'Start a negotiation from any product in the marketplace.')
+                  ? t('negotiations.buyerOffersOnYour')
+                  : t('negotiations.startANegotiationFrom')
             }
             action={
               filter !== 'all' ? (
-                <Button variant="outline" size="sm" onClick={() => setFilter('all')}>{t('عرض الكل', 'Show all')}</Button>
+                <Button variant="outline" size="sm" onClick={() => setFilter('all')}>{t('negotiations.showAll')}</Button>
               ) : !isSupplier ? (
-                <Button as={Link} to="/marketplace" variant="primary" size="sm">{t('تصفح السوق', 'Browse marketplace')}</Button>
+                <Button as={Link} to="/marketplace" variant="primary" size="sm">{t('dashboard.browseMarketplace')}</Button>
               ) : null
             }
           />
@@ -172,8 +171,8 @@ export default function NegotiationsPage() {
             const mine = needsMyAction(neg)
             const name = isAr ? neg.productNameAr || neg.productNameEn : neg.productNameEn || neg.productNameAr
             const counterparty = isSupplier
-              ? { label: t('المشتري', 'Buyer'), name: neg.buyerCompanyName, to: `/buyers/${neg.buyerCompanyId}`, ok: !!neg.buyerCompanyId }
-              : { label: t('المورد', 'Supplier'), name: neg.supplierCompanyName, to: `/suppliers/${neg.supplierCompanyId}`, ok: !!neg.supplierCompanyId }
+              ? { label: t('deal.buyer'), name: neg.buyerCompanyName, to: `/buyers/${neg.buyerCompanyId}`, ok: !!neg.buyerCompanyId }
+              : { label: t('deal.supplier'), name: neg.supplierCompanyName, to: `/suppliers/${neg.supplierCompanyId}`, ok: !!neg.supplierCompanyId }
             const price = neg.currentProposedUnitPrice ?? neg.currentUnitPrice
             const qty = neg.currentProposedQuantity ?? neg.quantity
             const unit = unitLabel(neg.productUnit || neg.unit)
@@ -192,11 +191,11 @@ export default function NegotiationsPage() {
                     <Badge variant={meta.variant}>{meta.label}</Badge>
                     {mine && (
                       <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-                        {t('دورك الآن', 'Your turn')}
+                        {t('negotiations.yourTurn')}
                       </span>
                     )}
                     {neg.currentRound != null && (
-                      <span className="text-xs text-slate-400">{t(`جولة ${neg.currentRound}`, `Round ${neg.currentRound}`)}</span>
+                      <span className="text-xs text-slate-400">{t('negotiations.roundCurrentround', { currentRound: neg.currentRound })}</span>
                     )}
                   </div>
 
@@ -227,7 +226,7 @@ export default function NegotiationsPage() {
 
                 <div className="flex items-center justify-between md:justify-end gap-6 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                   <div className="text-start md:text-end">
-                    <span className="text-xs text-slate-400 block">{t('الشروط الحالية', 'Current terms')}</span>
+                    <span className="text-xs text-slate-400 block">{t('negotiations.currentTerms')}</span>
                     {typeof price === 'number' && (
                       <span className="text-base font-extrabold text-[#06245B] block">
                         {fmt.currency(price, neg.currency)}
@@ -243,7 +242,7 @@ export default function NegotiationsPage() {
                   </div>
 
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1266D6]" aria-hidden="true">
-                    {mine ? t('ردّ الآن', 'Respond') : t('التفاصيل', 'Details')}
+                    {mine ? t('negotiations.respond') : t('myOffers.details')}
                     <Arrow size={14} />
                   </span>
                 </div>
@@ -255,7 +254,7 @@ export default function NegotiationsPage() {
 
       {truncated && (
         <p className="text-center text-xs text-slate-400">
-          {t(`يتم عرض أحدث ${PAGE_SIZE} مفاوضة.`, `Showing the latest ${PAGE_SIZE} negotiations.`)}
+          {t('negotiations.showingTheLatestPage', { PAGE_SIZE })}
         </p>
       )}
     </div>

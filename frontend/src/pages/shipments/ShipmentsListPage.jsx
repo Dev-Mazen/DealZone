@@ -41,39 +41,20 @@ const statusVariant = {
 }
 
 const statusOptions = [
-  { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  { value: 'Pending', label: 'Pending', labelAr: 'قيد التجهيز' },
-  { value: 'Assigned', label: 'Assigned', labelAr: 'تم تعيين الناقل' },
-  { value: 'PickedUp', label: 'Picked Up', labelAr: 'تم الاستلام' },
-  { value: 'InTransit', label: 'In Transit', labelAr: 'في الطريق' },
-  { value: 'OutForDelivery', label: 'Out for Delivery', labelAr: 'خارج للتسليم' },
-  { value: 'Delivered', label: 'Delivered', labelAr: 'تم التسليم' },
-  { value: 'Failed', label: 'Failed', labelAr: 'فشل التسليم' },
-  { value: 'Cancelled', label: 'Cancelled', labelAr: 'ملغاة' },
+  { value: '', labelKey: 'rfqs.allStatuses' },
+  { value: 'Pending', labelKey: 'shipmentsList.pending' },
+  { value: 'Assigned', labelKey: 'shipmentsList.assigned' },
+  { value: 'PickedUp', labelKey: 'shipmentsList.pickedUp2' },
+  { value: 'InTransit', labelKey: 'shipmentsList.inTransit' },
+  { value: 'OutForDelivery', labelKey: 'shipmentsList.outForDelivery' },
+  { value: 'Delivered', labelKey: 'orderStatus.Delivered' },
+  { value: 'Failed', labelKey: 'shipmentsList.failed' },
+  { value: 'Cancelled', labelKey: 'deal.status.cancelled' },
 ]
 
-const getStatusLabel = (status, isAr) => {
-  const mapAr = {
-    Pending: 'قيد التجهيز',
-    Assigned: 'تم تعيين الناقل',
-    PickedUp: 'تم الاستلام',
-    InTransit: 'في الطريق 🚚',
-    OutForDelivery: 'خارج للتسليم',
-    Delivered: 'تم التسليم ✓',
-    Failed: 'فشل التسليم',
-    Cancelled: 'ملغاة',
-  }
-  const mapEn = {
-    Pending: 'Pending',
-    Assigned: 'Assigned',
-    PickedUp: 'Picked Up',
-    InTransit: 'In Transit',
-    OutForDelivery: 'Out for Delivery',
-    Delivered: 'Delivered',
-    Failed: 'Failed',
-    Cancelled: 'Cancelled',
-  }
-  return isAr ? (mapAr[status] || status) : (mapEn[status] || status)
+const getStatusLabel = (status, t) => {
+  const opt = statusOptions.find((o) => o.value === status)
+  return opt ? t(opt.labelKey) : status
 }
 
 export default function ShipmentsListPage() {
@@ -122,15 +103,13 @@ export default function ShipmentsListPage() {
           <Building2 size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'ملف الشركة مطلوب للوصول إلى الشحنات' : 'Company Profile Required'}
+          {tx('shipmentsList.companyProfileRequired')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
-          {isAr
-            ? 'لمتابعة أذون الشحن وحركة النقل الثقيل للخامات الصناعية، يجب أولاً إنشاء وتوثيق ملف الشركة.'
-            : 'To track heavy haulage material consignments, please register your company profile first.'}
+          {tx('shipmentsList.toTrackHeavyHaulage')}
         </p>
         <Button as={Link} to="/onboarding" variant="primary" size="md">
-          {isAr ? 'إنشاء ملف الشركة الآن' : 'Create Company Profile'}
+          {tx('dealsList.createCompanyProfile')}
         </Button>
       </div>
     )
@@ -147,9 +126,7 @@ export default function ShipmentsListPage() {
             </div>
             <div>
               <p className="text-xs font-bold text-amber-900">
-                {isAr
-                  ? 'حساب الشركة في وضع المعاينة — التوثيق مطلوب لإدارة وتتبع الشحنات الحية'
-                  : 'Company Account in Preview Mode — Verification required to manage live shipments'}
+                {tx('shipmentsList.companyAccountInPreview')}
               </p>
               <p className="text-[11px] text-amber-700 mt-0.5">
                 {tx('verification.gateShort')}
@@ -157,7 +134,7 @@ export default function ShipmentsListPage() {
             </div>
           </div>
           <Button as={Link} to="/onboarding/verification" size="xs" variant="primary" className="shrink-0">
-            {isAr ? 'استكمال التوثيق' : 'Verify Account'}
+            {tx('dealsList.verifyAccount')}
           </Button>
         </div>
       )}
@@ -168,19 +145,17 @@ export default function ShipmentsListPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-[#06245B]">
               {filterRole === 'buyer'
-                ? isAr ? 'الشحنات الواردة للمصنع' : 'Inbound Factory Consignments'
+                ? tx('shipmentsList.inboundFactoryConsignments')
                 : filterRole === 'supplier'
-                ? isAr ? 'شحنات التوريد الصادرة' : 'Outbound Dispatches'
-                : isAr ? 'الشحنات واللوجستيات الصناعية' : 'Industrial Shipments & Logistics'}
+                ? tx('shipmentsList.outboundDispatches')
+                : tx('shipmentsList.industrialShipmentsLogistics')}
             </h1>
             <Badge variant="cyan">
-              {isLoading ? '...' : `${filteredShipments.length} ${isAr ? 'شحنات' : 'shipments'}`}
+              {isLoading ? '...' : `${filteredShipments.length} ${tx('shipmentsList.shipments')}`}
             </Badge>
           </div>
           <p className="text-sm text-[#64748B] mt-1">
-            {isAr
-              ? 'متابعة حركة النقل الثقيل للخامات بين المناطق الصناعية وتأكيد الفحص والاستلام'
-              : 'Track heavy haulage material transit between industrial zones and confirm delivery'}
+            {tx('shipmentsList.trackHeavyHaulageMaterial')}
           </p>
         </div>
 
@@ -198,7 +173,7 @@ export default function ShipmentsListPage() {
                   : 'text-slate-600 hover:text-[#06245B]'
               }`}
             >
-              {isAr ? 'جميع الشحنات' : 'All Shipments'}
+              {tx('shipmentsList.allShipments')}
             </button>
             <button
               onClick={() => {
@@ -211,7 +186,7 @@ export default function ShipmentsListPage() {
                   : 'text-slate-600 hover:text-[#06245B]'
               }`}
             >
-              {isAr ? 'الواردة (مشتري)' : 'Inbound (Buyer)'}
+              {tx('shipmentsList.inboundBuyer')}
             </button>
             <button
               onClick={() => {
@@ -224,7 +199,7 @@ export default function ShipmentsListPage() {
                   : 'text-slate-600 hover:text-[#06245B]'
               }`}
             >
-              {isAr ? 'الصادرة (مورد)' : 'Outbound (Supplier)'}
+              {tx('shipmentsList.outboundSupplier')}
             </button>
           </div>
         )}
@@ -242,9 +217,7 @@ export default function ShipmentsListPage() {
               setPageNumber(1)
             }}
             placeholder={
-              isAr
-                ? 'بحث برقم الشحنة، الخامة، الناقل، المنطقة...'
-                : 'Search by shipment #, material, destination...'
+              tx('shipmentsList.searchByShipmentMaterial')
             }
             className="w-full ps-10 pe-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1266D6] focus:bg-white transition-all"
           />
@@ -254,7 +227,7 @@ export default function ShipmentsListPage() {
           <div className="flex items-center gap-2">
             <Filter size={14} className="text-slate-400" />
             <span className="text-xs font-semibold text-slate-500">
-              {isAr ? 'الحالة:' : 'Status:'}
+              {tx('dealsList.status')}
             </span>
             <select
               value={statusFilter}
@@ -266,14 +239,14 @@ export default function ShipmentsListPage() {
             >
               {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {isAr ? opt.labelAr : opt.label}
+                  {tx(opt.labelKey)}
                 </option>
               ))}
             </select>
           </div>
 
           <span className="text-xs text-slate-400 font-mono">
-            {isLoading ? '...' : `${filteredShipments.length} ${isAr ? 'شحنات' : 'shipments'}`}
+            {isLoading ? '...' : `${filteredShipments.length} ${tx('shipmentsList.shipments')}`}
           </span>
         </div>
       </div>
@@ -285,15 +258,15 @@ export default function ShipmentsListPage() {
             <AlertCircle className="text-red-500 shrink-0" size={20} />
             <div>
               <p className="text-xs font-bold text-red-900">
-                {isAr ? 'تعذر تحميل بيانات الشحنات' : 'Failed to load shipments'}
+                {tx('shipmentsList.failedToLoadShipments')}
               </p>
               <p className="text-[11px] text-red-700 mt-0.5">
-                {error?.problem?.detail || error?.message || (isAr ? 'يرجى المحاولة مرة أخرى لاحقاً' : 'Please try again later')}
+                {error?.problem?.detail || error?.message || (tx('dealsList.pleaseTryAgainLater'))}
               </p>
             </div>
           </div>
           <Button size="xs" variant="outline" onClick={() => refetch()}>
-            {isAr ? 'إعادة المحاولة' : 'Retry'}
+            {tx('myOffers.retry')}
           </Button>
         </div>
       )}
@@ -305,15 +278,13 @@ export default function ShipmentsListPage() {
       {!isLoading && !error && filteredShipments.length === 0 && (
         <EmptyState
           icon={Truck}
-          title={isAr ? 'لا توجد شحنات مطابقة' : 'No Shipments Found'}
+          title={tx('shipmentsList.noShipmentsFound')}
           description={
-            isAr
-              ? 'يتم إصدار أمر الشحن تلقائياً بمجرد تأكيد الصفقة وتحديد تفاصيل الاستلام وجدولة النقل.'
-              : 'Shipment manifests are automatically scheduled upon deal confirmation.'
+            tx('shipmentsList.shipmentManifestsAreAutomatically')
           }
           action={
             <Button as={Link} to="/deals" variant="primary">
-              {isAr ? 'استعراض الصفقات التجارية' : 'View Deals'}
+              {tx('shipmentsList.viewDeals')}
             </Button>
           }
         />
@@ -351,7 +322,7 @@ export default function ShipmentsListPage() {
                     </div>
 
                     <Badge variant={statusVariant[shp.status] || 'info'}>
-                      {getStatusLabel(shp.status, isAr)}
+                      {getStatusLabel(shp.status, tx)}
                     </Badge>
                   </div>
 
@@ -360,14 +331,14 @@ export default function ShipmentsListPage() {
                     {shp.originLocation && (
                       <div className="flex items-center gap-2">
                         <MapPin size={14} className="text-slate-400 shrink-0" />
-                        <span className="text-slate-400">{isAr ? 'نقطة الانطلاق:' : 'Origin:'}</span>
+                        <span className="text-slate-400">{tx('shipmentsList.origin')}</span>
                         <span className="text-slate-700 truncate">{shp.originLocation}</span>
                       </div>
                     )}
 
                     <div className="flex items-center gap-2">
                       <MapPin size={14} className="text-rose-500 shrink-0" />
-                      <span className="text-slate-400">{isAr ? 'وجهة التسليم:' : 'Destination:'}</span>
+                      <span className="text-slate-400">{tx('shipmentsList.destination')}</span>
                       <strong className="text-slate-800 truncate">{shp.destinationLocation}</strong>
                     </div>
                   </div>
@@ -377,14 +348,14 @@ export default function ShipmentsListPage() {
                     <div className="flex items-center gap-1.5">
                       <Clock size={13} className="text-[#1266D6]" />
                       <span>
-                        {isAr ? 'الوصول المتوقع: ' : 'ETA: '}
+                        {tx('shipmentsList.eta')}
                         <strong className="text-[#06245B]">{formatDate(shp.estimatedDeliveryDateUtc)}</strong>
                       </span>
                     </div>
 
                     {shp.pickupDateUtc && (
                       <span className="text-[11px] text-slate-400">
-                        {isAr ? 'تاريخ التحميل: ' : 'Picked up: '}
+                        {tx('shipmentsList.pickedUp')}
                         {formatDate(shp.pickupDateUtc)}
                       </span>
                     )}
@@ -394,12 +365,12 @@ export default function ShipmentsListPage() {
                 {/* Action Footer */}
                 <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1266D6] flex items-center gap-1 group-hover:underline">
-                    <span>{isAr ? 'تتبع مسار الشحنة وبوليصة النقل' : 'Track Route & Waybill'}</span>
+                    <span>{tx('shipmentsList.trackRouteWaybill')}</span>
                     {isAr ? <ArrowLeft size={13} /> : <ArrowRight size={13} />}
                   </span>
 
                   <Button size="xs" variant="primary">
-                    {isAr ? 'تفاصيل الشحنة' : 'View Manifest'}
+                    {tx('shipmentsList.viewManifest')}
                   </Button>
                 </div>
               </div>
@@ -416,10 +387,10 @@ export default function ShipmentsListPage() {
                 disabled={pageNumber <= 1}
                 onClick={() => setPageNumber((p) => p - 1)}
               >
-                {isAr ? 'السابق' : 'Previous'}
+                {tx('common.previous')}
               </Button>
               <span className="text-xs text-slate-500 font-mono">
-                {isAr ? `${pageNumber} من ${data.totalPages}` : `${pageNumber} / ${data.totalPages}`}
+                {tx('myOffers.pagenumberTotalpages', { pageNumber, totalPages: data.totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -428,7 +399,7 @@ export default function ShipmentsListPage() {
                 disabled={pageNumber >= data.totalPages}
                 onClick={() => setPageNumber((p) => p + 1)}
               >
-                {isAr ? 'التالي' : 'Next'}
+                {tx('common.next')}
               </Button>
             </div>
           )}

@@ -33,13 +33,13 @@ import { enumLabel } from '../../hooks/useLabels'
 import { paymentTermsText } from '../../hooks/useLabels'
 
 const disputeCategories = [
-  { value: 1, label: 'Quality Defect', labelAr: 'عيب في الجودة' },
-  { value: 2, label: 'Quantity Mismatch', labelAr: 'عدم تطابق الكمية' },
-  { value: 3, label: 'Late Delivery', labelAr: 'تأخر التسليم' },
-  { value: 4, label: 'Damaged Goods', labelAr: 'بضاعة تالفة' },
-  { value: 5, label: 'Non-Delivery', labelAr: 'عدم التسليم' },
-  { value: 6, label: 'Terms Violation', labelAr: 'انتهاك الشروط' },
-  { value: 99, label: 'Other', labelAr: 'أخرى' },
+  { value: 1, labelKey: 'dispute.category.QualityDefect' },
+  { value: 2, labelKey: 'dispute.category.QuantityMismatch' },
+  { value: 3, labelKey: 'dispute.category.LateDelivery' },
+  { value: 4, labelKey: 'dispute.category.DamagedGoods' },
+  { value: 5, labelKey: 'dispute.category.NonDelivery' },
+  { value: 6, labelKey: 'dispute.category.TermsViolation' },
+  { value: 99, labelKey: 'dispute.category.Other' },
 ]
 
 const normalizeId = (value) => String(value ?? '').trim().toLowerCase()
@@ -194,14 +194,14 @@ export default function DealDetailPage() {
   const completeMutation = useMutation({
     mutationFn: () => dealService.complete(dealId),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم إتمام الصفقة' : 'Deal completed')
+      toast.success(t('dealDetail.dealCompleted'))
       setShowComplete(false)
       await refreshDealData()
     },
     onError: (err) => {
       toast.error(getErrorMessage(
         err,
-        isAr ? 'تعذر إتمام الصفقة' : 'Failed to complete deal'
+        t('dealDetail.failedToCompleteDeal')
       ))
     },
   })
@@ -209,7 +209,7 @@ export default function DealDetailPage() {
   const cancelMutation = useMutation({
     mutationFn: () => dealService.cancel(dealId, cancelReason.trim()),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم إلغاء الصفقة' : 'Deal cancelled')
+      toast.success(t('dealDetail.dealCancelled'))
       setShowCancel(false)
       setCancelReason('')
       await refreshDealData()
@@ -217,7 +217,7 @@ export default function DealDetailPage() {
     onError: (err) => {
       toast.error(getErrorMessage(
         err,
-        isAr ? 'تعذر إلغاء الصفقة' : 'Failed to cancel deal'
+        t('dealDetail.failedToCancelDeal')
       ))
     },
   })
@@ -230,7 +230,7 @@ export default function DealDetailPage() {
         disputeDescription.trim()
       ),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم فتح النزاع' : 'Dispute opened')
+      toast.success(t('dealDetail.disputeOpened'))
       setShowDispute(false)
       setDisputeDescription('')
       setDisputeCategory(1)
@@ -239,7 +239,7 @@ export default function DealDetailPage() {
     onError: (err) => {
       toast.error(getErrorMessage(
         err,
-        isAr ? 'تعذر فتح النزاع' : 'Failed to open dispute'
+        t('dealDetail.failedToOpenDispute')
       ))
     },
   })
@@ -252,7 +252,7 @@ export default function DealDetailPage() {
         reviewComment.trim()
       ),
     onSuccess: async () => {
-      toast.success(isAr ? 'تم إرسال التقييم' : 'Review submitted')
+      toast.success(t('dealDetail.reviewSubmitted'))
       setShowReview(false)
       setReviewComment('')
       setReviewRating(5)
@@ -261,7 +261,7 @@ export default function DealDetailPage() {
     onError: (err) => {
       toast.error(getErrorMessage(
         err,
-        isAr ? 'تعذر إرسال التقييم' : 'Failed to submit review'
+        t('dealDetail.failedToSubmitReview')
       ))
     },
   })
@@ -290,29 +290,25 @@ export default function DealDetailPage() {
 
         <h2 className="text-lg font-bold text-[#06245B]">
           {is404
-            ? (isAr ? 'الصفقة غير موجودة' : 'Deal not found')
-            : (isAr ? 'تعذّر تحميل الصفقة' : 'Could not load deal')}
+            ? (t('dealDetail.dealNotFound'))
+            : (t('dealDetail.couldNotLoadDeal'))}
         </h2>
 
         <p className="text-sm text-slate-500">
           {is404
-            ? (isAr
-              ? 'قد تكون الصفقة غير موجودة أو لا تملك صلاحية الوصول إليها.'
-              : 'The deal may not exist or you may not have access to it.')
-            : (isAr
-              ? 'تحقق من اتصالك وحاول مرة أخرى.'
-              : 'Check your connection and try again.')}
+            ? (t('dealDetail.theDealMayNot'))
+            : (t('dealDetail.checkYourConnectionAnd'))}
         </p>
 
         {!is404 && (
           <Button variant="outline" onClick={() => refetch()}>
             <RefreshCw size={15} className="me-2" />
-            {isAr ? 'إعادة المحاولة' : 'Retry'}
+            {t('myOffers.retry')}
           </Button>
         )}
 
         <Button variant="outline" onClick={() => navigate('/deals')}>
-          {isAr ? 'العودة للصفقات' : 'Back to Deals'}
+          {t('dealDetail.backToDeals2')}
         </Button>
       </div>
     )
@@ -388,7 +384,7 @@ export default function DealDetailPage() {
           <button
             type="button"
             onClick={() => navigate('/deals')}
-            aria-label={isAr ? 'العودة للصفقات' : 'Back to deals'}
+            aria-label={t('dealDetail.backToDeals')}
             className="mt-1 shrink-0 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"
           >
             <ArrowLeft size={20} className={isAr ? 'rotate-180' : ''} />
@@ -407,11 +403,11 @@ export default function DealDetailPage() {
             </div>
 
             <h1 className="text-xl font-bold text-[#06245B] mt-2 break-words">
-              {deal.rfqTitle || (isAr ? 'صفقة' : 'Deal')}
+              {deal.rfqTitle || (t('dealDetail.deal'))}
             </h1>
 
             <p className="text-sm text-[#64748B] mt-1 flex flex-wrap items-center gap-x-1 gap-y-1">
-              {isAr ? 'المشتري:' : 'Buyer:'}
+              {t('rfqDetail.buyer')}
               <Link
                 to={`/buyers/${deal.buyerCompanyId}`}
                 className="hover:text-[#1266D6] hover:underline font-semibold"
@@ -421,7 +417,7 @@ export default function DealDetailPage() {
 
               <span className="mx-1">·</span>
 
-              {isAr ? 'المورد:' : 'Supplier:'}
+              {t('negotiationOffer.supplier')}
               <Link
                 to={`/suppliers/${deal.supplierCompanyId}`}
                 className="hover:text-[#1266D6] hover:underline font-semibold"
@@ -465,7 +461,7 @@ export default function DealDetailPage() {
               icon={<CheckCircle size={16} />}
               onClick={() => setShowComplete(true)}
             >
-              {isAr ? 'إتمام الصفقة' : 'Complete Deal'}
+              {t('dealDetail.completeDeal')}
             </Button>
           )}
 
@@ -476,7 +472,7 @@ export default function DealDetailPage() {
               icon={<Star size={16} />}
               onClick={() => setShowReview(true)}
             >
-              {isAr ? 'تقييم الطرف الآخر' : 'Rate the other party'}
+              {t('dealDetail.rateTheOtherParty')}
             </Button>
           )}
 
@@ -487,7 +483,7 @@ export default function DealDetailPage() {
               icon={<AlertTriangle size={16} />}
               onClick={() => setShowDispute(true)}
             >
-              {isAr ? 'فتح نزاع' : 'Open Dispute'}
+              {t('dealDetail.openDispute')}
             </Button>
           )}
 
@@ -498,7 +494,7 @@ export default function DealDetailPage() {
               icon={<XCircle size={16} />}
               onClick={() => setShowCancel(true)}
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t('common.cancel')}
             </Button>
           )}
         </div>
@@ -506,7 +502,7 @@ export default function DealDetailPage() {
 
       {/* Status Timeline */}
       <Card>
-        <CardHeader title={isAr ? 'حالة الطلب' : 'Order status'} />
+        <CardHeader title={t('dealDetail.orderStatus')} />
         {deal.status === 'Legacy' && (
           <p className="mb-3 text-xs text-amber-700 bg-amber-50 rounded-lg p-2">{t('order.legacyNotice')}</p>
         )}
@@ -553,16 +549,14 @@ export default function DealDetailPage() {
       {terms && (
         <Card>
           <CardHeader
-            title={isAr ? 'الشروط التجارية المتفق عليها' : 'Agreed Commercial Terms'}
-            subtitle={isAr
-              ? 'نسخة الشروط التجارية المسجلة عند إنشاء الصفقة'
-              : 'The commercial terms recorded when this deal was created'}
+            title={t('dealDetail.agreedCommercialTerms')}
+            subtitle={t('dealDetail.theCommercialTermsRecorded')}
           />
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'المبلغ الإجمالي' : 'Total Amount'}
+                {t('dealDetail.totalAmount')}
               </p>
               <p className="font-bold text-[#06245B] text-lg">
                 {formatCurrency(terms.totalAmount)}
@@ -571,7 +565,7 @@ export default function DealDetailPage() {
 
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'العملة' : 'Currency'}
+                {t('dealDetail.currency')}
               </p>
               <p className="font-medium text-[#1E293B]">
                 {terms.currency || '—'}
@@ -580,27 +574,27 @@ export default function DealDetailPage() {
 
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'مهلة التسليم' : 'Lead Time'}
+                {t('offerRevisions.leadTime')}
               </p>
               <p className="font-medium text-[#1E293B]">
-                {terms.deliveryLeadTimeDays ?? '—'} {isAr ? 'يوم' : 'days'}
+                {terms.deliveryLeadTimeDays ?? '—'} {t('myOffers.days')}
               </p>
             </div>
 
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'الشحن' : 'Shipping'}
+                {t('offerRevisions.shipping')}
               </p>
               <p className="font-medium text-[#1E293B]">
                 {terms.shippingIncluded
-                  ? (isAr ? 'مشمول' : 'Included')
-                  : (isAr ? 'غير مشمول' : 'Not Included')}
+                  ? (t('myOffers.included'))
+                  : (t('dealDetail.notIncluded'))}
               </p>
             </div>
 
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'شروط الدفع' : 'Payment Terms'}
+                {t('dealDetail.paymentTerms')}
               </p>
               <p className="font-medium text-[#1E293B]">
                 {paymentTermsText(terms.paymentTerms, isAr ? 'ar' : 'en') || '—'}
@@ -609,7 +603,7 @@ export default function DealDetailPage() {
 
             <div>
               <p className="text-[#64748B] text-xs mb-1">
-                {isAr ? 'صلاحية العرض' : 'Offer Validity'}
+                {t('dealDetail.offerValidity')}
               </p>
               <p className="font-medium text-[#1E293B]">
                 {terms.validityDateUtc
@@ -622,12 +616,12 @@ export default function DealDetailPage() {
           <CardDivider />
 
           <h4 className="text-sm font-semibold text-[#06245B] mb-3">
-            {isAr ? 'بنود الصفقة' : 'Deal Line Items'}
+            {t('dealDetail.dealLineItems')}
           </h4>
 
           {lineItems.length === 0 ? (
             <p className="text-sm text-slate-500 py-4 text-center">
-              {isAr ? 'لا توجد بنود مسجلة' : 'No line items available'}
+              {t('dealDetail.noLineItemsAvailable')}
             </p>
           ) : (
             <div className="overflow-x-auto -mx-2 px-2">
@@ -635,16 +629,16 @@ export default function DealDetailPage() {
                 <thead>
                   <tr className="text-[#64748B] text-xs border-b border-slate-200">
                     <th className="text-start pb-3 pe-3">
-                      {isAr ? 'المادة' : 'Material'}
+                      {t('catalog.material')}
                     </th>
                     <th className="text-end pb-3 px-3">
-                      {isAr ? 'الكمية' : 'Quantity'}
+                      {t('rfq.quantity')}
                     </th>
                     <th className="text-end pb-3 px-3">
-                      {isAr ? 'سعر الوحدة' : 'Unit Price'}
+                      {t('myOffers.unitPrice')}
                     </th>
                     <th className="text-end pb-3 ps-3">
-                      {isAr ? 'الإجمالي' : 'Total'}
+                      {t('po.card.total')}
                     </th>
                   </tr>
                 </thead>
@@ -681,10 +675,8 @@ export default function DealDetailPage() {
       <Card>
         <div className="flex items-start justify-between gap-3">
           <CardHeader
-            title={isAr ? 'الشحنات' : 'Shipments'}
-            subtitle={isAr
-              ? 'الشحنات المرتبطة بهذه الصفقة'
-              : 'Shipments associated with this deal'}
+            title={t('nav.shipments')}
+            subtitle={t('dealDetail.shipmentsAssociatedWithThis')}
           />
 
           <button
@@ -692,7 +684,7 @@ export default function DealDetailPage() {
             onClick={() => refetchShipments()}
             disabled={shipmentsLoading}
             className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-            aria-label={isAr ? 'تحديث الشحنات' : 'Refresh shipments'}
+            aria-label={t('dealDetail.refreshShipments')}
           >
             <RefreshCw size={16} className={shipmentsLoading ? 'animate-spin' : ''} />
           </button>
@@ -700,22 +692,22 @@ export default function DealDetailPage() {
 
         {shipmentsLoading ? (
           <p className="text-sm text-slate-500 text-center py-6">
-            {isAr ? 'جاري تحميل الشحنات...' : 'Loading shipments...'}
+            {t('dealDetail.loadingShipments')}
           </p>
         ) : shipmentsError ? (
           <div className="text-center py-6">
             <p className="text-sm text-red-600 mb-3">
-              {isAr ? 'تعذر تحميل الشحنات' : 'Could not load shipments'}
+              {t('dealDetail.couldNotLoadShipments')}
             </p>
             <Button variant="outline" size="sm" onClick={() => refetchShipments()}>
-              {isAr ? 'إعادة المحاولة' : 'Retry'}
+              {t('myOffers.retry')}
             </Button>
           </div>
         ) : shipments.length === 0 ? (
           <div className="text-center py-8">
             <Truck size={40} className="mx-auto text-[#CBD5E1] mb-3" />
             <p className="text-sm text-[#64748B]">
-              {isAr ? 'لا توجد شحنات مسجلة لهذه الصفقة' : 'No shipments recorded for this deal'}
+              {t('dealDetail.noShipmentsRecordedFor')}
             </p>
           </div>
         ) : (
@@ -728,7 +720,7 @@ export default function DealDetailPage() {
               >
                 <div className="min-w-0">
                   <span className="font-medium text-sm text-[#06245B]">
-                    {shipment.shipmentNumber || (isAr ? 'شحنة' : 'Shipment')}
+                    {shipment.shipmentNumber || (t('dealDetail.shipment'))}
                   </span>
                   <p className="text-xs text-[#64748B] mt-1">
                     {enumLabel('arrangement', shipment.arrangement, isAr ? 'ar' : 'en')}
@@ -760,19 +752,19 @@ export default function DealDetailPage() {
       {/* Reviews */}
       {deal.status === 'Completed' && (
         <Card>
-          <CardHeader title={isAr ? 'التقييمات' : 'Reviews'} />
+          <CardHeader title={t('dealDetail.reviews')} />
 
           {reviewsLoading ? (
             <p className="text-sm text-slate-500 text-center py-6">
-              {isAr ? 'جاري تحميل التقييمات...' : 'Loading reviews...'}
+              {t('dealDetail.loadingReviews')}
             </p>
           ) : reviewsError ? (
             <p className="text-sm text-red-600 text-center py-6">
-              {isAr ? 'تعذر تحميل التقييمات' : 'Could not load reviews'}
+              {t('dealDetail.couldNotLoadReviews')}
             </p>
           ) : reviews.length === 0 ? (
             <p className="text-sm text-slate-500 text-center py-6">
-              {isAr ? 'لم يتم إرسال تقييمات بعد' : 'No reviews submitted yet'}
+              {t('dealDetail.noReviewsSubmittedYet')}
             </p>
           ) : (
             <div className="space-y-3">
@@ -782,7 +774,7 @@ export default function DealDetailPage() {
                     <div
                       className="flex"
                       role="img"
-                      aria-label={`${review.rating} ${isAr ? 'من 5 نجوم' : 'out of 5 stars'}`}
+                      aria-label={`${review.rating} ${t('dealDetail.outOf5Stars')}`}
                     >
                       {Array.from({ length: 5 }).map((_, index) => (
                         <Star
@@ -825,19 +817,17 @@ export default function DealDetailPage() {
       <Modal
         isOpen={showCancel}
         onClose={() => !cancelMutation.isPending && setShowCancel(false)}
-        title={isAr ? 'إلغاء الصفقة' : 'Cancel Deal'}
+        title={t('dealDetail.cancelDeal')}
       >
         <div className="space-y-4 mb-6">
           <p className="text-sm text-[#475569]">
-            {isAr
-              ? 'يرجى توضيح سبب إلغاء الصفقة. سيتم تسجيل السبب ضمن تفاصيل الصفقة.'
-              : 'Please explain why you want to cancel this deal. The reason will be recorded.'}
+            {t('dealDetail.pleaseExplainWhyYou')}
           </p>
 
           <textarea
             value={cancelReason}
             onChange={(event) => setCancelReason(event.target.value)}
-            placeholder={isAr ? 'سبب الإلغاء...' : 'Cancellation reason...'}
+            placeholder={t('dealDetail.cancellationReason')}
             rows={4}
             maxLength={1000}
             disabled={cancelMutation.isPending}
@@ -855,7 +845,7 @@ export default function DealDetailPage() {
             onClick={() => setShowCancel(false)}
             disabled={cancelMutation.isPending}
           >
-            {isAr ? 'رجوع' : 'Go Back'}
+            {t('dealDetail.goBack')}
           </Button>
 
           <Button
@@ -864,7 +854,7 @@ export default function DealDetailPage() {
             loading={cancelMutation.isPending}
             disabled={!canSubmitCancel || cancelMutation.isPending}
           >
-            {isAr ? 'تأكيد الإلغاء' : 'Confirm Cancellation'}
+            {t('dealDetail.confirmCancellation')}
           </Button>
         </div>
       </Modal>
@@ -873,24 +863,20 @@ export default function DealDetailPage() {
       <Modal
         isOpen={showComplete}
         onClose={() => !completeMutation.isPending && setShowComplete(false)}
-        title={isAr ? 'إتمام الصفقة' : 'Complete Deal'}
+        title={t('dealDetail.completeDeal')}
       >
         <div className="space-y-4 mb-6">
           <div className="p-4 rounded-xl bg-amber-50 border border-amber-100">
             <div className="flex items-start gap-2">
               <AlertTriangle size={19} className="text-amber-600 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-800">
-                {isAr
-                  ? 'تأكد من استلام أو تسليم المنتجات والاتفاق على إتمام الصفقة قبل المتابعة.'
-                  : 'Make sure the goods have been delivered or received and both parties are ready to close the deal.'}
+                {t('dealDetail.makeSureTheGoods')}
               </p>
             </div>
           </div>
 
           <p className="text-sm text-[#475569]">
-            {isAr
-              ? 'بعد إتمام الصفقة ستصبح مؤهلة للتقييم، ولن يكون بالإمكان تعديل حالتها من هذه الصفحة.'
-              : 'After completion, the deal becomes eligible for reviews and cannot be reopened from this page.'}
+            {t('dealDetail.afterCompletionTheDeal')}
           </p>
         </div>
 
@@ -900,7 +886,7 @@ export default function DealDetailPage() {
             onClick={() => setShowComplete(false)}
             disabled={completeMutation.isPending}
           >
-            {isAr ? 'رجوع' : 'Go Back'}
+            {t('dealDetail.goBack')}
           </Button>
 
           <Button
@@ -910,7 +896,7 @@ export default function DealDetailPage() {
             loading={completeMutation.isPending}
             disabled={!canComplete || completeMutation.isPending}
           >
-            {isAr ? 'تأكيد إتمام الصفقة' : 'Confirm Completion'}
+            {t('dealDetail.confirmCompletion')}
           </Button>
         </div>
       </Modal>
@@ -942,12 +928,12 @@ export default function DealDetailPage() {
       <Modal
         isOpen={showDispute}
         onClose={() => !disputeMutation.isPending && setShowDispute(false)}
-        title={isAr ? 'فتح نزاع' : 'Open Dispute'}
+        title={t('dealDetail.openDispute')}
       >
         <div className="space-y-4 mb-6">
           <div>
             <label className="block text-sm font-medium text-[#475569] mb-2">
-              {isAr ? 'نوع النزاع' : 'Dispute Category'}
+              {t('dealDetail.disputeCategory')}
             </label>
 
             <select
@@ -958,7 +944,7 @@ export default function DealDetailPage() {
             >
               {disputeCategories.map((category) => (
                 <option key={category.value} value={category.value}>
-                  {isAr ? category.labelAr : category.label}
+                  {t(category.labelKey)}
                 </option>
               ))}
             </select>
@@ -966,15 +952,13 @@ export default function DealDetailPage() {
 
           <div>
             <label className="block text-sm font-medium text-[#475569] mb-2">
-              {isAr ? 'وصف النزاع *' : 'Description *'}
+              {t('dealDetail.description')}
             </label>
 
             <textarea
               value={disputeDescription}
               onChange={(event) => setDisputeDescription(event.target.value)}
-              placeholder={isAr
-                ? 'اشرح المشكلة والتفاصيل المتعلقة بها...'
-                : 'Describe the issue and relevant details...'}
+              placeholder={t('dealDetail.describeTheIssueAnd')}
               rows={5}
               maxLength={3000}
               disabled={disputeMutation.isPending}
@@ -993,7 +977,7 @@ export default function DealDetailPage() {
             onClick={() => setShowDispute(false)}
             disabled={disputeMutation.isPending}
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
 
           <Button
@@ -1002,7 +986,7 @@ export default function DealDetailPage() {
             loading={disputeMutation.isPending}
             disabled={!canSubmitDispute || disputeMutation.isPending}
           >
-            {isAr ? 'إرسال النزاع' : 'Submit Dispute'}
+            {t('dealDetail.submitDispute')}
           </Button>
         </div>
       </Modal>
@@ -1011,12 +995,12 @@ export default function DealDetailPage() {
       <Modal
         isOpen={showReview}
         onClose={() => !reviewMutation.isPending && setShowReview(false)}
-        title={isAr ? 'تقييم الطرف الآخر' : 'Rate the other party'}
+        title={t('dealDetail.rateTheOtherParty')}
       >
         <div className="space-y-5 mb-6">
           <div>
             <label className="block text-sm font-medium text-[#475569] mb-3">
-              {isAr ? 'تقييمك للصفقة' : 'Your Rating'}
+              {t('dealDetail.yourRating')}
             </label>
 
             <div className="flex gap-2" dir="ltr">
@@ -1026,7 +1010,7 @@ export default function DealDetailPage() {
                   type="button"
                   onClick={() => setReviewRating(star)}
                   disabled={reviewMutation.isPending}
-                  aria-label={`${star} ${isAr ? 'نجوم' : 'stars'}`}
+                  aria-label={`${star} ${t('dealDetail.stars')}`}
                   aria-pressed={reviewRating === star}
                   className="p-1 rounded-lg hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-50"
                 >
@@ -1045,15 +1029,13 @@ export default function DealDetailPage() {
 
           <div>
             <label className="block text-sm font-medium text-[#475569] mb-2">
-              {isAr ? 'التعليق (اختياري)' : 'Comment (Optional)'}
+              {t('dealDetail.commentOptional')}
             </label>
 
             <textarea
               value={reviewComment}
               onChange={(event) => setReviewComment(event.target.value)}
-              placeholder={isAr
-                ? 'شاركنا تجربتك مع الطرف الآخر...'
-                : 'Share your experience with the other party...'}
+              placeholder={t('dealDetail.shareYourExperienceWith')}
               rows={4}
               maxLength={1000}
               disabled={reviewMutation.isPending}
@@ -1072,7 +1054,7 @@ export default function DealDetailPage() {
             onClick={() => setShowReview(false)}
             disabled={reviewMutation.isPending}
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
 
           <Button
@@ -1081,7 +1063,7 @@ export default function DealDetailPage() {
             loading={reviewMutation.isPending}
             disabled={reviewMutation.isPending}
           >
-            {isAr ? 'إرسال التقييم' : 'Submit Review'}
+            {t('dealDetail.submitReview')}
           </Button>
         </div>
       </Modal>

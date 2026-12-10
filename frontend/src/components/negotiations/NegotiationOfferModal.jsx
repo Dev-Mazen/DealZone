@@ -54,18 +54,14 @@ export default function NegotiationOfferModal({
 
     if (numQty < moq) {
       setErrorMsg(
-        isAr
-          ? `الحد الأدنى للكمية هو ${moq} ${unit}`
-          : `Minimum order quantity is ${moq} ${unit}`
+        t('negotiationOffer.minimumOrderQuantityIs', { moq, unit })
       )
       return
     }
 
     if (numPrice <= 0) {
       setErrorMsg(
-        isAr
-          ? 'يرجى تحديد سعر وحدة صحيح أكبر من الصفر'
-          : 'Please specify a valid unit price greater than 0'
+        t('negotiationOffer.pleaseSpecifyAValid')
       )
       return
     }
@@ -93,9 +89,7 @@ export default function NegotiationOfferModal({
       queryClient.invalidateQueries({ queryKey: ['negotiations'] })
 
       toast.success(
-        isAr
-          ? 'تم تقديم عرض السعر التفاوضي بنجاح!'
-          : 'Negotiation offer submitted successfully!'
+        t('negotiationOffer.negotiationOfferSubmittedSuccessfully')
       )
       onClose()
 
@@ -110,7 +104,7 @@ export default function NegotiationOfferModal({
         err?.response?.data?.detail ||
         err?.response?.data?.message ||
         err?.message ||
-        (isAr ? 'فشل في إرسال العرض' : 'Failed to submit negotiation offer')
+        (t('negotiationOffer.failedToSubmitNegotiation'))
       setErrorMsg(detail)
     } finally {
       setIsSubmitting(false)
@@ -133,10 +127,10 @@ export default function NegotiationOfferModal({
             </div>
             <div>
               <h2 className="text-lg font-bold text-white">
-                {isAr ? 'تقديم عرض تفاوض على السعر' : 'Make a Price Negotiation Offer'}
+                {t('negotiationOffer.makeAPriceNegotiation')}
               </h2>
               <p className="text-xs text-slate-200">
-                {isAr ? 'إرسال مقترح سعر وكمية إلى المورد مباشرة' : 'Submit structured price terms directly to supplier'}
+                {t('negotiationOffer.submitStructuredPriceTerms')}
               </p>
             </div>
           </div>
@@ -161,27 +155,27 @@ export default function NegotiationOfferModal({
                 </span>
                 <h4 className="font-extrabold text-[#06245B] text-sm mt-1">{prodName}</h4>
                 <p className="text-xs text-slate-500 font-medium">
-                  {isAr ? 'المورد:' : 'Supplier:'} {product.supplierCompanyName}
+                  {t('negotiationOffer.supplier')} {product.supplierCompanyName}
                 </p>
               </div>
               <div className="text-end">
                 {product.unitPrice != null ? (
                   <>
-                    <span className="text-[11px] text-slate-400 block">{isAr ? 'السعر المعلن:' : 'Listed Price:'}</span>
+                    <span className="text-[11px] text-slate-400 block">{t('negotiationOffer.listedPrice')}</span>
                     <span className="text-sm font-bold text-[#06245B]">
                       {fmt.currency(product.unitPrice, currency)} / {unit}
                     </span>
                   </>
                 ) : (
                   <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
-                    {isAr ? 'سعر قابل للتفاوض' : 'Negotiable'}
+                    {t('negotiationOffer.negotiable')}
                   </span>
                 )}
               </div>
             </div>
 
             {errorMsg && (
-              <Alert variant="danger" title={isAr ? 'خطأ' : 'Error'}>
+              <Alert variant="danger" title={t('negotiationOffer.error')}>
                 {errorMsg}
               </Alert>
             )}
@@ -190,7 +184,7 @@ export default function NegotiationOfferModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[#06245B] mb-1.5">
-                  {isAr ? 'الكمية المقترحة' : 'Proposed Quantity'} <span className="text-red-500">*</span>
+                  {t('negotiationOffer.proposedQuantity')} <span className="text-red-500">*</span>
                 </label>
                 <NumberField
                   value={proposedQuantity}
@@ -202,13 +196,13 @@ export default function NegotiationOfferModal({
                   disabled={isSubmitting}
                 />
                 <p className="text-[10px] text-slate-400 mt-1">
-                  {isAr ? `الحد الأدنى للطلب (MOQ): ${moq} ${unit}` : `MOQ: ${moq} ${unit}`}
+                  {t('negotiationOffer.moqMoqUnit', { moq, unit })}
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-[#06245B] mb-1.5">
-                  {isAr ? 'سعر الوحدة المقترح' : 'Proposed Unit Price'} <span className="text-red-500">*</span>
+                  {t('negotiationOffer.proposedUnitPrice')} <span className="text-red-500">*</span>
                 </label>
                 <NumberField
                   value={proposedUnitPrice}
@@ -225,7 +219,7 @@ export default function NegotiationOfferModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[#06245B] mb-1.5">
-                  {isAr ? 'تاريخ الاستلام المستهدف' : 'Target Delivery Date'}
+                  {t('negotiationOffer.targetDeliveryDate')}
                 </label>
                 <input
                   type="date"
@@ -238,11 +232,11 @@ export default function NegotiationOfferModal({
 
               <div>
                 <label className="block text-xs font-bold text-[#06245B] mb-1.5">
-                  {isAr ? 'موقع التسليم / المدينة الصناعية' : 'Delivery Location'}
+                  {t('negotiationOffer.deliveryLocation')}
                 </label>
                 <input
                   type="text"
-                  placeholder={isAr ? 'مثال: العاشر من رمضان' : 'e.g. 10th of Ramadan'}
+                  placeholder={t('negotiationOffer.eG10thOf')}
                   value={deliveryLocation}
                   onChange={(e) => setDeliveryLocation(e.target.value)}
                   className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-[#1266D6] text-sm"
@@ -252,14 +246,14 @@ export default function NegotiationOfferModal({
 
             <div>
               <label className="block text-xs font-bold text-[#06245B] mb-1.5">
-                {isAr ? 'ملاحظات أو شروط إضافية للمورد' : 'Notes or Conditions'}
+                {t('negotiationOffer.notesOrConditions')}
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={NEGOTIATION_NOTE_MAX}
-                placeholder={isAr ? 'مثال: شروط الدفع، متطلبات التعبئة...' : 'e.g., payment conditions, packing specifications...'}
+                placeholder={t('negotiationOffer.eGPaymentConditions')}
                 className="w-full p-3 rounded-xl border border-slate-300 focus:border-[#1266D6] text-xs resize-none"
               />
               <p className={`mt-1 text-[11px] ${negotiationNoteError(notes) ? 'text-red-600' : 'text-slate-500'}`}>
@@ -269,7 +263,7 @@ export default function NegotiationOfferModal({
 
             {/* Calculations total */}
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex justify-between items-center text-sm font-bold text-[#06245B]">
-              <span>{isAr ? 'إجمالي قيمة العرض المقترح:' : 'Total Proposed Offer Value:'}</span>
+              <span>{t('negotiationOffer.totalProposedOfferValue')}</span>
               <span className="text-base text-[#1266D6]">
                 {fmt.currency(total, currency)}
               </span>
@@ -285,7 +279,7 @@ export default function NegotiationOfferModal({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -295,8 +289,8 @@ export default function NegotiationOfferModal({
               icon={<Handshake size={16} />}
             >
               {isSubmitting
-                ? (isAr ? 'جاري الإرسال...' : 'Submitting...')
-                : (isAr ? 'إرسال العرض للمورد' : 'Submit Offer to Supplier')}
+                ? (t('negotiationOffer.submitting'))
+                : (t('negotiationOffer.submitOfferToSupplier'))}
             </Button>
           </div>
         </form>

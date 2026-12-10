@@ -38,8 +38,8 @@ import { paymentTermsText } from '../../hooks/useLabels'
 // Statuses a deal can have once it exists (AwaitingQuotes/QuotesReceived belong to the RFQ).
 const DEAL_FILTER_STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
 const statusOptions = [
-  { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  ...DEAL_FILTER_STATUSES.map((s) => ({ value: s, label: orderStatusLabel(s, 'en'), labelAr: orderStatusLabel(s, 'ar') })),
+  { value: '', labelKey: 'rfqs.allStatuses' },
+  ...DEAL_FILTER_STATUSES.map((s) => ({ value: s, labelKey: `orderStatus.${s}` })),
 ]
 
 // Deal status configuration
@@ -134,13 +134,13 @@ export default function DealsListPage() {
           <Building2 size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'ملف الشركة مطلوب للوصول إلى الصفقات' : 'Company Profile Required'}
+          {tx('dealsList.companyProfileRequired')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
           {tx('deals.companyRequired')}
         </p>
         <Button as={Link} to="/onboarding" variant="primary" size="md">
-          {isAr ? 'إنشاء ملف الشركة الآن' : 'Create Company Profile'}
+          {tx('dealsList.createCompanyProfile')}
         </Button>
       </div>
     )
@@ -157,9 +157,7 @@ export default function DealsListPage() {
             </div>
             <div>
               <p className="text-xs font-bold text-amber-900">
-                {isAr
-                  ? 'حساب الشركة في وضع المعاينة — التوثيق مطلوب لإبرام صفقات جديدة'
-                  : 'Company Account in Preview Mode — Verification required to execute new deals'}
+                {tx('dealsList.companyAccountInPreview')}
               </p>
               <p className="text-[11px] text-amber-700 mt-0.5">
                 {tx('verification.gateShort')}
@@ -167,7 +165,7 @@ export default function DealsListPage() {
             </div>
           </div>
           <Button as={Link} to="/onboarding/verification" size="xs" variant="primary" className="shrink-0">
-            {isAr ? 'استكمال التوثيق' : 'Verify Account'}
+            {tx('dealsList.verifyAccount')}
           </Button>
         </div>
       )}
@@ -178,28 +176,20 @@ export default function DealsListPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-[#06245B]">
               {roleFilter === 'buyer'
-                ? isAr
-                  ? 'طلبات الشراء'
-                  : 'Purchase orders'
+                ? tx('dealsList.purchaseOrders')
                 : roleFilter === 'supplier'
-                ? isAr
-                  ? 'طلبات البيع'
-                  : 'Sales orders'
+                ? tx('dealsList.salesOrders')
                 : tx('deals.title.all')}
             </h1>
             <Badge variant="cyan">
-              {isLoading ? '...' : `${filteredItems.length} ${isAr ? 'صفقة' : 'deals'}`}
+              {isLoading ? '...' : `${filteredItems.length} ${tx('dealsList.deals')}`}
             </Badge>
           </div>
           <p className="text-sm text-[#64748B] mt-1">
             {roleFilter === 'buyer'
-              ? isAr
-                ? 'متابعة أوامر الشراء والتسليم وتأكيد الاستلام ومطابقة المواصفات'
-                : 'Follow purchase orders, deliveries, and confirm receipt and spec match'
+              ? tx('dealsList.followPurchaseOrdersDeliveries')
               : roleFilter === 'supplier'
-              ? isAr
-                ? 'متابعة أوامر الشراء ومواعيد التسليم وحالة الدفع'
-                : 'Follow purchase orders, delivery dates and payment status'
+              ? tx('dealsList.followPurchaseOrdersDelivery')
               : tx('deals.subtitle.all')}
           </p>
         </div>
@@ -215,7 +205,7 @@ export default function DealsListPage() {
                   : 'text-slate-600 hover:text-[#06245B]'
               }`}
             >
-              {isAr ? 'جميع الصفقات' : 'All Deals'}
+              {tx('dealsList.allDeals')}
             </button>
             <button
               onClick={() => setRoleFilter('buyer')}
@@ -226,7 +216,7 @@ export default function DealsListPage() {
               }`}
             >
               <span>🛒</span>
-              <span>{isAr ? 'صفقات الشراء (مشتري)' : 'Buying (Procurement)'}</span>
+              <span>{tx('dealsList.buyingProcurement')}</span>
             </button>
             <button
               onClick={() => setRoleFilter('supplier')}
@@ -237,7 +227,7 @@ export default function DealsListPage() {
               }`}
             >
               <span>🏭</span>
-              <span>{isAr ? 'صفقات البيع (مورد)' : 'Selling (Supply)'}</span>
+              <span>{tx('dealsList.sellingSupply')}</span>
             </button>
           </div>
         )}
@@ -251,7 +241,7 @@ export default function DealsListPage() {
             size="sm"
             icon={<FileText size={16} />}
           >
-            {isAr ? 'طلب تسعير جديد (RFQ)' : 'New Procurement RFQ'}
+            {tx('dealsList.newProcurementRfq')}
           </Button>
         )}
       </div>
@@ -266,9 +256,7 @@ export default function DealsListPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={
-              isAr
-                ? 'بحث بالخامة، رقم الصفقة، المصنع، المنطقة الصناعية...'
-                : 'Search by material, deal #, company, industrial zone...'
+              tx('dealsList.searchByMaterialDeal')
             }
             className="w-full ps-10 pe-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1266D6] focus:bg-white transition-all"
           />
@@ -279,7 +267,7 @@ export default function DealsListPage() {
           <div className="flex items-center gap-2">
             <Filter size={14} className="text-slate-400" />
             <span className="text-xs font-semibold text-slate-500">
-              {isAr ? 'الحالة:' : 'Status:'}
+              {tx('dealsList.status')}
             </span>
             <select
               value={statusFilter}
@@ -291,14 +279,14 @@ export default function DealsListPage() {
             >
               {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {isAr ? opt.labelAr : opt.label}
+                  {tx(opt.labelKey)}
                 </option>
               ))}
             </select>
           </div>
 
           <span className="text-xs text-slate-400 font-mono">
-            {isLoading ? '...' : `${filteredItems.length} ${isAr ? 'صفقة' : 'deals'}`}
+            {isLoading ? '...' : `${filteredItems.length} ${tx('dealsList.deals')}`}
           </span>
         </div>
       </div>
@@ -310,15 +298,15 @@ export default function DealsListPage() {
             <AlertCircle className="text-red-500 shrink-0" size={20} />
             <div>
               <p className="text-xs font-bold text-red-900">
-                {isAr ? 'تعذر تحميل الصفقات التجارية' : 'Failed to load commercial deals'}
+                {tx('dealsList.failedToLoadCommercial')}
               </p>
               <p className="text-[11px] text-red-700 mt-0.5">
-                {error?.problem?.detail || error?.message || (isAr ? 'يرجى المحاولة مرة أخرى لاحقاً' : 'Please try again later')}
+                {error?.problem?.detail || error?.message || (tx('dealsList.pleaseTryAgainLater'))}
               </p>
             </div>
           </div>
           <Button size="xs" variant="outline" onClick={() => refetch()}>
-            {isAr ? 'إعادة المحاولة' : 'Retry'}
+            {tx('myOffers.retry')}
           </Button>
         </div>
       )}
@@ -330,19 +318,15 @@ export default function DealsListPage() {
       {!isLoading && !error && filteredItems.length === 0 && (
         <EmptyState
           icon={Handshake}
-          title={isAr ? 'لا توجد صفقات تجارية مطابقة' : 'No Deals Found'}
+          title={tx('dealsList.noDealsFound')}
           description={
             tx('deals.empty.body')
           }
           action={
             <Button as={Link} to="/rfqs" variant="primary">
               {roleFilter === 'supplier'
-                ? isAr
-                  ? 'استعراض طلبات عروض الأسعار المفتوحة'
-                  : 'Browse Open Market RFQs'
-                : isAr
-                ? 'إنشاء أو متابعة طلبات الأسعار'
-                : 'Browse Procurement RFQs'}
+                ? tx('dealsList.browseOpenMarketRfqs')
+                : tx('dealsList.browseProcurementRfqs')}
             </Button>
           }
         />
@@ -359,12 +343,8 @@ export default function DealsListPage() {
 
               const counterparty = isBuyerDeal ? deal.supplierCompanyName : deal.buyerCompanyName
               const counterpartyRole = isBuyerDeal
-                ? isAr
-                  ? 'المورد المتعاقد معه'
-                  : 'Contracted Supplier'
-                : isAr
-                ? 'المصنع المشتري'
-                : 'Buyer Factory'
+                ? tx('dealsList.contractedSupplier')
+                : tx('dealsList.buyerFactory')
 
               return (
                 <div
@@ -434,12 +414,8 @@ export default function DealsListPage() {
                         }`}
                       >
                         {isBuyerDeal
-                          ? isAr
-                            ? '🛒 عقد شراء مصنع'
-                            : '🛒 Buyer Procurement'
-                          : isAr
-                          ? '🏭 عقد توريد ومبيعات'
-                          : '🏭 Supplier Sales'}
+                          ? tx('dealsList.buyerProcurement')
+                          : tx('dealsList.supplierSales')}
                       </span>
 
                       <span className="flex items-center gap-1 text-slate-400">
@@ -450,14 +426,14 @@ export default function DealsListPage() {
                       {deal.leadTimeDays && (
                         <span className="flex items-center gap-1 text-slate-500">
                           <Clock size={13} className="text-[#1266D6]" />
-                          <span>{deal.leadTimeDays} {isAr ? 'أيام توريد' : 'days lead time'}</span>
+                          <span>{deal.leadTimeDays} {tx('dealsList.daysLeadTime')}</span>
                         </span>
                       )}
 
                       {deal.shippingIncluded && (
                         <span className="flex items-center gap-1 text-emerald-600 font-semibold">
                           <Truck size={13} />
-                          <span>{isAr ? 'الشحن مشمول' : 'Shipping Included'}</span>
+                          <span>{tx('dealsList.shippingIncluded')}</span>
                         </span>
                       )}
                     </div>
@@ -466,7 +442,7 @@ export default function DealsListPage() {
                     <div className="p-3 rounded-xl bg-gradient-to-r from-slate-50 to-[#EAF4FF]/40 border border-slate-200/80 flex items-center justify-between">
                       <div>
                         <span className="text-[11px] text-slate-500 font-medium block">
-                          {isAr ? 'القيمة الإجمالية المتفق عليها' : 'Agreed Contract Value'}
+                          {tx('dealsList.agreedContractValue')}
                         </span>
                         <span className="font-extrabold text-[#06245B] text-lg">
                           {fmt.currency(deal.agreedPrice, deal.currency || 'EGP')}
@@ -489,7 +465,7 @@ export default function DealsListPage() {
                         <div className="text-end">
                           <span className="inline-flex items-center gap-1 text-[11px] text-[#1266D6] font-bold bg-blue-50 px-2 py-0.5 rounded-md">
                             <Truck size={12} />
-                            {isAr ? 'متابعة الشحن' : 'In Fulfillment'}
+                            {tx('dealsList.inFulfillment')}
                           </span>
                         </div>
                       )}
@@ -499,12 +475,12 @@ export default function DealsListPage() {
                   {/* Card Actions Footer */}
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#1266D6] flex items-center gap-1 group-hover:underline">
-                      <span>{isAr ? 'عرض تفاصيل العقد والتوريد' : 'View Contract & Milestones'}</span>
+                      <span>{tx('dealsList.viewContractMilestones')}</span>
                       {isAr ? <ArrowLeft size={13} /> : <ArrowRight size={13} />}
                     </span>
 
                     <Button size="xs" variant="primary">
-                      {isAr ? 'فتح الصفقة' : 'Open Deal'}
+                      {tx('dealsList.openDeal')}
                     </Button>
                   </div>
                 </div>
@@ -522,10 +498,10 @@ export default function DealsListPage() {
                 disabled={pageNumber <= 1}
                 onClick={() => setPageNumber((p) => p - 1)}
               >
-                {isAr ? 'السابق' : 'Previous'}
+                {tx('common.previous')}
               </Button>
               <span className="text-xs text-slate-500 font-mono">
-                {isAr ? `${pageNumber} من ${data.totalPages}` : `${pageNumber} / ${data.totalPages}`}
+                {tx('myOffers.pagenumberTotalpages', { pageNumber, totalPages: data.totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -534,7 +510,7 @@ export default function DealsListPage() {
                 disabled={pageNumber >= data.totalPages}
                 onClick={() => setPageNumber((p) => p + 1)}
               >
-                {isAr ? 'التالي' : 'Next'}
+                {tx('common.next')}
               </Button>
             </div>
           )}

@@ -22,11 +22,11 @@ import { formatDateTime } from '../../utils/format'
 const TERMINAL = ['Accepted', 'Rejected', 'Cancelled']
 
 const STATUS_META = {
-  PendingSupplierResponse: { ar: 'بانتظار رد المورد', en: 'Pending supplier response', variant: 'warning' },
-  CounterofferPendingBuyerResponse: { ar: 'عرض مضاد بانتظار رد المشتري', en: 'Counteroffer pending buyer', variant: 'info' },
-  Accepted: { ar: 'تم القبول', en: 'Accepted', variant: 'success' },
-  Rejected: { ar: 'مرفوض', en: 'Rejected', variant: 'error' },
-  Cancelled: { ar: 'ملغي من المشتري', en: 'Cancelled by buyer', variant: 'navy' },
+  PendingSupplierResponse: { key: 'negotiationDetail.status.PendingSupplierResponse', variant: 'warning' },
+  CounterofferPendingBuyerResponse: { key: 'negotiationDetail.status.CounterofferPendingBuyerResponse', variant: 'info' },
+  Accepted: { key: 'negotiationDetail.status.Accepted', variant: 'success' },
+  Rejected: { key: 'negotiationDetail.status.Rejected', variant: 'error' },
+  Cancelled: { key: 'negotiationDetail.status.Cancelled', variant: 'navy' },
 }
 
 function NoteHint({ text, lang }) {
@@ -39,6 +39,7 @@ function NoteHint({ text, lang }) {
 }
 
 function ActionModal({ isOpen, title, onClose, error, isAr, confirmLabel, confirmVariant = 'primary', pending, confirmDisabled, onConfirm, children }) {
+  const { t } = useTranslation()
   return (
     <Modal isOpen={isOpen} onClose={pending ? () => {} : onClose} title={title}>
       <div className="space-y-4 text-xs" dir={isAr ? 'rtl' : 'ltr'}>
@@ -46,7 +47,7 @@ function ActionModal({ isOpen, title, onClose, error, isAr, confirmLabel, confir
         {children}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" size="sm" onClick={onClose} disabled={pending}>
-            {isAr ? 'تراجع' : 'Back'}
+            {t('negotiationDetail.back')}
           </Button>
           <Button variant={confirmVariant} size="sm" loading={pending} disabled={pending || confirmDisabled} onClick={onConfirm}>
             {confirmLabel}
@@ -61,9 +62,8 @@ export default function NegotiationDetailPage() {
   const fmt = useFormat()
   const unitLabel = useUnitLabel()
   const { negotiationId } = useParams()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const t = (ar, en) => (isAr ? ar : en)
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -94,7 +94,7 @@ export default function NegotiationDetailPage() {
     const detail = err?.problem?.detail || err?.message || fallback
     if (err?.status === 409) {
       setActionType(null)
-      toast.error(t('تم تحديث هذا التفاوض. راجع آخر حالة ثم حاول مرة أخرى.', 'This negotiation was updated. Review the latest state and try again.'))
+      toast.error(t('negotiationDetail.thisNegotiationWasUpdated'))
       invalidate()
     } else {
       setActionError(detail)
@@ -116,7 +116,7 @@ export default function NegotiationDetailPage() {
         deliveryLeadTimeDays: neg?.deliveryLeadTimeDays,
         notes: counterNotes.trim() || null,
       }),
-    onSuccess: () => done(t('تم إرسال العرض المضاد', 'Counteroffer sent')),
+    onSuccess: () => done(t('negotiationDetail.counterofferSent')),
     onError: onActionError('Failed to submit counteroffer'),
   })
 
@@ -125,7 +125,7 @@ export default function NegotiationDetailPage() {
     onSuccess: (res) => {
       // Use ONLY dealId. `res.id` is the negotiation's id, not the deal's.
       const dealId = res?.dealId
-      done(t('تم قبول العرض وإنشاء الصفقة', 'Offer accepted and deal created'))
+      done(t('rfqDetail.offerAcceptedAndDeal'))
       if (dealId) navigate(`/deals/${dealId}`)
     },
     onError: onActionError('Failed to accept offer'),
@@ -133,13 +133,13 @@ export default function NegotiationDetailPage() {
 
   const rejectMutation = useMutation({
     mutationFn: () => negotiationService.reject(negotiationId, { reason: rejectReason.trim() || null }),
-    onSuccess: () => done(t('تم رفض العرض', 'Offer rejected'), 'info'),
+    onSuccess: () => done(t('rfqDetail.offerRejected'), 'info'),
     onError: onActionError('Failed to reject offer'),
   })
 
   const cancelMutation = useMutation({
     mutationFn: () => negotiationService.cancel(negotiationId),
-    onSuccess: () => done(t('تم إلغاء التفاوض', 'Negotiation cancelled'), 'info'),
+    onSuccess: () => done(t('negotiationDetail.negotiationCancelled'), 'info'),
     onError: onActionError('Failed to cancel negotiation'),
   })
 
@@ -149,9 +149,9 @@ export default function NegotiationDetailPage() {
     return (
       <div className="p-8 text-center bg-white rounded-3xl border border-slate-200">
         <AlertCircle size={48} className="mx-auto text-red-500 mb-3" />
-        <h2 className="text-xl font-bold text-slate-800">{t('لم يتم العثور على التفاوض', 'Negotiation not found')}</h2>
+        <h2 className="text-xl font-bold text-slate-800">{t('negotiationDetail.negotiationNotFound')}</h2>
         <Button as={Link} to="/negotiations" variant="outline" size="sm" className="mt-4">
-          {t('العودة للمفاوضات', 'Back to negotiations')}
+          {t('negotiationDetail.backToNegotiations')}
         </Button>
       </div>
     )
@@ -159,7 +159,7 @@ export default function NegotiationDetailPage() {
 
   /* ---------- derived state (all from the real API fields) ---------- */
   const statusKey = neg.statusName || String(neg.status)
-  const statusInfo = STATUS_META[statusKey] || { ar: statusKey, en: statusKey, variant: 'navy' }
+  const statusInfo = STATUS_META[statusKey] || { key: null, variant: 'navy' }
   const isTerminal = TERMINAL.includes(statusKey)
 
   // Whose turn: the side that did NOT make the last action.
@@ -188,20 +188,20 @@ export default function NegotiationDetailPage() {
   const close = () => setActionType(null)
 
   const waitingText = isMyTurn
-    ? t('دورك الآن: يمكنك القبول أو الرفض أو تقديم عرض مضاد.', 'Your turn: accept, reject or send a counteroffer.')
-    : t('بانتظار رد الطرف الآخر.', 'Waiting for the other party.')
+    ? t('negotiationDetail.yourTurnAcceptReject')
+    : t('negotiationDetail.waitingForTheOther')
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <Link to="/negotiations" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1266D6] hover:text-[#06245B] transition-colors">
           {isAr ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
-          <span>{t('العودة للمفاوضات', 'Back to negotiations')}</span>
+          <span>{t('negotiationDetail.backToNegotiations')}</span>
         </Link>
 
         {neg.dealId ? (
           <Button as={Link} to={`/deals/${neg.dealId}`} variant="primary" size="sm" icon={<Handshake size={14} />}>
-            {t('عرض الصفقة', 'View deal')}
+            {t('negotiationDetail.viewDeal')}
           </Button>
         ) : (
           neg.dealNumber && <span className="text-xs font-mono font-bold text-slate-500">{neg.dealNumber}</span>
@@ -214,62 +214,62 @@ export default function NegotiationDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-xs font-mono font-bold text-slate-400">{neg.negotiationNumber}</span>
-              <Badge variant={statusInfo.variant}>{isAr ? statusInfo.ar : statusInfo.en}</Badge>
-              <span className="text-xs text-slate-500 font-medium">{t(`الجولة ${round}`, `Round ${round}`)}</span>
+              <Badge variant={statusInfo.variant}>{statusInfo.key ? t(statusInfo.key) : statusKey}</Badge>
+              <span className="text-xs text-slate-500 font-medium">{t('negotiationDetail.roundRound', { round })}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B]">{prodName}</h1>
             {neg.productSku && <p className="text-xs text-slate-400 font-mono mt-1">SKU: {neg.productSku}</p>}
           </div>
 
           <div className="bg-[#EAF4FF]/60 rounded-2xl p-4 border border-[#1266D6]/20 text-start sm:text-end shrink-0">
-            <span className="text-xs text-slate-500 block">{t('السعر الحالي', 'Current price')}</span>
+            <span className="text-xs text-slate-500 block">{t('negotiationDetail.currentPrice')}</span>
             <span className="text-xl font-extrabold text-[#06245B]">
               {fmt.currency(price, neg.currency)}
               {unit && <span className="text-xs font-normal text-slate-400"> / {unit}</span>}
             </span>
             <span className="text-xs font-semibold text-slate-600 block mt-0.5">
-              {t('الكمية:', 'Qty:')} {fmt.number(qty)} {unit}
+              {t('rfqDetail.qty')} {fmt.number(qty)} {unit}
             </span>
             <span className="text-xs font-bold text-[#1266D6] block mt-1">
-              {t('الإجمالي:', 'Total:')} {fmt.currency(total, neg.currency)}
+              {t('negotiationDetail.total')} {fmt.currency(total, neg.currency)}
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-6 text-xs">
           <div>
-            <span className="text-slate-400 block mb-1">{t('المشتري', 'Buyer')}</span>
+            <span className="text-slate-400 block mb-1">{t('deal.buyer')}</span>
             <span className="font-bold text-[#06245B] text-sm flex items-center gap-1.5">
               <Building2 size={14} className="text-[#1266D6]" />
               {neg.buyerCompanyName}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 block mb-1">{t('المورد', 'Supplier')}</span>
+            <span className="text-slate-400 block mb-1">{t('deal.supplier')}</span>
             <span className="font-bold text-[#06245B] text-sm flex items-center gap-1.5">
               <Building2 size={14} className="text-emerald-600" />
               {neg.supplierCompanyName}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 block mb-1">{t('مدة التوريد', 'Lead time')}</span>
+            <span className="text-slate-400 block mb-1">{t('negotiationDetail.leadTime')}</span>
             <span className="font-semibold text-slate-800 flex items-center gap-1.5">
               <Calendar size={14} className="text-slate-400" />
-              {neg.deliveryLeadTimeDays ? t(`${neg.deliveryLeadTimeDays} يوم`, `${neg.deliveryLeadTimeDays} days`) : t('غير محددة', 'Not specified')}
+              {neg.deliveryLeadTimeDays ? t('negotiationDetail.deliveryleadtimedaysDays', { deliveryLeadTimeDays: neg.deliveryLeadTimeDays }) : t('negotiationDetail.notSpecified')}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 block mb-1">{t('عنوان التسليم', 'Delivery address')}</span>
+            <span className="text-slate-400 block mb-1">{t('rfq.deliveryAddress')}</span>
             <span className="font-semibold text-slate-800 flex items-center gap-1.5">
               <MapPin size={14} className="text-slate-400" />
-              {neg.deliveryAddress || t('حسب الاتفاق', 'To be agreed')}
+              {neg.deliveryAddress || t('negotiationDetail.toBeAgreed')}
             </span>
           </div>
         </div>
 
         {neg.rejectionReason && (
           <p className="mt-4 text-xs text-red-700 bg-red-50 border border-red-100 rounded-xl p-3">
-            <strong>{t('سبب الرفض: ', 'Rejection reason: ')}</strong>
+            <strong>{t('negotiationDetail.rejectionReason')}</strong>
             {neg.rejectionReason}
           </p>
         )}
@@ -282,19 +282,19 @@ export default function NegotiationDetailPage() {
               {isMyTurn && (
                 <>
                   <Button variant="outline" size="sm" onClick={openCounter} disabled={busy}>
-                    {t('عرض مضاد', 'Counteroffer')}
+                    {t('negotiationDetail.counteroffer')}
                   </Button>
                   <Button variant="primary" size="sm" onClick={() => open('accept')} disabled={busy}>
-                    {t('قبول العرض', 'Accept offer')}
+                    {t('offer.accept')}
                   </Button>
                   <Button variant="danger" size="sm" onClick={() => open('reject')} disabled={busy}>
-                    {t('رفض', 'Reject')}
+                    {t('admin.reject')}
                   </Button>
                 </>
               )}
               {canCancel && (
                 <Button variant="ghost" size="sm" onClick={() => open('cancel')} disabled={busy}>
-                  {t('إلغاء التفاوض', 'Cancel negotiation')}
+                  {t('negotiationDetail.cancelNegotiation')}
                 </Button>
               )}
             </div>
@@ -306,7 +306,7 @@ export default function NegotiationDetailPage() {
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-4">
         <h3 className="font-extrabold text-[#06245B] text-lg flex items-center gap-2">
           <Clock size={18} className="text-[#1266D6]" />
-          <span>{t('سجل الجولات', 'Negotiation history')}</span>
+          <span>{t('negotiationDetail.negotiationHistory')}</span>
         </h3>
 
         <div className="space-y-4 pt-2">
@@ -321,9 +321,9 @@ export default function NegotiationDetailPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#06245B] px-2 py-0.5 rounded bg-white border border-slate-200">
-                      {t(`الجولة ${rev.revisionNumber}`, `Round ${rev.revisionNumber}`)}
+                      {t('negotiationDetail.roundRevisionnumber', { revisionNumber: rev.revisionNumber })}
                     </span>
-                    <span className="font-semibold text-slate-700">{byBuyer ? t('المشتري', 'Buyer') : t('المورد', 'Supplier')}</span>
+                    <span className="font-semibold text-slate-700">{byBuyer ? t('deal.buyer') : t('deal.supplier')}</span>
                     <Avatar userId={rev.proposedByUserId} src={rev.proposedByAvatarUrl} size="xs" />
                   </div>
                   <span className="text-slate-400 font-mono">{formatDateTime(rev.createdAtUtc)}</span>
@@ -331,22 +331,22 @@ export default function NegotiationDetailPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
                   <div>
-                    <span className="text-slate-400 block">{t('سعر الوحدة', 'Unit price')}</span>
+                    <span className="text-slate-400 block">{t('quote.compare.unitPrice')}</span>
                     <strong className="text-slate-800 text-sm">{fmt.currency(rev.unitPrice, neg.currency)}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">{t('الكمية', 'Quantity')}</span>
+                    <span className="text-slate-400 block">{t('rfq.quantity')}</span>
                     <strong className="text-slate-800 text-sm">{fmt.number(rev.quantity)} {unit}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">{t('الإجمالي', 'Total')}</span>
+                    <span className="text-slate-400 block">{t('po.card.total')}</span>
                     <strong className="text-[#1266D6] text-sm">{fmt.currency(revTotal, neg.currency)}</strong>
                   </div>
                 </div>
 
                 {rev.notes && (
                   <p className="text-xs text-slate-600 bg-white/70 p-2.5 rounded-xl border border-slate-100">
-                    <strong>{t('ملاحظات: ', 'Notes: ')}</strong>
+                    <strong>{t('negotiationDetail.notes')}</strong>
                     {rev.notes}
                   </p>
                 )}
@@ -359,27 +359,27 @@ export default function NegotiationDetailPage() {
       {/* Modals */}
       <ActionModal
         isOpen={actionType === 'counter'}
-        title={t('تقديم عرض مضاد', 'Submit counteroffer')}
+        title={t('negotiationDetail.submitCounteroffer')}
         onClose={close}
         error={actionError}
         isAr={isAr}
         pending={counterMutation.isPending}
         confirmDisabled={!(Number(counterPrice) > 0) || !(Number(counterQty) > 0) || Boolean(negotiationNoteError(counterNotes))}
-        confirmLabel={t('إرسال العرض المضاد', 'Send counteroffer')}
+        confirmLabel={t('negotiationDetail.sendCounteroffer')}
         onConfirm={() => counterMutation.mutate()}
       >
         <div>
           <label className="block font-bold text-[#06245B] mb-1">
-            {t('سعر الوحدة الجديد', 'New unit price')} ({neg.currency})
+            {t('negotiationDetail.newUnitPrice')} ({neg.currency})
           </label>
           <NumberField value={counterPrice} onChange={setCounterPrice} min={0.01} step={1} decimals={2} suffix={neg.currency} />
         </div>
         <div>
-          <label className="block font-bold text-[#06245B] mb-1">{t('الكمية', 'Quantity')} {unit && `(${unit})`}</label>
+          <label className="block font-bold text-[#06245B] mb-1">{t('rfq.quantity')} {unit && `(${unit})`}</label>
           <NumberField value={counterQty} onChange={setCounterQty} min={1} step={1} decimals={2} suffix={unit} />
         </div>
         <div>
-          <label className="block font-bold text-[#06245B] mb-1">{t('ملاحظات (اختياري)', 'Notes (optional)')}</label>
+          <label className="block font-bold text-[#06245B] mb-1">{t('order.modal.notes')}</label>
           <textarea rows={2} value={counterNotes} maxLength={NEGOTIATION_NOTE_MAX} onChange={(e) => setCounterNotes(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
           <NoteHint text={counterNotes} lang={language} />
         </div>
@@ -387,36 +387,33 @@ export default function NegotiationDetailPage() {
 
       <ActionModal
         isOpen={actionType === 'accept'}
-        title={t('تأكيد قبول العرض', 'Confirm acceptance')}
+        title={t('negotiationDetail.confirmAcceptance')}
         onClose={close}
         error={actionError}
         isAr={isAr}
         pending={acceptMutation.isPending}
-        confirmLabel={t('تأكيد القبول', 'Confirm accept')}
+        confirmLabel={t('negotiationDetail.confirmAccept')}
         onConfirm={() => acceptMutation.mutate()}
       >
         <p className="text-slate-600 leading-relaxed">
-          {t(
-            `هتقبل العرض بسعر ${fmt.currency(price, neg.currency)} للكمية ${fmt.number(qty)}. هيتعمل طلب، وأمر الشراء بيبقى رسمي لما الطرفين يأكدوه. تكمّل؟`,
-            `You are accepting ${fmt.currency(price, neg.currency)} × ${fmt.number(qty)}. This creates an order; the purchase order becomes official when both parties confirm it. Continue?`
-          )}
+          {t('negotiationDetail.youAreAcceptingCurrency', { currency: fmt.currency(price, neg.currency), qty: fmt.number(qty) })}
         </p>
       </ActionModal>
 
       <ActionModal
         isOpen={actionType === 'reject'}
-        title={t('رفض العرض', 'Reject offer')}
+        title={t('offer.reject')}
         onClose={close}
         error={actionError}
         isAr={isAr}
         confirmVariant="danger"
         pending={rejectMutation.isPending}
-        confirmLabel={t('تأكيد الرفض', 'Confirm reject')}
+        confirmLabel={t('negotiationDetail.confirmReject')}
         confirmDisabled={Boolean(negotiationNoteError(rejectReason))}
         onConfirm={() => rejectMutation.mutate()}
       >
         <div>
-          <label className="block font-bold text-[#06245B] mb-1">{t('سبب الرفض (اختياري)', 'Reason (optional)')}</label>
+          <label className="block font-bold text-[#06245B] mb-1">{t('negotiationDetail.reasonOptional')}</label>
           <textarea rows={2} value={rejectReason} maxLength={NEGOTIATION_NOTE_MAX} onChange={(e) => setRejectReason(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-300" />
           <NoteHint text={rejectReason} lang={language} />
         </div>
@@ -424,17 +421,17 @@ export default function NegotiationDetailPage() {
 
       <ActionModal
         isOpen={actionType === 'cancel'}
-        title={t('إلغاء التفاوض', 'Cancel negotiation')}
+        title={t('negotiationDetail.cancelNegotiation')}
         onClose={close}
         error={actionError}
         isAr={isAr}
         confirmVariant="danger"
         pending={cancelMutation.isPending}
-        confirmLabel={t('تأكيد الإلغاء', 'Confirm cancel')}
+        confirmLabel={t('negotiationDetail.confirmCancel')}
         onConfirm={() => cancelMutation.mutate()}
       >
         <p className="text-slate-600">
-          {t('لا يمكن استئناف التفاوض بعد إلغائه. هل تريد المتابعة؟', 'A cancelled negotiation cannot be resumed. Continue?')}
+          {t('negotiationDetail.aCancelledNegotiationCannot')}
         </p>
       </ActionModal>
     </div>
