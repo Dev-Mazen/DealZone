@@ -29,7 +29,7 @@ vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: {
 const product = {
   id: 'product-1', categoryId: 'category-1', nameAr: 'حديد تسليح', nameEn: 'Rebar',
   sku: 'RB-1', unit: 'ton', pricingMode: 'Fixed', unitPrice: 500, minimumOrderQuantity: 2,
-  availableQuantity: 20, deliveryLeadTimeDays: 7, descriptionEn: 'Original description', isActive: true,
+  availableQuantity: 20, deliveryLeadTimeDays: 7, descriptionEn: 'Original description', imageUrlsJson: null, isActive: true,
 }
 
 async function mount() {
@@ -101,7 +101,7 @@ describe('product drawer initialization', () => {
     await waitFor(() => expect(catalogService.updateProduct).toHaveBeenCalledExactlyOnceWith('product-1', {
       categoryId: 'category-1', nameAr: 'حديد تسليح', nameEn: 'Updated rebar', sku: 'RB-1', unit: 'ton',
       pricingMode: 1, unitPrice: 500, minimumOrderQuantity: 2, availableQuantity: 20,
-      deliveryLeadTimeDays: 7, specifications: undefined, descriptionAr: undefined, descriptionEn: 'Original description',
+      deliveryLeadTimeDays: 7, specifications: undefined, descriptionAr: undefined, descriptionEn: 'Original description', imageUrlsJson: null,
     }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })

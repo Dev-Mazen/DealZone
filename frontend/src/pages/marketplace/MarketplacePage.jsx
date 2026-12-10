@@ -26,6 +26,8 @@ import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
 import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
+import ProductImages from '../../components/catalog/ProductImages'
+import { parseProductImages } from '../../shared/api/services/photoService'
 import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { formatDate } from '../../utils/format'
@@ -126,6 +128,7 @@ const ProductCard = memo(function ProductCard({
   return (
     <article className="bg-white rounded-3xl border border-slate-200/80 p-5 hover:border-[#1266D6] hover:shadow-md transition-all duration-200 flex flex-col justify-between group h-full">
       <div>
+        <ProductImages images={parseProductImages(product.imageUrlsJson)} className="mb-3" />
         <div className="flex items-center justify-between gap-2 mb-3">
           {category ? (
             <span className="text-xs font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 truncate">

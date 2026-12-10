@@ -21,6 +21,9 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
+import { photoService, parseProductImages, publicPhotoUrl } from '../../shared/api/services/photoService'
+import ProductImagesField from '../../components/catalog/ProductImagesField'
+import ProductImages from '../../components/catalog/ProductImages'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
@@ -57,6 +60,7 @@ const EMPTY_FORM = {
   specifications: '',
   descriptionAr: '',
   descriptionEn: '',
+  images: [], // public photo paths (CatalogProduct.ImageUrlsJson); optional
 }
 
 // أسماء حقول الـ API -> أسماء حقول الفورم (لعرض أخطاء السيرفر تحت الحقل الصح)
@@ -125,6 +129,16 @@ function validate(f, t) {
   return e
 }
 
+/** The stored paths of a product's images (kept as the API sends them, e.g. /api/v1/company-photos/<id>). */
+function parseImagePaths(json) {
+  try {
+    const list = JSON.parse(json || '[]')
+    return Array.isArray(list) ? list.filter((p) => typeof p === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 function buildInitial(editing, preset, categories) {
   if (editing) {
     return {
@@ -141,6 +155,7 @@ function buildInitial(editing, preset, categories) {
       specifications: editing.specifications || '',
       descriptionAr: editing.descriptionAr || '',
       descriptionEn: editing.descriptionEn || '',
+      images: parseImagePaths(editing.imageUrlsJson),
     }
   }
   const base = { ...EMPTY_FORM, ...(preset || {}) }
@@ -164,6 +179,7 @@ function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf
 
   return (
     <article className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm">
+      <ProductImages images={(form.images || []).map(publicPhotoUrl)} className="mb-3" />
       <div className="flex items-center justify-between gap-2 mb-3">
         {categoryLabel ? (
           <span className="text-xs font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 truncate">{categoryLabel}</span>
@@ -255,6 +271,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const [formError, setFormError] = useState(null)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [descOpen, setDescOpen] = useState(!!(initial.descriptionAr || initial.descriptionEn))
+  const [imagesBusy, setImagesBusy] = useState(false)
   const addAnotherRef = useRef(false)
 
   const queryClient = useQueryClient()
@@ -302,6 +319,8 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
     mutationFn: ({ id, data }) => catalogService.updateProduct(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['catalog'] })
+      // photos the product no longer shows are not needed any more
+      initial.images.filter((p) => !form.images.includes(p)).forEach((p) => photoService.deleteMine(p.split('/').pop()).catch(() => {}))
       onSaved({ editing: true, addAnother: false, form })
     },
     onError: onSaveError,
@@ -309,7 +328,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const isSaving = createMutation.isPending || updateMutation.isPending
 
   const submit = (addAnother = false) => {
-    if (isSaving) return
+    if (isSaving || imagesBusy) return
     addAnotherRef.current = addAnother
     setSubmitted(true)
     setFormError(null)
@@ -335,6 +354,8 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
       specifications: form.specifications.trim() || undefined,
       descriptionAr: form.descriptionAr.trim() || undefined,
       descriptionEn: form.descriptionEn.trim() || undefined,
+      // always sent (null = no photos), because an update replaces the whole list
+      imageUrlsJson: form.images.length ? JSON.stringify(form.images) : null,
     }
     if (editing) updateMutation.mutate({ id: editing.id, data: payload })
     else createMutation.mutate(payload)
@@ -567,6 +588,13 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                   />
                   <Counter value={form.specifications} max={2000} />
                 </FormField>
+
+                <ProductImagesField
+                  value={form.images}
+                  onChange={(images) => setField('images', images)}
+                  onBusyChange={setImagesBusy}
+                  disabled={isSaving}
+                />
 
                 <button
                   type="button"
@@ -921,6 +949,7 @@ export default function SupplierProductsPage() {
                 className={`bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between hover:border-[#1266D6] hover:shadow-md transition-all ${active ? '' : 'opacity-70'}`}
               >
                 <div>
+                  <ProductImages images={parseProductImages(p.imageUrlsJson)} className="mb-3" />
                   <div className="flex items-center justify-between gap-2 mb-3">
                     {category ? (
                       <span className="text-xs font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 truncate">{category}</span>
