@@ -312,7 +312,7 @@ public class SectorAdminService : ISectorAdminService
 
         var companies = await ConsentingCompaniesAsync(sector.Id, ct);
         var told = (await _db.SectorOpenNotices.AsNoTracking().Where(n => n.SectorId == sector.Id).Select(n => n.CompanyId).ToListAsync(ct)).ToHashSet();
-        var args = new Dictionary<string, string> { ["sectorAr"] = sector.NameAr, ["sectorEn"] = sector.NameEn };
+        var args = new Dictionary<string, string> { ["sector.ar"] = sector.NameAr, ["sector.en"] = sector.NameEn };
         var notified = 0;
 
         foreach (var company in companies)

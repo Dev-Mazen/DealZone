@@ -233,8 +233,8 @@ public class SectorOpeningTests
 
         var n = await _db.Notifications.AsNoTracking().SingleAsync(x => x.UserId == user.Id);
         Assert.Equal("notif.sectorOpened.supplier", n.TemplateKey);
-        var ar = DealZone.Application.Common.Localization.BackendText.Get(n.TemplateKey + ".title", "ar", new Dictionary<string, string> { ["sectorAr"] = "معادن", ["sectorEn"] = "Metals" });
-        var en = DealZone.Application.Common.Localization.BackendText.Get(n.TemplateKey + ".title", "en", new Dictionary<string, string> { ["sectorAr"] = "معادن", ["sectorEn"] = "Metals" });
+        var ar = DealZone.Application.Common.Localization.BackendText.Get(n.TemplateKey + ".title", "ar", new Dictionary<string, string> { ["sector.ar"] = "معادن", ["sector.en"] = "Metals" });
+        var en = DealZone.Application.Common.Localization.BackendText.Get(n.TemplateKey + ".title", "en", new Dictionary<string, string> { ["sector.ar"] = "معادن", ["sector.en"] = "Metals" });
         Assert.Contains("معادن", ar);
         Assert.Contains("Metals", en);
         Assert.True(EmailEventPolicy.ShouldEmail(NotificationType.SectorOpened));

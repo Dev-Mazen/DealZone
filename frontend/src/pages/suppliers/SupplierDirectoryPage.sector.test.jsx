@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { companyService } from '../../shared/api/services/companyService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useUIStore } from '../../store/uiStore'
+import { useAuthStore } from '../../store/authStore'
 import SupplierDirectoryPage from './SupplierDirectoryPage'
 
 vi.mock('../../shared/api/services/companyService', () => ({ companyService: { getSuppliers: vi.fn() } }))
@@ -36,6 +37,7 @@ describe.each([
   beforeEach(() => {
     vi.clearAllMocks()
     useUIStore.setState({ language: lang })
+    useAuthStore.setState({ isAuthenticated: true })
     catalogService.getCategories.mockResolvedValue(categories)
     companyService.getSuppliers.mockResolvedValue({ items: [supplier], totalCount: 1, totalPages: 1 })
   })
@@ -55,5 +57,17 @@ describe.each([
     expect(screen.queryByText('Cotton Co')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: cta })).toHaveAttribute('href', '/rfqs/create?catId=m')
     expect(companyService.getSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('a visitor with no account gets register-as-buyer/supplier and the sector page link instead (no data is collected)', async () => {
+    useAuthStore.setState({ isAuthenticated: false })
+    mount()
+    await screen.findByText('Cotton Co')
+    await userEvent.selectOptions(screen.getAllByRole('combobox')[0], 'METALS')
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: lang === 'en' ? 'Register as a buyer' : 'سجّل كمشتري' })).toHaveAttribute('href', '/register?type=buyer')
+    expect(screen.getByRole('link', { name: lang === 'en' ? 'Register as a supplier' : 'سجّل كمورد' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: lang === 'en' ? 'About this sector' : 'اعرف أكتر عن القطاع' })).toHaveAttribute('href', '/sectors/METALS')
+    expect(screen.queryByRole('link', { name: cta })).not.toBeInTheDocument()
   })
 })

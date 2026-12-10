@@ -196,10 +196,10 @@
   "dispute.outcome.CancelDeal": "the order is cancelled",
   "dispute.outcome.ReturnToStatus": "the order was returned to an earlier status",
   "terms.directPurchase.standard": "Standard direct-order terms: the supplier confirms price and availability, then both parties confirm this purchase order.",
-  "notif.sectorOpened.supplier.title": "The {sectorEn} sector is now open",
+  "notif.sectorOpened.supplier.title": "The {sector} sector is now open",
   "notif.sectorOpened.supplier.message": "The sector you were waiting for is open on DealZone. Your listed products are now visible in the marketplace, and verified suppliers receive matching RFQs.",
-  "notif.sectorOpened.buyer.title": "The {sectorEn} sector is now open",
+  "notif.sectorOpened.buyer.title": "The {sector} sector is now open",
   "notif.sectorOpened.buyer.message": "The sector you were waiting for is open on DealZone. You can now send a request for quotation and receive offers from verified suppliers.",
-  "notif.sectorOpened.rfq.title": "{sectorEn} is open: do you still need request {number}?",
+  "notif.sectorOpened.rfq.title": "{sector} is open: do you still need request {number}?",
   "notif.sectorOpened.rfq.message": "Your request {number} was saved while the sector was closed. Open it and confirm that you still need it, and we will send it to the verified suppliers."
 }

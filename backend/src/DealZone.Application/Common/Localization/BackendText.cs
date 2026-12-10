@@ -29,8 +29,17 @@ public static class BackendText
         if (!table.TryGetValue(key, out var text) && !Tables.Value[English].TryGetValue(key, out text))
             return key;
         if (args is null) return text;
-        foreach (var (name, value) in args)
+        var lang2 = Normalize(lang);
+        foreach (var (rawName, value) in args)
         {
+            // A per-language argument is written "name.ar" / "name.en" and fills {name} only for that language
+            // (data such as a sector's own Arabic and English names).
+            var name = rawName;
+            if (rawName.EndsWith(".ar", StringComparison.Ordinal) || rawName.EndsWith(".en", StringComparison.Ordinal))
+            {
+                if (!rawName.EndsWith("." + lang2, StringComparison.Ordinal)) continue;
+                name = rawName[..^3];
+            }
             // A value written as "@some.key" is itself translated (e.g. "@orderStatus.Delivered").
             var rendered = value is { Length: > 1 } && value[0] == '@' ? Get(value[1..], lang) : value ?? string.Empty;
             text = text.Replace("{" + name + "}", rendered, StringComparison.Ordinal);
