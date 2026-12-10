@@ -472,6 +472,10 @@ public class NegotiationService : INegotiationService
             throw new ConflictException($"Cannot accept a negotiation in '{negotiation.Status}' status.");
         }
 
+        // Sector gate: a NEW deal cannot start in a closed sector. Deals already confirmed are never touched by the gate.
+        if (await SectorGate.IsCategoryClosedAsync(_context, negotiation.CatalogProduct.CategoryId, cancellationToken))
+            throw new ConflictException("This sector is closed, so a new deal cannot be started.").WithCode(ErrorCodes.SectorClosed);
+
         negotiation.Status = ProductNegotiationStatus.Accepted;
         negotiation.RespondedAtUtc = now;
         negotiation.LastActionByCompanyId = company.Id;

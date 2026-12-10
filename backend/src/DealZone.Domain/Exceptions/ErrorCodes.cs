@@ -37,6 +37,9 @@ public static class ErrorCodes
     /// <summary>Phase 3.5: the chosen sector is not a sector (root category) of the sector table.</summary>
     public const string SectorInvalid = "sector.invalid";
 
+    /// <summary>The sector is closed: no NEW deal (accepting an offer or a negotiation) can start. Existing deals are never blocked.</summary>
+    public const string SectorClosed = "sector.closed";
+
     /// <summary>A product or RFQ item uses a category outside the sector the company chose at onboarding.</summary>
     public const string CategoryOutsideCompanySector = "category.outsideCompanySector";
 
