@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -7,6 +7,7 @@ import { catalogService } from '../../shared/api/services/catalogService'
 import { companyService } from '../../shared/api/services/companyService'
 import { authService } from '../../shared/api/services/authService'
 import { useUIStore } from '../../store/uiStore'
+import { useAuthStore } from '../../store/authStore'
 import CompanyOnboardingPage from './CompanyOnboardingPage'
 
 vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getCategories: vi.fn() } }))
@@ -35,8 +36,7 @@ function mount() {
 async function fillRest(user, lang) {
   const byLabel = (re) => screen.getAllByLabelText(re)[0]
   const en = lang === 'en'
-  await user.type(byLabel(en ? /legal name/i : /الاسم القانوني/), 'Nile Metals LLC')
-  await user.type(byLabel(en ? /trade name/i : /الاسم التجاري/), 'Nile Metals')
+  await user.type(byLabel(en ? /company name/i : /اسم الشركة/), 'Nile Metals')
   await user.selectOptions(document.querySelector('select'), 'Cairo')
   const textInputs = document.querySelectorAll('input[name="city"], input[name="addressLine1"], input[name="corporateEmail"], input[name="corporatePhone"]')
   const values = { city: 'Cairo', addressLine1: 'Industrial zone 5', corporateEmail: 'a@test.local', corporatePhone: '01012345678' }
@@ -54,6 +54,7 @@ describe.each([
     catalogService.getCategories.mockResolvedValue(cats)
     companyService.create.mockResolvedValue({ id: 'c1' })
     authService.me.mockResolvedValue({ id: 'u1' })
+    useAuthStore.setState({ user: null })
   })
 
   it('lists closed sectors with a coming-soon badge and they can be selected', async () => {
@@ -93,5 +94,86 @@ describe.each([
     await user.click(screen.getByRole('button', { name: lang === 'en' ? /proceed|save/i : /حفظ/ }))
     await waitFor(() => expect(companyService.create).toHaveBeenCalled())
     expect(companyService.create.mock.calls[0][0]).toMatchObject({ sectorId: 'f', notifyOnSectorOpen: false })
+  })
+})
+
+describe.each([
+  ['en', 'Supplier', 'Do you issue invoices?', 'Under 1 year', '10+ years', 'Yes', /legal name/i, /company name/i],
+  ['ar', 'Supplier', 'بتصدّر فواتير؟', 'أقل من سنة', 'أكتر من ١٠ سنين', 'أيوه', /الاسم القانوني/, /اسم الشركة/],
+])('CompanyOnboardingPage simplified sign-up (%s)', (lang, _t, invoicesLabel, lt1, y10, yes, legalRe, nameRe) => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    useUIStore.setState({ language: lang })
+    catalogService.getCategories.mockResolvedValue(cats)
+    companyService.create.mockResolvedValue({ id: 'c1' })
+    authService.me.mockResolvedValue({ id: 'u1' })
+  })
+
+  const chooseTextiles = async (user) =>
+    user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'en' ? 'Textiles' : 'منسوجات') }))
+  const finish = (user) => user.click(screen.getByRole('button', { name: lang === 'en' ? /proceed|save/i : /حفظ/ }))
+
+  it('prefills email and phone from the account and takes the intent from it', async () => {
+    useAuthStore.setState({ user: { id: 'u1', email: 'owner@test.local', phoneNumber: '01012345678', accountIntent: 'Supplier' } })
+    mount()
+    await screen.findByRole('radio', { name: new RegExp(lang === 'en' ? 'Textiles' : 'منسوجات') })
+    expect(document.querySelector('input[name="corporateEmail"]')).toHaveValue('owner@test.local')
+    expect(document.querySelector('input[name="corporatePhone"]')).toHaveValue('01012345678')
+    expect(screen.getByTestId('supplier-quick-profile')).toBeInTheDocument()
+  })
+
+  it('shows one required company name and an optional legal name', async () => {
+    mount()
+    await screen.findByRole('radio', { name: new RegExp(lang === 'en' ? 'Textiles' : 'منسوجات') })
+    expect(screen.getAllByLabelText(nameRe)[0]).toBeRequired()
+    expect(screen.getAllByLabelText(legalRe)[0]).not.toBeRequired()
+  })
+
+  it('registers a buyer with no legal name and no supplier fields', async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({ user: { id: 'u1', email: 'b@test.local', phoneNumber: '01012345678', accountIntent: 'Buyer' } })
+    mount()
+    expect(screen.queryByTestId('supplier-quick-profile')).not.toBeInTheDocument()
+    await chooseTextiles(user)
+    await user.type(screen.getAllByLabelText(nameRe)[0], 'Nile Buyer')
+    await user.selectOptions(document.querySelector('select'), 'Cairo')
+    await user.type(document.querySelector('input[name="city"]'), 'Cairo')
+    await user.type(document.querySelector('input[name="addressLine1"]'), 'Industrial zone 5')
+    await finish(user)
+    await waitFor(() => expect(companyService.create).toHaveBeenCalled())
+    const payload = companyService.create.mock.calls[0][0]
+    expect(payload).toMatchObject({ tradeName: 'Nile Buyer', legalName: null, companyType: 'Buyer', corporateEmail: 'b@test.local' })
+    expect(payload).not.toHaveProperty('issuesInvoices')
+    expect(payload).not.toHaveProperty('establishedYear')
+  })
+
+  it('sends the supplier answers mapped to the company fields', async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({ user: { id: 'u1', email: 's@test.local', phoneNumber: '01012345678', accountIntent: 'Supplier' } })
+    mount()
+    await chooseTextiles(user)
+    await user.type(screen.getAllByLabelText(nameRe)[0], 'Nile Textiles')
+    await user.selectOptions(document.querySelector('select'), 'Cairo')
+    await user.type(document.querySelector('input[name="city"]'), 'Cairo')
+    await user.type(document.querySelector('input[name="addressLine1"]'), 'Industrial zone 5')
+    await user.type(document.querySelector('#supplier-min-order'), '500 m')
+    const group = screen.getByRole('group', { name: invoicesLabel })
+    await user.click(within(group).getByRole('button', { name: yes }))
+    await user.click(screen.getByRole('button', { name: y10 }))
+    expect(screen.getByRole('button', { name: y10 })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: lt1 })).toHaveAttribute('aria-pressed', 'false')
+    await finish(user)
+    await waitFor(() => expect(companyService.create).toHaveBeenCalled())
+    const payload = companyService.create.mock.calls[0][0]
+    expect(payload).toMatchObject({ companyType: 'Supplier', minimumOrder: '500 m', issuesInvoices: true, establishedYear: new Date().getFullYear() - 10 })
+    expect(payload).not.toHaveProperty('yearsActive')
+  })
+
+  it('falls back to the stored intent for older accounts', async () => {
+    localStorage.setItem('dz_user_intent', 'supplier')
+    useAuthStore.setState({ user: { id: 'u1', email: 'o@test.local' } })
+    mount()
+    expect(await screen.findByTestId('supplier-quick-profile')).toBeInTheDocument()
   })
 })

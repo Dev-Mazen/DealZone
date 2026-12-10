@@ -14,9 +14,17 @@ public class CreateCompanyRequestValidator : AbstractValidator<CreateCompanyRequ
     public CreateCompanyRequestValidator(IGovernorateDirectory? governorates = null)
     {
         _governorates = governorates;
+        // The legal name is optional: the trade name is the one required name (it is used when the legal name is left empty).
         RuleFor(x => x.LegalName)
-            .NotEmpty().WithMessage("Company legal name is required.")
             .MaximumLength(200).WithMessage("Legal name cannot exceed 200 characters.");
+
+        RuleFor(x => x.MinimumOrder)
+            .MaximumLength(60).WithMessage("Minimum order cannot exceed 60 characters.");
+
+        RuleFor(x => x.EstablishedYear)
+            .Must(y => y is null || (y >= 1900 && y <= DateTime.UtcNow.Year))
+            .WithMessage("Enter a valid founding year.")
+            .WithErrorCode(ErrorCodes.ProfileEstablishedYearInvalid);
 
         RuleFor(x => x.TradeName)
             .NotEmpty().WithMessage("Company trade name is required.")

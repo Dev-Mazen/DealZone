@@ -1,7 +1,7 @@
 namespace DealZone.Application.Companies.DTOs;
 
 public record CreateCompanyRequest(
-    string LegalName,
+    string? LegalName,
     string TradeName,
     string IndustrySector,
     string City,
@@ -17,7 +17,10 @@ public record CreateCompanyRequest(
     string? PostalCode,
     string CompanyType,
     Guid? SectorId = null,
-    bool NotifyOnSectorOpen = false);
+    bool NotifyOnSectorOpen = false,
+    string? MinimumOrder = null,
+    bool? IssuesInvoices = null,
+    int? EstablishedYear = null);
 
 public record UpdateCompanyProfileRequest(
     string TradeName,

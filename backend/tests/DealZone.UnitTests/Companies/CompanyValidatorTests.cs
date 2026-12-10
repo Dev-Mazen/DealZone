@@ -47,31 +47,55 @@ public class CompanyValidatorTests
         Assert.True(result.IsValid, string.Join("; ", result.Errors.Select(e => e.ErrorMessage)));
     }
 
+    private static CreateCompanyRequest Req(string? legal = "", string trade = "AlexSteel", string? minOrder = null, int? year = null) =>
+        new(legal, trade, "Textiles", "Cairo", "Cairo", null, null, null, null, "a@b.test", "+201001234567", "Street 1", null, null, "Supplier",
+            MinimumOrder: minOrder, IssuesInvoices: true, EstablishedYear: year);
+
     [Theory]
-    [InlineData("", "Company legal name is required.")]
-    public async Task CreateCompanyRequestValidator_MissingLegalName_ShouldFail(string legalName, string expectedMessage)
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task CreateCompany_LegalNameIsOptional(string? legal)
     {
-        var request = new CreateCompanyRequest(
-            LegalName: legalName,
-            TradeName: "AlexSteel",
-            IndustrySector: "Metals",
-            City: "Alexandria",
-            Governorate: "Alexandria",
-            Description: null,
-            Website: null,
-            TaxIdNumber: "123-456-789",
-            CommercialRegistrationNumber: "987654",
-            CorporateEmail: "procurement@alexsteel.com.eg",
-            CorporatePhone: "+2034000100",
-            AddressLine1: "Borg El Arab",
-            AddressLine2: null,
-            PostalCode: null,
-            CompanyType: "Buyer");
+        var result = await _createValidator.ValidateAsync(Req(legal));
+        Assert.True(result.IsValid, string.Join("; ", result.Errors.Select(e => e.ErrorMessage)));
+    }
 
-        var result = await _createValidator.ValidateAsync(request);
+    [Fact]
+    public async Task CreateCompany_TradeNameStaysRequired()
+    {
+        var result = await _createValidator.ValidateAsync(Req(trade: ""));
+        Assert.Contains(result.Errors, e => e.PropertyName == "TradeName");
+    }
 
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.ErrorMessage.Contains(expectedMessage));
+    [Theory]
+    [InlineData("500 m", 2020, true)]
+    [InlineData(null, null, true)]
+    [InlineData("x", 1800, false)]
+    [InlineData("x", 3000, false)]
+    public async Task CreateCompany_SupplierProfileFields_AreValidated(string? minOrder, int? year, bool valid)
+    {
+        var result = await _createValidator.ValidateAsync(Req(minOrder: minOrder, year: year));
+        Assert.Equal(valid, result.IsValid);
+    }
+
+    [Fact]
+    public async Task CreateCompany_MinimumOrderIsLengthLimited()
+    {
+        var result = await _createValidator.ValidateAsync(Req(minOrder: new string('x', 61)));
+        Assert.Contains(result.Errors, e => e.PropertyName == "MinimumOrder");
+    }
+
+    [Theory]
+    [InlineData("buyer", true)]
+    [InlineData("Supplier", true)]
+    [InlineData(null, true)]
+    [InlineData("admin", false)]
+    public async Task Register_AccountIntent_IsValidated(string? intent, bool valid)
+    {
+        var v = new DealZone.Application.Auth.Validators.RegisterRequestValidator();
+        var r = await v.ValidateAsync(new DealZone.Application.Auth.DTOs.RegisterRequest(
+            "a@b.test", "Passw0rd!x", "Name", "01001234567", "ar", intent));
+        Assert.Equal(valid, r.IsValid);
     }
 
     [Fact]

@@ -87,8 +87,11 @@ public class CompanyService : ICompanyService
         var company = new Company
         {
             CompanyType = companyType,
-            LegalName = request.LegalName.Trim(),
+            LegalName = string.IsNullOrWhiteSpace(request.LegalName) ? request.TradeName.Trim() : request.LegalName.Trim(),
             TradeName = request.TradeName.Trim(),
+            MinimumOrder = string.IsNullOrWhiteSpace(request.MinimumOrder) ? null : request.MinimumOrder.Trim(),
+            IssuesInvoices = request.IssuesInvoices,
+            EstablishedYear = request.EstablishedYear,
             IndustrySector = request.IndustrySector.Trim(),
             SectorId = sectorId,
             NotifyOnSectorOpen = notifyConsent,

@@ -33,6 +33,10 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
             .Must(EgyptianMobile.IsValid).WithMessage(EgyptianMobile.InvalidMessage).WithErrorCode(ErrorCodes.PhoneInvalid)
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber), ApplyConditionTo.CurrentValidator);
 
+        RuleFor(x => x.AccountIntent)
+            .Must(i => string.IsNullOrEmpty(i) || i.Equals("buyer", StringComparison.OrdinalIgnoreCase) || i.Equals("supplier", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Account intent must be buyer or supplier.");
+
         RuleFor(x => x.PreferredLanguage)
             .Must(lang => string.IsNullOrEmpty(lang) || lang == "ar" || lang == "en")
             .WithMessage("Preferred language must be either 'ar' or 'en'.");

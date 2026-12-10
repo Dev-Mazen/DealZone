@@ -65,7 +65,7 @@ export default function RegisterPage() {
     try {
       localStorage.setItem('dz_user_intent', accountIntent)
       const { confirmPassword: _, ...payload } = data
-      const res = await authService.register(payload)
+      const res = await authService.register({ ...payload, accountIntent })
       toast.success(
         t('register.accountCreatedPleaseCheck'),
       )

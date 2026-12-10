@@ -60,6 +60,10 @@ public class AuthService : IAuthService
             .TrimEnd('=');
     }
 
+    private static string? NormalizeIntent(string? intent) =>
+        string.Equals(intent, "supplier", StringComparison.OrdinalIgnoreCase) ? "Supplier"
+        : string.Equals(intent, "buyer", StringComparison.OrdinalIgnoreCase) ? "Buyer" : null;
+
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
     {
         var emailLower = request.Email.Trim().ToLowerInvariant();
@@ -81,6 +85,7 @@ public class AuthService : IAuthService
             FullName = request.FullName.Trim(),
             PhoneNumber = EgyptianMobile.Normalize(request.PhoneNumber),
             PreferredLanguage = string.Equals(request.PreferredLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ar",
+            AccountIntent = NormalizeIntent(request.AccountIntent),
             IsActive = true,
             IsEmailConfirmed = false,
             EmailConfirmationTokenHash = linkTokenHash,
@@ -561,7 +566,8 @@ public class AuthService : IAuthService
             user.IsSystemAdmin,
             companyDto,
             user.PreferredLanguage ?? "ar",
-            AvatarUrl.FromKey(user.AvatarKey));
+            AvatarUrl.FromKey(user.AvatarKey),
+            user.AccountIntent);
     }
 
     public Task<UserProfileResponse> UpdateUserProfileAsync(

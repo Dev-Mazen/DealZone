@@ -5,7 +5,8 @@ public record RegisterRequest(
     string Password,
     string FullName,
     string? PhoneNumber = null,
-    string? PreferredLanguage = "ar");
+    string? PreferredLanguage = "ar",
+    string? AccountIntent = null);
 
 public record RegisterResponse(
     Guid UserId,
@@ -70,7 +71,8 @@ public record UserProfileResponse(
     bool IsSystemAdmin,
     UserCompanyDto? Company,
     string PreferredLanguage = "ar",
-    string? AvatarUrl = null);
+    string? AvatarUrl = null,
+    string? AccountIntent = null);
 
 public record UpdateProfileRequest(
     string FullName,

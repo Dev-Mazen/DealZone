@@ -28,14 +28,18 @@ import { useGovernorates } from '../../hooks/useGovernorates'
 import { useSectors } from '../../hooks/useSectors'
 import { readSectorIntent, clearSectorIntent } from '../../components/sector/sectorIntent'
 import { SectorCards } from '../../components/rfq/wizard/WizardFields'
+import SupplierQuickProfile from '../../components/company/SupplierQuickProfile'
+import { supplierProfilePayload } from '../../utils/supplierProfile'
 
 const getCompanySchema = (isAr, t) =>
   z.object({
+    // The company (trade) name is the one required name; the legal name is optional.
     legalName: z
       .string()
       .trim()
-      .min(1, t('companyOnboarding.legalNameIsRequired'))
-      .min(3, t('companyOnboarding.legalNameMustBe')),
+      .min(3, t('companyOnboarding.legalNameMustBe'))
+      .or(z.literal(''))
+      .optional(),
     tradeName: z
       .string()
       .trim()
@@ -91,6 +95,14 @@ const getCompanySchema = (isAr, t) =>
       .min(5, t('companyOnboarding.addressLine1Must')),
     addressLine2: z.string().optional(),
     postalCode: z.string().optional(),
+    // Supplier-only quick answers (all optional).
+    minimumOrder: z.string().trim().max(60).optional(),
+    issuesInvoices: z.enum(['', 'yes', 'no']).optional(),
+    yearsActive: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) <= 120), t('onboarding.supplier.yearsInvalid'))
+      .optional(),
   })
 
 export default function CompanyOnboardingPage() {
@@ -102,13 +114,11 @@ export default function CompanyOnboardingPage() {
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
   const [isLoading, setIsLoading] = useState(false)
-  const [userIntent, setUserIntent] = useState('buyer')
+  // Buyer or supplier is stored with the account; localStorage is only the fallback for older sign-ups.
+  const [userIntent, setUserIntent] = useState(
+    () => user?.accountIntent?.toLowerCase() || localStorage.getItem('dz_user_intent') || 'buyer'
+  )
   const { sectors, isLoading: sectorsLoading } = useSectors()
-
-  useEffect(() => {
-    const saved = localStorage.getItem('dz_user_intent')
-    if (saved) setUserIntent(saved)
-  }, [])
 
   const {
     register,
@@ -123,6 +133,12 @@ export default function CompanyOnboardingPage() {
       sectorId: '',
       industrySector: '',
       notifyOnSectorOpen: false,
+      legalName: '',
+      corporateEmail: user?.email || '',
+      corporatePhone: user?.phoneNumber || '',
+      minimumOrder: '',
+      issuesInvoices: '',
+      yearsActive: '',
     },
   })
 
@@ -158,8 +174,11 @@ export default function CompanyOnboardingPage() {
         buyer: 'Buyer',
         supplier: 'Supplier',
       }
+      const { minimumOrder: _m, issuesInvoices: _i, yearsActive: _y, ...rest } = data
       const payload = {
-        ...data,
+        ...rest,
+        legalName: data.legalName?.trim() || null,
+        ...(userIntent === 'supplier' ? supplierProfilePayload(data) : {}),
         commercialRegistrationNumber: data.commercialRegistrationNumber?.trim() || null,
         notifyOnSectorOpen: chosenIsClosed && !!data.notifyOnSectorOpen,
         companyType: typeMapping[userIntent] || 'Buyer',
@@ -290,18 +309,18 @@ export default function CompanyOnboardingPage() {
 
             <div className="grid sm:grid-cols-2 gap-4 mb-4">
               <Input
-                {...register('legalName')}
-                label={t('company.legalName')}
-                placeholder={t('companyOnboarding.alAhramIndustrialChemicals')}
-                error={errors.legalName?.message}
-                required
-              />
-              <Input
                 {...register('tradeName')}
-                label={t('company.tradeName')}
+                label={t('companyOnboarding.companyName')}
                 placeholder={t('companyOnboarding.ahramChem')}
                 error={errors.tradeName?.message}
                 required
+              />
+              <Input
+                {...register('legalName')}
+                label={t('companyOnboarding.legalNameOptional')}
+                hint={t('companyOnboarding.legalNameOptionalHint')}
+                placeholder={t('companyOnboarding.alAhramIndustrialChemicals')}
+                error={errors.legalName?.message}
               />
             </div>
 
@@ -335,6 +354,21 @@ export default function CompanyOnboardingPage() {
               )}
             </div>
           </div>
+
+          {userIntent === 'supplier' && (
+            <div>
+              <div className="flex items-center gap-2 mb-1 pb-2 border-b border-slate-100">
+                <Factory size={18} className="text-[#1266D6]" />
+                <h2 className="text-base font-extrabold text-[#06245B]">{t('onboarding.supplier.title')}</h2>
+              </div>
+              <p className="text-sm text-[#64748B] mb-4">{t('onboarding.supplier.subtitle')}</p>
+              <SupplierQuickProfile
+                values={{ minimumOrder: watch('minimumOrder'), issuesInvoices: watch('issuesInvoices'), yearsActive: watch('yearsActive') }}
+                onChange={(patch) => Object.entries(patch).forEach(([k, v]) => setValue(k, v, { shouldDirty: true, shouldValidate: true }))}
+                errors={{ yearsActive: errors.yearsActive?.message }}
+              />
+            </div>
+          )}
 
           {/* Section 2: Official Registration & Tax Identifiers */}
           <div>
@@ -426,6 +460,7 @@ export default function CompanyOnboardingPage() {
                 type="email"
                 label={t('company.email')}
                 placeholder="procurement@company.com"
+                hint={user?.email ? t('companyOnboarding.prefilled') : undefined}
                 startIcon={<Mail size={16} />}
                 error={errors.corporateEmail?.message}
                 required
@@ -435,6 +470,7 @@ export default function CompanyOnboardingPage() {
                 type="tel"
                 label={t('company.phone')}
                 placeholder="+20 15 xxx xxxx"
+                hint={user?.phoneNumber ? t('companyOnboarding.prefilled') : undefined}
                 startIcon={<Phone size={16} />}
                 error={errors.corporatePhone?.message}
                 required

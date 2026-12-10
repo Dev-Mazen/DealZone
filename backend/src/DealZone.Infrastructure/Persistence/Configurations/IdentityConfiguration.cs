@@ -55,6 +55,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(10)
             .HasDefaultValue("ar");
 
+        builder.Property(u => u.AccountIntent)
+            .HasMaxLength(20);
+
         builder.Property(u => u.EmailConfirmationTokenHash)
             .HasMaxLength(128);
 

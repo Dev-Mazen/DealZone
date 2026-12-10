@@ -1889,6 +1889,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AccountIntent")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<Guid?>("AvatarKey")
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
