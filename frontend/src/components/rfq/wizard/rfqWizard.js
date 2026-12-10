@@ -11,6 +11,26 @@ export const UNSURE = 'unsure'
 export const OTHER = 'other'
 export const CLOSING_DAY_CHOICES = [3, 7, 14]
 export const DEFAULT_CLOSING_DAYS = 7
+/** Sanity bounds for the typed number of days (a typo guard, not a business rule). */
+export const MIN_CLOSING_DAYS = 1
+export const MAX_CLOSING_DAYS = 365
+/** "Needed by" shortcuts: days from today. They only fill the date, which stays editable. */
+export const NEEDED_BY_CHOICES = [14, 30, 60]
+
+/** The typed number of days as a whole number, or null when it is empty / not a valid whole number in range. */
+export const closingDaysOf = (value) => {
+  const n = Number(value)
+  return value !== '' && value != null && Number.isInteger(n) && n >= MIN_CLOSING_DAYS && n <= MAX_CLOSING_DAYS ? n : null
+}
+
+/** i18n key for "N days" in the right plural form (Arabic: يوم / يومين / أيام / يوم). */
+export function daysKey(n, isAr) {
+  if (n === 1) return 'wiz.days.one'
+  if (!isAr) return 'wiz.days'
+  if (n === 2) return 'wiz.days.two'
+  const last = n % 100
+  return last >= 3 && last <= 10 ? 'wiz.days.few' : 'wiz.days'
+}
 
 /** Shortcuts per template field key; unknown keys simply get a plain input. */
 export const NUMBER_PRESETS = {
@@ -125,8 +145,10 @@ export function validate(state, template, closed) {
     if (!(q > 0)) add(1, `item${i}.quantity`, 'wiz.err.qty', { index: i })
   })
   if (!state.governorate) add(1, 'governorate', 'wiz.err.gov')
-  if (state.neededBy) {
-    const closing = toDateInput(addDays(state.closingDays))
+  const days = closingDaysOf(state.closingDays)
+  if (days == null) add(1, 'closingDays', 'wiz.err.days', { min: MIN_CLOSING_DAYS, max: MAX_CLOSING_DAYS })
+  if (state.neededBy && days != null) {
+    const closing = toDateInput(addDays(days))
     if (state.neededBy < closing) add(1, 'neededBy', 'wiz.err.neededBy')
   }
 
@@ -174,7 +196,7 @@ const cleanValues = (item, template) => {
 /** unit code ('m', 'kg', 'ton') for a template unit value, used only to link a UnitOfMeasure row. */
 const UNIT_CODE = { meter: 'm', kg: 'kg', ton: 'ton' }
 
-export function buildPayload(state, { template, closed, isAr, t, units, sectorCategoryId }) {
+export function buildPayload(state, { template, closed, isAr, t, units, sectorCategoryId, fallbackName }) {
   const unitIdFor = (item) => {
     const code = UNIT_CODE[unitValueOf(item, template)]
     return units?.find((u) => u.code?.toLowerCase() === code)?.id || undefined
@@ -182,7 +204,7 @@ export function buildPayload(state, { template, closed, isAr, t, units, sectorCa
   const items = (closed ? state.items.slice(0, 1) : state.items).map((item) => ({
     categoryId: item.categoryId || sectorCategoryId,
     materialId: item.materialId || undefined,
-    materialName: closed ? state.description.trim().slice(0, 200) : materialNameOf(item, template, isAr, t, t('wiz.fabricFallback')),
+    materialName: closed ? state.description.trim().slice(0, 200) : materialNameOf(item, template, isAr, t, fallbackName || t('wiz.fabricFallback')),
     // free description of a closed-sector request (no template to carry it) goes to the optional specifications text
     specifications: closed ? `${state.description.trim()}\n${t('wiz.unitLine', { unit: unitLabel(item, template, isAr, t) })}` : undefined,
     quantity: Number(item.quantity),
@@ -194,8 +216,9 @@ export function buildPayload(state, { template, closed, isAr, t, units, sectorCa
     targetCategoryId: items[0]?.categoryId,
     deliveryGovernorate: state.governorate,
     deliveryCity: state.city.trim() || state.governorate,
-    closingDateUtc: addDays(state.closingDays).toISOString(),
-    requiredDeliveryDateUtc: state.neededBy ? new Date(state.neededBy).toISOString() : undefined,
+    closingDateUtc: addDays(Number(state.closingDays)).toISOString(),
+    // end of the chosen day, so "needed by the closing day" is never earlier than the closing time
+    requiredDeliveryDateUtc: state.neededBy ? new Date(`${state.neededBy}T23:59:59`).toISOString() : undefined,
     currency: 'EGP',
     notes: state.notes.trim() || undefined,
     publishImmediately: true,
@@ -223,7 +246,7 @@ export function isPristine(state) {
   const it = state.items
   return !state.sectorId && it.length === 1 && !Object.keys(it[0].values || {}).length && !it[0].quantity
     && !state.description && !state.notes && !state.governorate && !state.city && !state.neededBy
-    && state.closingDays === base.closingDays
+    && Number(state.closingDays) === base.closingDays
 }
 
 export function writeDraft(state, storage = globalThis.localStorage) {

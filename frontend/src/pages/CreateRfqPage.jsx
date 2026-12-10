@@ -1,25 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Plus, Trash2, Package, CheckCircle2, Building2, Pencil, Copy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus, Trash2, Package, CheckCircle2, Building2, Pencil, Copy, AlertCircle, WifiOff } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useGovernorates } from '../hooks/useGovernorates'
 import { useSectors } from '../hooks/useSectors'
-import { useTranslation } from '../hooks/useTranslation'
+import { useTranslation, hasTranslation } from '../hooks/useTranslation'
 import { useFormat } from '../hooks/useFormat'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { flattenCategories } from '../components/rfq/SpecFields'
 import {
-  ProgressBar, SectorCards, SpecField, QuantityControl, Chip, FieldShell, inputClass,
+  ProgressBar, SectorCards, SpecField, QuantityControl, ClosingDaysField, NeededByField, FieldShell, inputClass, invalidClass,
 } from '../components/rfq/wizard/WizardFields'
 import {
   initialState, newItem, validate, specFieldsOf, autoTitle, buildPayload, readDraft, writeDraft, clearDraft,
   rootIdOf, stateFromRfq, toDateInput, addDays, effectiveValue, displayValue, materialNameOf, unitLabel,
-  CLOSING_DAY_CHOICES,
+  closingDaysOf, DEFAULT_CLOSING_DAYS,
 } from '../components/rfq/wizard/rfqWizard'
+import { describeSubmitError } from '../components/rfq/wizard/rfqServerError'
 import PhotoPicker from '../components/photos/PhotoPicker'
 import { usePhotoDrafts, uploadDrafts } from '../components/photos/usePhotoDrafts'
 import { photoService } from '../shared/api/services/photoService'
@@ -153,9 +155,37 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const [state, setState] = useState(start.state)
   const [draft, setDraft] = useState(start.draft)
   const [tried, setTried] = useState({}) // step -> user pressed Next: show inline errors
+  const [serverIssue, setServerIssue] = useState(null) // what the server said about the last Send (shown next to the fields)
+  const [scrollTick, setScrollTick] = useState(0) // bump = scroll to the first error on screen
   const topRef = useRef(null)
-  const patch = (p) => setState((s) => ({ ...s, ...p }))
-  const patchItem = (i, fn) => setState((s) => ({ ...s, items: s.items.map((it, k) => (k === i ? fn(it) : it)) }))
+  const barRef = useRef(null)
+  // The action bar is drawn through a portal and pinned to the screen bottom (`fixed`), lined up with the form column.
+  // It cannot live inside the page: the page transition wrapper has a transform (so `fixed` would scroll away with
+  // the page) and html/body clip horizontal overflow (so `sticky` never sticks).
+  const [bar, setBar] = useState({ left: 0, width: 0, height: 0 })
+  useLayoutEffect(() => {
+    const measure = () => {
+      const r = topRef.current?.getBoundingClientRect()
+      const height = barRef.current?.offsetHeight || 0
+      if (!r) return
+      const next = { left: Math.round(r.left), width: Math.round(r.width), height }
+      setBar((b) => (b.left === next.left && b.width === next.width && b.height === next.height ? b : next))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    if (ro) { ro.observe(topRef.current); if (barRef.current) ro.observe(barRef.current) }
+    return () => { window.removeEventListener('resize', measure); ro?.disconnect() }
+  }, [])
+  // any edit makes the last server answer stale, so its messages go away (a step change alone keeps them)
+  const patch = (p) => {
+    if (Object.keys(p).some((k) => k !== 'step')) setServerIssue(null)
+    setState((s) => ({ ...s, ...p }))
+  }
+  const patchItem = (i, fn) => {
+    setServerIssue(null)
+    setState((s) => ({ ...s, items: s.items.map((it, k) => (k === i ? fn(it) : it)) }))
+  }
   const [editing, setEditing] = useState(0)
 
   const sector = sectors.find((s) => s.id === state.sectorId)
@@ -163,6 +193,11 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const template = templates.find((tpl) => tpl.sectorId === state.sectorId) || null
   // A closed sector uses its own template like an open one; only a sector without any template falls back to free text.
   const freeText = Boolean(state.sectorId) && !template
+  // "fabric" wording only for textiles; every other sector says "item"
+  const fabric = !sector || sector.code === 'TEXTILES'
+  const w = (key) => t(fabric ? key : `${key}.generic`)
+  const itemName = (n) => t(fabric ? 'wiz.item' : 'wiz.item.generic', { n })
+  const closingN = closingDaysOf(state.closingDays)
 
   const generated = useMemo(
     () => autoTitle(state, template, freeText, isAr, t, (n) => fmt.number(n)),
@@ -173,6 +208,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const view = useMemo(() => ({ ...state, title }), [state, title])
   const errors = useMemo(() => validate(view, template, freeText), [view, template, freeText])
   const errorFor = (step, id) => (tried[step] || step === 2 ? errors.find((e) => e.step === step && e.id === id) : null)
+  const serverText = (id) => serverIssue?.fields?.find((f) => f.id === id)?.text || null
 
   // auto-save the draft (never the address: the form does not ask for one)
   useEffect(() => {
@@ -181,6 +217,12 @@ function RfqWizard({ start, prefilled, templates, units }) {
   }, [state])
 
   useEffect(() => { topRef.current?.scrollIntoView?.({ block: 'start' }) }, [state.step])
+  // after a refused Next / Send, bring the first error into view (on a phone it is usually off screen)
+  useEffect(() => {
+    if (!scrollTick) return
+    const el = document.querySelector('[data-field-error]')
+    if (el?.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [scrollTick])
 
   const photos = usePhotoDrafts()
   const createMutation = useMutation({
@@ -196,7 +238,18 @@ function RfqWizard({ start, prefilled, templates, units }) {
       if (failedPhotos) toast.warning(t('photo.someFailed', { count: failedPhotos }))
       navigate(`/rfqs/${rfq.id}`)
     },
-    onError: (err) => toast.error(err?.problem?.detail || t('createRfq.couldNotCreateThe')),
+    onError: (err) => {
+      const issue = describeSubmitError(err, {
+        t,
+        codeText: (code) => (hasTranslation(code) ? t(code) : null),
+        fieldLabel: (key) => fieldLabelOf(key),
+        firstSpecKey: specFieldsOf(template)[0]?.key,
+      })
+      setServerIssue(issue)
+      // show the fields of the step the user is on right away; otherwise the summary above Send points to them
+      if (issue.fields.length) setTried((x) => ({ ...x, [issue.fields[0].step]: true }))
+      setScrollTick((n) => n + 1)
+    },
   })
 
   const stepErrors = (n) => errors.filter((e) => e.step === n)
@@ -204,24 +257,30 @@ function RfqWizard({ start, prefilled, templates, units }) {
     const n = state.step
     setTried((x) => ({ ...x, [n]: true }))
     if (stepErrors(n).length === 0) patch({ step: n + 1 })
+    else setScrollTick((k) => k + 1)
   }
   const goTo = (n) => patch({ step: n })
+  const goFix = (step) => { goTo(step); setScrollTick((k) => k + 1) }
 
   const send = () => {
     if (errors.length) return
-    createMutation.mutate(buildPayload(view, { template, closed: freeText, isAr, t, units, sectorCategoryId: state.sectorId }))
+    setServerIssue(null)
+    createMutation.mutate(buildPayload(view, {
+      template, closed: freeText, isAr, t, units, sectorCategoryId: state.sectorId,
+      fallbackName: t(fabric ? 'wiz.fabricFallback' : 'wiz.itemFallback'),
+    }))
   }
 
   const labelOfField = (f) => (isAr ? f.labelAr || f.labelEn : f.labelEn || f.labelAr)
-  const fieldLabelFor = (e) => {
-    const key = e.id.split('.')[1]
+  const fieldLabelOf = (key) => {
     const f = (template?.fields || []).find((x) => x.key === key)
     return f ? labelOfField(f) : ''
   }
-  const reasonText = (e) => t(e.key, { field: fieldLabelFor(e), index: (e.params?.index ?? 0) + 1 })
+  const fieldLabelFor = (e) => fieldLabelOf(e.id.split('.')[1])
+  const reasonText = (e) => t(e.key, { ...(e.params || {}), field: fieldLabelFor(e), index: (e.params?.index ?? 0) + 1 })
   const inline = (step, id) => {
     const e = errorFor(step, id)
-    return e ? reasonText(e) : null
+    return e ? reasonText(e) : serverText(id)
   }
 
   const names = [t('wiz.step1.name'), t('wiz.step2.name'), t('wiz.step3.name')]
@@ -259,6 +318,8 @@ function RfqWizard({ start, prefilled, templates, units }) {
     return bits.join(' · ') || t('wiz.itemEmpty')
   }
 
+  const iconBtn = 'min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg'
+
   const step1 = (
     <div className="space-y-6">
       <FieldShell label={t('wiz.step1.sector')} required error={inline(0, 'sector')} errorId="err-sector">
@@ -276,7 +337,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
         <FieldShell label={t('wiz.closed.describe')} required error={inline(0, 'description')} errorId="err-description">
           <textarea
             rows={4}
-            className={textareaClass}
+            className={`${textareaClass} ${invalidClass(inline(0, 'description'))}`}
             aria-label={t('wiz.closed.describe')}
             placeholder={t('wiz.closed.describePh')}
             maxLength={1000}
@@ -303,21 +364,21 @@ function RfqWizard({ start, prefilled, templates, units }) {
             return (
               <Card key={item.id}>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-bold text-[#06245B]">{t('wiz.item', { n: i + 1 })}</h3>
-                  <div className="flex items-center gap-1">
+                  <h3 className="font-bold text-[#06245B]">{itemName(i + 1)}</h3>
+                  <div className="flex items-center">
                     {!open && (
-                      <button type="button" onClick={() => setEditing(i)} className="p-2 rounded-lg text-[#1266D6] hover:bg-[#EAF4FF]" aria-label={t('wiz.editItem')}>
-                        <Pencil size={16} />
+                      <button type="button" onClick={() => setEditing(i)} className={`${iconBtn} text-[#1266D6] hover:bg-[#EAF4FF]`} aria-label={t('wiz.editItem')}>
+                        <Pencil size={18} />
                       </button>
                     )}
                     {state.items.length > 1 && (
                       <button
                         type="button"
                         onClick={() => { setState((s) => ({ ...s, items: s.items.filter((_, k) => k !== i) })); setEditing(0) }}
-                        className="p-2 rounded-lg text-[#EF4444] hover:bg-red-50"
-                        aria-label={t('wiz.removeItem')}
+                        className={`${iconBtn} text-[#EF4444] hover:bg-red-50`}
+                        aria-label={w('wiz.removeItem')}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={18} />
                       </button>
                     )}
                   </div>
@@ -334,13 +395,14 @@ function RfqWizard({ start, prefilled, templates, units }) {
               setEditing(state.items.length)
             }}
           >
-            {t('wiz.addItem')}
+            {w('wiz.addItem')}
           </Button>
         </>
       )}
 
-      {state.sectorId && (
-        <FieldShell label={t('wiz.notes')}>
+      {/* a request described in free text already carries its own notes: no second box */}
+      {state.sectorId && !freeText && (
+        <FieldShell label={t('wiz.notes')} error={inline(0, 'notes')} errorId="err-notes">
           <textarea
             rows={3}
             className={textareaClass}
@@ -352,30 +414,50 @@ function RfqWizard({ start, prefilled, templates, units }) {
           />
         </FieldShell>
       )}
-      <PhotoPicker
-        items={photos.items}
-        max={5}
-        label={t('photo.rfq.label')}
-        hint={t('photo.rfq.hint')}
-        onAdd={photos.add}
-        onRemove={photos.remove}
-        disabled={createMutation.isPending}
-      />
+      {state.sectorId && (
+        <PhotoPicker
+          items={photos.items}
+          max={5}
+          label={w('photo.rfq.label')}
+          hint={t('photo.rfq.hint')}
+          onAdd={photos.add}
+          onRemove={photos.remove}
+          disabled={createMutation.isPending}
+        />
+      )}
     </div>
   )
 
   /* ---------------- step 2 ---------------- */
-  const closingDate = addDays(state.closingDays)
+  const closingDate = addDays(closingN ?? DEFAULT_CLOSING_DAYS)
   const selectedGovernorate = state.governorate // form value (English name), shown through the option labels
+  const govLabel = governorateOptions.find((g) => g.value === state.governorate)?.label || state.governorate
+  const place = [state.city.trim(), govLabel].filter(Boolean).join(isAr ? '، ' : ', ')
+  const govError = inline(1, 'governorate')
+
+  // the live summary: what is being asked for, updated as the buyer types
+  const summaryStrip = (
+    <div className="rounded-xl bg-[#EAF4FF] border border-[#1266D6]/20 p-3 flex items-start gap-3" data-testid="live-summary">
+      <Package size={18} className="text-[#1266D6] mt-0.5 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-[#64748B]">{t('wiz.summary.label')}</p>
+        <p className="font-bold text-[#06245B] break-words">{title || '—'}</p>
+        {place && <p className="text-sm text-[#475569] mt-0.5">{place}</p>}
+      </div>
+      <button type="button" onClick={() => goTo(0)} className="min-h-11 px-2 text-sm font-semibold text-[#1266D6] shrink-0">{t('wiz.edit')}</button>
+    </div>
+  )
+
   const step2 = (
     <div className="space-y-6">
+      {summaryStrip}
       {(freeText ? state.items.slice(0, 1) : state.items).map((item, i) => (
         <QuantityControl
           key={item.id}
           item={item}
           template={template}
           isAr={isAr}
-          label={state.items.length > 1 && !freeText ? t('wiz.qtyFor', { item: t('wiz.item', { n: i + 1 }) }) : t('wiz.qty')}
+          label={state.items.length > 1 && !freeText ? t('wiz.qtyFor', { item: itemName(i + 1) }) : t('wiz.qty')}
           errorId={`err-qty-${i}`}
           error={inline(1, `item${i}.quantity`)}
           onQuantity={(v) => patchItem(i, (it) => ({ ...it, quantity: v }))}
@@ -383,11 +465,13 @@ function RfqWizard({ start, prefilled, templates, units }) {
         />
       ))}
 
-      <FieldShell label={t('wiz.where')} required error={inline(1, 'governorate')} errorId="err-governorate">
+      <FieldShell label={t('wiz.where')} required error={govError} errorId="err-governorate">
         <div className="space-y-3">
           <select
-            className={inputClass}
+            className={`${inputClass} ${invalidClass(govError)}`}
             aria-label={t('wiz.governorate')}
+            aria-invalid={govError ? true : undefined}
+            aria-describedby={govError ? 'err-governorate' : undefined}
             value={selectedGovernorate}
             onChange={(e) => patch({ governorate: e.target.value })}
           >
@@ -402,80 +486,88 @@ function RfqWizard({ start, prefilled, templates, units }) {
             value={state.city}
             onChange={(e) => patch({ city: e.target.value })}
           />
-          <p className="text-xs text-[#64748B]">{t('wiz.addressLater')}</p>
         </div>
       </FieldShell>
 
-      <FieldShell label={t('wiz.deadline')} required>
-        <div className="flex flex-wrap gap-2">
-          {CLOSING_DAY_CHOICES.map((d) => (
-            <Chip key={d} selected={state.closingDays === d} onClick={() => patch({ closingDays: d })}>{t('wiz.days', { n: d })}</Chip>
-          ))}
-        </div>
-        <p className="text-xs text-[#64748B] mt-2">{t('wiz.deadlineOn', { date: fmt.date(closingDate.toISOString()) })}</p>
-      </FieldShell>
+      <ClosingDaysField
+        value={state.closingDays}
+        onChange={(v) => patch({ closingDays: v })}
+        dateText={t('wiz.deadlineOn', { date: fmt.date(closingDate.toISOString()) })}
+        error={inline(1, 'closingDays')}
+        errorId="err-closingDays"
+        isAr={isAr}
+      />
 
-      <FieldShell label={t('wiz.neededBy')} error={inline(1, 'neededBy')} errorId="err-neededBy">
-        <input
-          type="date"
-          className={inputClass}
-          aria-label={t('wiz.neededBy')}
-          min={toDateInput(addDays(state.closingDays))}
-          value={state.neededBy}
-          onChange={(e) => patch({ neededBy: e.target.value })}
-        />
-      </FieldShell>
+      <NeededByField
+        value={state.neededBy}
+        onChange={(v) => patch({ neededBy: v })}
+        minDate={toDateInput(closingDate)}
+        closingDays={closingN}
+        error={inline(1, 'neededBy')}
+        errorId="err-neededBy"
+        isAr={isAr}
+      />
+
+      <p className="text-xs text-[#64748B]">{t('wiz.addressLater')}</p>
     </div>
   )
 
   /* ---------------- step 3 ---------------- */
-  const govLabel = governorateOptions.find((g) => g.value === state.governorate)?.label || state.governorate
-  const place = [state.city.trim(), govLabel].filter(Boolean).join(isAr ? '، ' : ', ')
+  const editLink = (step) => (
+    <button type="button" onClick={() => goTo(step)} className="min-h-11 px-2 text-sm font-semibold text-[#1266D6]">{t('wiz.edit')}</button>
+  )
   const step3 = (
     <div className="space-y-5">
-      <p className="text-sm text-[#64748B]">{t('wiz.review.intro')}</p>
       <Card>
-        <h3 className="font-bold text-[#06245B] mb-2" data-testid="review-title">{title || '—'}</h3>
+        <h3 className="font-bold text-lg text-[#06245B] mb-1 break-words" data-testid="review-title">{title || '—'}</h3>
         <dl>
           <Row label={t('wiz.review.sector')}>{sector?.name}</Row>
           {freeText ? (
             <Row label={t('wiz.review.request')}>{state.description}</Row>
           ) : null}
-          {(freeText ? state.items.slice(0, 1) : state.items).map((item, i) => (
-            <div key={item.id} className="py-2 border-b border-[rgba(6,36,91,0.06)]">
-              {!freeText && (
-                <>
-                  <p className="text-sm font-semibold text-[#06245B] mb-1">
-                    {t('wiz.item', { n: i + 1 })}: {materialNameOf(item, template, isAr, t, t('wiz.fabricFallback'))}
-                  </p>
-                  <dl data-testid="spec-values" className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                    {specFieldsOf(template).map((f) => (
-                      <div key={f.key} className="flex gap-1">
-                        <dt className="text-[#64748B]">{isAr ? f.labelAr || f.labelEn : f.labelEn}:</dt>
-                        <dd className="font-medium text-[#1E293B]">
-                          {effectiveValue(item, f) ? displayValue(f, item, isAr, t) : t('wiz.notSpecified')}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </>
-              )}
-              <p className="text-sm mt-1">
-                <span className="text-[#64748B]">{t('wiz.qty')}: </span>
-                <span className="font-semibold">{fmt.number(Number(item.quantity) || 0)} {unitLabel(item, template, isAr, t)}</span>
-              </p>
-            </div>
-          ))}
+          {(freeText ? state.items.slice(0, 1) : state.items).map((item, i) => {
+            const filled = specFieldsOf(template).filter((f) => effectiveValue(item, f))
+            return (
+              <div key={item.id} className="py-2 border-b border-[rgba(6,36,91,0.06)]">
+                {!freeText && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#06245B]">
+                        {itemName(i + 1)}: {materialNameOf(item, template, isAr, t, t(fabric ? 'wiz.fabricFallback' : 'wiz.itemFallback'))}
+                      </p>
+                      {editLink(0)}
+                    </div>
+                    {filled.length > 0 && (
+                      <dl data-testid="spec-values" className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-4 gap-y-1 text-sm mt-1">
+                        {filled.map((f) => (
+                          <div key={f.key} className="flex gap-1">
+                            <dt className="text-[#64748B]">{isAr ? f.labelAr || f.labelEn : f.labelEn}:</dt>
+                            <dd className="font-medium text-[#1E293B]">{displayValue(f, item, isAr, t)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </>
+                )}
+                <p className="text-sm mt-1">
+                  <span className="text-[#64748B]">{t('wiz.qty')}: </span>
+                  <span className="font-semibold">{fmt.number(Number(item.quantity) || 0)} {unitLabel(item, template, isAr, t)}</span>
+                </p>
+              </div>
+            )
+          })}
           <Row label={t('wiz.review.delivery')}>{place}</Row>
           <Row label={t('wiz.review.deadline')}>{fmt.date(closingDate.toISOString())}</Row>
-          {state.neededBy && <Row label={t('wiz.review.neededBy')}>{fmt.date(new Date(state.neededBy).toISOString())}</Row>}
+          {state.neededBy && <Row label={t('wiz.review.neededBy')}>{fmt.date(new Date(`${state.neededBy}T12:00:00`).toISOString())}</Row>}
           {state.notes.trim() && <Row label={t('wiz.review.notes')}>{state.notes}</Row>}
+          {photos.items.length > 0 && <Row label={t('wiz.review.photos')}>{t('photo.count', { count: photos.items.length, max: 5 })}</Row>}
         </dl>
+        <div className="flex justify-end -mb-2">{editLink(1)}</div>
       </Card>
       {closed && <ClosedSectorNotice />}
       <FieldShell label={t('wiz.review.title')} required hint={t('wiz.review.titleHint')} error={inline(2, 'title')} errorId="err-title">
         <input
-          className={inputClass}
+          className={`${inputClass} ${invalidClass(inline(2, 'title'))}`}
           aria-label={t('wiz.review.title')}
           maxLength={200}
           value={title}
@@ -487,19 +579,21 @@ function RfqWizard({ start, prefilled, templates, units }) {
 
   const steps = [step1, step2, step3]
   const blockedReason = first ? reasonText(first) : null
+  const helpers = [t('wiz.step1.help'), t('wiz.step2.help'), t('wiz.step3.help')]
+  const Issue = serverIssue?.kind === 'network' ? WifiOff : AlertCircle
 
   return (
-    <div ref={topRef} className="scroll-mt-20 max-w-2xl mx-auto space-y-5 animate-fade-in pb-28">
-      <div className="flex items-start gap-3">
+    <div ref={topRef} className="scroll-mt-20 max-w-2xl mx-auto space-y-5" style={{ paddingBottom: bar.height + 24 }}>
+      <div className="flex items-start gap-1">
         <button
           type="button"
           onClick={() => (state.step > 0 ? goTo(state.step - 1) : navigate('/rfqs'))}
-          className="mt-0.5 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B]"
+          className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B]"
           aria-label={t('common.back')}
         >
           <ArrowLeft size={20} className="rtl:rotate-180" />
         </button>
-        <div>
+        <div className="pt-2">
           <h1 className="text-xl font-bold text-[#06245B]">{t('wiz.title')}</h1>
           {start.source === 'repeat' && (
             <p className="text-sm text-[#1266D6] mt-1 flex items-center gap-1"><Copy size={14} />{t('wiz.repeat.banner')}</p>
@@ -512,7 +606,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
         </div>
       </div>
 
-      {draft && (
+      {draft && !state.sectorId && (
         <div role="status" className="rounded-xl border border-[#1266D6]/30 bg-[#EAF4FF] p-4 space-y-3" data-testid="draft-banner">
           <p className="text-sm font-medium text-[#06245B]">{t('wiz.draft.found')}</p>
           <div className="flex gap-2">
@@ -522,34 +616,51 @@ function RfqWizard({ start, prefilled, templates, units }) {
         </div>
       )}
 
-      <ProgressBar step={state.step} names={names} />
+      <ProgressBar step={state.step} names={names} helper={helpers[state.step]} />
 
-      {steps[state.step]}
+      <div key={state.step} className="animate-fade-in">{steps[state.step]}</div>
 
-      <div className="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-[rgba(6,36,91,0.1)] p-3">
-        <div className="max-w-2xl mx-auto space-y-2">
-          {state.step === 2 && blockedReason && (
-            <p role="alert" className="text-sm text-[#DC2626]" data-testid="send-blocked">
-              {t('wiz.sendBlocked', { reason: blockedReason })}{' '}
-              <button type="button" className="underline font-semibold" onClick={() => goTo(first.step)}>{t('wiz.fixIt')}</button>
+      {createPortal(
+      <div
+        ref={barRef}
+        className="fixed z-20 rounded-2xl border border-[rgba(6,36,91,0.1)] bg-white/95 backdrop-blur shadow-[0_8px_24px_rgba(6,36,91,0.14)] p-3 space-y-2"
+        style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))', ...(bar.width ? { left: bar.left, width: bar.width } : { left: 12, right: 12 }) }}
+        data-testid="wizard-bar"
+      >
+        {serverIssue && (
+          <div role="alert" className="flex gap-2 text-sm text-[#B91C1C] bg-red-50 rounded-lg p-2.5" data-testid="send-failed">
+            <Issue size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="min-w-0 flex-1">
+              {serverIssue.message}
+              {serverIssue.fields.length > 0 && (
+                <>{' '}<button type="button" className="underline font-semibold" onClick={() => goFix(serverIssue.fields[0].step)}>{t('wiz.fixIt')}</button></>
+              )}
             </p>
-          )}
-          <div className="flex gap-3">
-            {state.step > 0 && (
-              <Button variant="outline" size="lg" onClick={() => goTo(state.step - 1)} disabled={isPending}>{t('wiz.back')}</Button>
-            )}
-            {state.step < 2 ? (
-              <Button variant="primary" size="lg" className="flex-1" iconEnd={<ArrowRight size={18} className="rtl:rotate-180" />} onClick={goNext}>
-                {t('wiz.next')}
-              </Button>
-            ) : (
-              <Button variant="primary" size="lg" className="flex-1" onClick={send} loading={isPending} disabled={isPending || errors.length > 0}>
-                {t('wiz.send')}
-              </Button>
-            )}
           </div>
+        )}
+        {state.step === 2 && blockedReason && !serverIssue && (
+          <p role="alert" className="text-sm text-[#DC2626]" data-testid="send-blocked">
+            {t('wiz.sendBlocked', { reason: blockedReason })}{' '}
+            <button type="button" className="underline font-semibold" onClick={() => goFix(first.step)}>{t('wiz.fixIt')}</button>
+          </p>
+        )}
+        <div className="flex gap-3">
+          {state.step > 0 && (
+            <Button variant="outline" size="lg" onClick={() => goTo(state.step - 1)} disabled={isPending}>{t('wiz.back')}</Button>
+          )}
+          {state.step < 2 ? (
+            <Button variant="primary" size="lg" className="flex-1" iconEnd={<ArrowRight size={18} className="rtl:rotate-180" />} onClick={goNext}>
+              {t('wiz.next')}
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" className="flex-1" onClick={send} loading={isPending} disabled={isPending || errors.length > 0}>
+              {isPending ? t('wiz.sending') : serverIssue?.kind === 'network' || serverIssue?.kind === 'server' ? t('wiz.retry') : t('wiz.send')}
+            </Button>
+          )}
         </div>
-      </div>
+      </div>,
+      document.body,
+      )}
     </div>
   )
 }

@@ -8,7 +8,7 @@ import { photoService } from '../shared/api/services/photoService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useUIStore } from '../store/uiStore'
 import { translations } from '../hooks/useTranslation'
-import { DRAFT_KEY } from '../components/rfq/wizard/rfqWizard'
+import { DRAFT_KEY, daysKey, addDays, toDateInput } from '../components/rfq/wizard/rfqWizard'
 import CreateRfqPage from './CreateRfqPage'
 
 const permission = vi.hoisted(() => ({ canManageRfqs: true, isSupplierOnly: false }))
@@ -77,6 +77,7 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
   const user = userEvent.setup()
   const btn = (name) => screen.getByRole('button', { name })
   const next = () => user.click(btn(tr('wiz.next')))
+  const daysText = (n) => tr(daysKey(n, lang === 'ar'), { n })
   const stepLabel = (n) => expect(screen.getByTestId('wizard-step-label')).toHaveTextContent(tr('wiz.step', { current: n, total: 3 }))
   // a chip inside the field whose label is `field`
   const inField = (field) => within(screen.getByText(field).closest('div'))
@@ -102,7 +103,9 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(metals).toHaveTextContent(tr('sector.comingSoon'))
     stepLabel(1)
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
-    // photos are optional (0 of 5), and there are no address / price / budget fields anywhere
+    // photos appear once a sector is chosen: optional (0 of 5); there are no address / price / budget fields anywhere
+    expect(screen.queryByTestId('photo-count')).toBeNull()
+    await pickTextiles()
     expect(screen.getByTestId('photo-count')).toHaveTextContent(tr('photo.count', { count: 0, max: 5 }))
     expect(screen.queryByLabelText(/address|العنوان/i)).toBeNull()
   })
@@ -195,8 +198,8 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     await user.type(screen.getByLabelText(tr('wiz.qty')), '500')
     await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'كيلوجرام' : 'Kilogram' }))
     await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
-    expect(screen.getByRole('button', { name: tr('wiz.days', { n: 7 }) })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: tr('wiz.days', { n: 14 }) }))
+    expect(screen.getByRole('button', { name: daysText(7) })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: daysText(14) }))
     await next()
 
     // step 3: summary as the supplier sees it and an auto title
@@ -276,7 +279,8 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(screen.getByText(tr('wiz.item', { n: 2 }))).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: lang === 'ar' ? 'تريكو' : 'Knitted' }).at(-1))
     await next()
-    expect(screen.getAllByRole('spinbutton')).toHaveLength(2)
+    // one quantity per fabric (+ the free number of days for the deadline)
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(3)
   })
 
   it('disables Send and says why when something is missing', async () => {
@@ -327,6 +331,189 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     await next()
     expect(screen.getByLabelText(tr('wiz.qty'))).toHaveValue(300)
     expect(screen.getByLabelText(tr('wiz.governorate'))).toHaveValue('Giza')
+  })
+
+  /* --------------------- durations: chips + free number / date --------------------- */
+
+  const goToStep2 = async () => {
+    mount()
+    await pickTextiles()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    await next()
+    await user.type(screen.getByLabelText(tr('wiz.qty')), '100')
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
+  }
+  const sendFromStep2 = async () => {
+    await next()
+    await user.click(btn(tr('wiz.send')))
+  }
+
+  it('quotes deadline: any number of days can be typed, and the chips follow it', async () => {
+    await goToStep2()
+    const input = screen.getByLabelText(tr('wiz.daysInput'))
+    expect(input).toHaveValue(7)
+    await user.clear(input)
+    await user.type(input, '10')
+    // no chip matches 10, and the closing date text is shown for it
+    ;[3, 7, 14].forEach((n) => expect(screen.getByRole('button', { name: daysText(n) })).toHaveAttribute('aria-pressed', 'false'))
+    expect(screen.getByTestId('deadline-date')).toBeInTheDocument()
+    await sendFromStep2()
+    await waitFor(() => expect(rfqService.create).toHaveBeenCalledTimes(1))
+    const sent = (new Date(rfqService.create.mock.calls[0][0].closingDateUtc) - Date.now()) / 86400000
+    expect(sent).toBeGreaterThan(9.9)
+    expect(sent).toBeLessThan(10.1)
+    // a chip fills the same box
+    cleanup()
+  })
+
+  it('a chip fills the days box, and an empty or zero value blocks Next with a message next to the box', async () => {
+    await goToStep2()
+    const input = screen.getByLabelText(tr('wiz.daysInput'))
+    await user.click(screen.getByRole('button', { name: daysText(3) }))
+    expect(input).toHaveValue(3)
+    await user.clear(input)
+    await next()
+    stepLabel(2)
+    expect(await screen.findByText(tr('wiz.err.days', { min: 1, max: 365 }))).toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    await user.type(input, '0')
+    await next()
+    stepLabel(2)
+    await user.clear(input)
+    await user.type(input, '21')
+    await next()
+    stepLabel(3)
+  })
+
+  it('needed-by: quick chips set the date, "flexible" clears it, and a date can be typed', async () => {
+    await goToStep2()
+    const dateBox = screen.getByLabelText(tr('wiz.neededBy'))
+    expect(screen.getByRole('button', { name: tr('wiz.neededByNone') })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: tr('wiz.neededBy.in30') }))
+    expect(dateBox).toHaveValue(toDateInput(addDays(30)))
+    await user.click(screen.getByRole('button', { name: tr('wiz.neededByNone') }))
+    expect(dateBox).toHaveValue('')
+    fireEvent.change(dateBox, { target: { value: toDateInput(addDays(45)) } })
+    expect(dateBox).toHaveValue(toDateInput(addDays(45)))
+    // a chip that would fall before the quotes deadline is not offered
+    await user.clear(screen.getByLabelText(tr('wiz.daysInput')))
+    await user.type(screen.getByLabelText(tr('wiz.daysInput')), '20')
+    expect(screen.getByRole('button', { name: tr('wiz.neededBy.in14') })).toBeDisabled()
+    await sendFromStep2()
+    await waitFor(() => expect(rfqService.create).toHaveBeenCalledTimes(1))
+    const p = rfqService.create.mock.calls[0][0]
+    expect(new Date(p.requiredDeliveryDateUtc) >= new Date(p.closingDateUtc)).toBe(true)
+  })
+
+  it('the live summary on step 2 shows what is being requested and updates with the quantity', async () => {
+    await goToStep2()
+    expect(screen.getByTestId('live-summary')).toHaveTextContent('100')
+    await user.click(within(screen.getByTestId('live-summary')).getByRole('button', { name: tr('wiz.edit') }))
+    stepLabel(1)
+  })
+
+  /* ------------------------------ failed sends ------------------------------- */
+
+  const apiError = (status, body = {}) => Object.assign(new Error('Raw English text from the server'), {
+    status, problem: { status, ...body }, validationErrors: body.errors || null, errorCodes: body.errorCodes || null, code: body.code || null,
+  })
+  const sendOnReview = async () => {
+    await goToStep2()
+    await next()
+    stepLabel(3)
+    await user.click(btn(tr('wiz.send')))
+  }
+
+  it('shows the translated server reason above Send and next to the field, never a silent failure or an English toast', async () => {
+    rfqService.create.mockRejectedValue(apiError(400, {
+      errors: { DeliveryGovernorate: ['Choose a governorate from the list.'], 'Items[0].Quantity': ['Quantity must be greater than zero.'] },
+      errorCodes: { DeliveryGovernorate: ['governorate.invalid'] },
+    }))
+    await sendOnReview()
+    const failed = await screen.findByTestId('send-failed')
+    expect(failed).toHaveTextContent(tr('wiz.srv.fields', { reason: tr('governorate.invalid') }))
+    expect(failed).not.toHaveTextContent('Raw English')
+    expect(toastApi.error).not.toHaveBeenCalled()
+    // "Go fix it" takes the buyer to the step whose fields are named, with the messages next to them
+    await user.click(within(failed).getByRole('button', { name: tr('wiz.fixIt') }))
+    stepLabel(2)
+    expect(await screen.findByText(tr('governorate.invalid'))).toBeInTheDocument()
+    expect(screen.getByText(tr('wiz.err.qty'))).toBeInTheDocument()
+    expect(screen.getByLabelText(tr('wiz.governorate'))).toHaveAttribute('aria-invalid', 'true')
+    // editing the field clears the stale message
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Giza')
+    expect(screen.queryByTestId('send-failed')).toBeNull()
+  })
+
+  it('a spec value refused by the server is shown on its field in step 1', async () => {
+    rfqService.create.mockRejectedValue(apiError(400, {
+      errors: { 'SpecValues.gsm': ["'GSM' must be a positive number."] }, errorCodes: { 'SpecValues.gsm': ['rfq.spec.invalid'] },
+    }))
+    await sendOnReview()
+    await user.click(within(await screen.findByTestId('send-failed')).getByRole('button', { name: tr('wiz.fixIt') }))
+    stepLabel(1)
+    expect(await screen.findByText(tr('rfq.spec.invalid'))).toBeInTheDocument()
+  })
+
+  it('a network failure says so in plain words, keeps the form, and the same button retries', async () => {
+    rfqService.create.mockRejectedValueOnce(apiError(0)).mockResolvedValueOnce({ id: 'new-1' })
+    await sendOnReview()
+    expect(await screen.findByTestId('send-failed')).toHaveTextContent(tr('wiz.srv.network'))
+    await waitFor(() => expect(localStorage.getItem(DRAFT_KEY)).not.toBeNull(), { timeout: 2000 })
+    await user.click(btn(tr('wiz.retry')))
+    await screen.findByText('RFQ detail')
+    expect(rfqService.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('a server error (5xx) asks to try again later without losing the request', async () => {
+    rfqService.create.mockRejectedValue(apiError(500, { title: 'boom' }))
+    await sendOnReview()
+    expect(await screen.findByTestId('send-failed')).toHaveTextContent(tr('wiz.srv.server'))
+    expect(btn(tr('wiz.retry'))).toBeEnabled()
+  })
+
+  it('Next that is refused scrolls to the first message instead of failing silently', async () => {
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    mount()
+    await pickTextiles()
+    spy.mockClear()
+    await next()
+    expect(await screen.findByText(tr('wiz.err.field').replace('{field}', lang === 'ar' ? 'نوع القماش' : 'Fabric type'))).toBeInTheDocument()
+    await waitFor(() => expect(spy).toHaveBeenCalled())
+  })
+
+  /* ----------------------- wording and layout by sector ---------------------- */
+
+  it('a sector other than textiles says "item", not "fabric"', async () => {
+    mount()
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
+    expect(screen.getByText(tr('wiz.item.generic', { n: 1 }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tr('wiz.addItem.generic') })).toBeInTheDocument()
+    expect(screen.getByText(tr('photo.rfq.label.generic'))).toBeInTheDocument()
+    expect(screen.queryByText(tr('wiz.item', { n: 1 }))).toBeNull()
+  })
+
+  it('a free-text request is described once: no second notes box', async () => {
+    const all = await catalogService.getSectorTemplates()
+    catalogService.getSectorTemplates.mockResolvedValueOnce(all.filter((x) => x.sectorCode === 'TEXTILES'))
+    mount()
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
+    expect(screen.getByLabelText(tr('wiz.closed.describe'))).toBeInTheDocument()
+    expect(screen.queryByLabelText(tr('wiz.notes'))).toBeNull()
+  })
+
+  it('the review shows only what was filled, with an Edit link, and no "not specified" noise', async () => {
+    mount()
+    await pickTextiles()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    await next()
+    await user.type(screen.getByLabelText(tr('wiz.qty')), '100')
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
+    await next()
+    expect(screen.queryByText(tr('wiz.notSpecified'))).toBeNull()
+    await user.click(screen.getAllByRole('button', { name: tr('wiz.edit') })[0])
+    stepLabel(1)
   })
 
   it('the product "Request a quote" prefill still works (name, supplier, quantity)', async () => {

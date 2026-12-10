@@ -1,28 +1,36 @@
 import { Check, Grid3x3, Layers, Package, Shirt, Scissors } from 'lucide-react'
 import { useTranslation } from '../../../hooks/useTranslation'
-import { COLOUR_SWATCHES, NUMBER_PRESETS, OTHER, UNSURE, isOtherChosen, unitFieldOf, FALLBACK_UNITS } from './rfqWizard'
+import {
+  COLOUR_SWATCHES, NUMBER_PRESETS, OTHER, UNSURE, isOtherChosen, unitFieldOf, FALLBACK_UNITS,
+  CLOSING_DAY_CHOICES, NEEDED_BY_CHOICES, MIN_CLOSING_DAYS, MAX_CLOSING_DAYS, closingDaysOf, daysKey, addDays, toDateInput,
+} from './rfqWizard'
 
 const inputClass =
   'w-full h-11 px-3 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 text-[#1E293B] bg-white placeholder:text-[#94A3B8]'
+
+/** Same box with a red border when it has an error (the message itself sits right under it). */
+export const invalidClass = (error) => (error ? 'border-[#DC2626]! focus:border-[#DC2626]!' : '')
+const aria = (error, errorId) => ({ 'aria-invalid': error ? true : undefined, 'aria-describedby': error && errorId ? errorId : undefined })
 
 const labelOf = (o, isAr) => (isAr ? o.labelAr || o.labelEn : o.labelEn || o.labelAr)
 
 /* ------------------------------ small pieces ------------------------------ */
 
-export function ProgressBar({ step, names }) {
+export function ProgressBar({ step, names, helper }) {
   const { t } = useTranslation()
   const total = names.length
   return (
     <div className="space-y-2" role="group" aria-label={t('wiz.progress')}>
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-bold text-[#06245B]">{names[step]}</span>
-        <span className="text-[#64748B]" data-testid="wizard-step-label">{t('wiz.step', { current: step + 1, total })}</span>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold text-[#06245B]">{names[step]}</h2>
+        <span className="text-sm text-[#64748B] shrink-0" data-testid="wizard-step-label">{t('wiz.step', { current: step + 1, total })}</span>
       </div>
       <div className="flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step + 1}>
         {names.map((n, i) => (
           <div key={n} className={`h-2 flex-1 rounded-full transition-colors ${i <= step ? 'bg-[#1266D6]' : 'bg-[#E2E8F0]'}`} />
         ))}
       </div>
+      {helper && <p className="text-sm text-[#64748B] pt-1">{helper}</p>}
     </div>
   )
 }
@@ -34,7 +42,7 @@ export function Chip({ selected, onClick, children, className = '', disabled }) 
       aria-pressed={Boolean(selected)}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-11 px-4 rounded-full border text-sm font-medium transition-colors inline-flex items-center gap-1.5 ${
+      className={`min-h-11 px-4 rounded-full border text-sm font-medium transition-colors inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
         selected
           ? 'bg-[#1266D6] border-[#1266D6] text-white'
           : 'bg-white border-[rgba(6,36,91,0.18)] text-[#06245B] hover:bg-[#EAF4FF]'
@@ -48,7 +56,7 @@ export function Chip({ selected, onClick, children, className = '', disabled }) 
 
 export function FieldError({ id, children }) {
   if (!children) return null
-  return <p id={id} role="alert" className="text-sm text-[#DC2626] mt-1.5">{children}</p>
+  return <p id={id} role="alert" data-field-error className="text-sm text-[#DC2626] mt-1.5">{children}</p>
 }
 
 export function FieldShell({ label, required, hint, error, errorId, children }) {
@@ -73,7 +81,7 @@ const SECTOR_ICONS = { TEXTILES: Shirt, METALS: Layers }
 export function SectorCards({ sectors, value, onChange }) {
   const { t } = useTranslation()
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label={t('wiz.step1.sector')}>
+    <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label={t('wiz.step1.sector')}>
       {sectors.map((s) => {
         const Icon = SECTOR_ICONS[s.code] || Package
         const selected = value === s.id
@@ -84,7 +92,7 @@ export function SectorCards({ sectors, value, onChange }) {
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(s.id)}
-            className={`text-start rounded-2xl border p-4 min-h-[88px] transition-colors flex items-center gap-3 ${
+            className={`text-center rounded-2xl border p-3 min-h-[104px] transition-colors flex flex-col items-center justify-center gap-2 ${
               selected ? 'border-[#1266D6] bg-[#EAF4FF] ring-2 ring-[#1266D6]/20' : 'border-[rgba(6,36,91,0.15)] bg-white hover:bg-[#F4F7FB]'
             }`}
           >
@@ -92,7 +100,7 @@ export function SectorCards({ sectors, value, onChange }) {
               <Icon size={22} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block font-bold text-[#06245B]">{s.name}</span>
+              <span className="block font-bold text-[#06245B] text-sm sm:text-base">{s.name}</span>
               {!s.isOpen && (
                 <span className="inline-block mt-1 text-[11px] font-semibold text-[#1266D6] bg-white border border-[#1266D6]/30 rounded-full px-2 py-0.5">
                   {t('sector.comingSoon')}
@@ -263,7 +271,7 @@ export function QuantityControl({ item, template, isAr, onQuantity, onUnit, erro
           inputMode="decimal"
           min="0"
           step="any"
-          className={`${inputClass} flex-1 min-w-0`}
+          className={`${inputClass} flex-1 min-w-0 ${invalidClass(error)}`}
           aria-label={label}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
@@ -284,6 +292,71 @@ export function QuantityControl({ item, template, isAr, onQuantity, onUnit, erro
           ))}
         </div>
       </div>
+    </FieldShell>
+  )
+}
+
+/* ------------------------------ durations -------------------------------- */
+
+const boxClass =
+  'h-11 px-3 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 text-[#1E293B] bg-white placeholder:text-[#94A3B8]'
+
+/** Quotes deadline: quick day chips plus any number of days. `value` is the typed text or a number. */
+export function ClosingDaysField({ value, onChange, dateText, error, errorId, isAr }) {
+  const { t } = useTranslation()
+  const days = closingDaysOf(value)
+  return (
+    <FieldShell label={t('wiz.deadline')} required hint={t('wiz.deadlineHint')} error={error} errorId={errorId}>
+      <div className="flex flex-wrap items-center gap-2">
+        {CLOSING_DAY_CHOICES.map((d) => (
+          <Chip key={d} selected={days === d} onClick={() => onChange(d)}>{t(daysKey(d, isAr), { n: d })}</Chip>
+        ))}
+        <span className="inline-flex items-center gap-2">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={MIN_CLOSING_DAYS}
+            max={MAX_CLOSING_DAYS}
+            step="1"
+            className={`${boxClass} w-24 text-center ${invalidClass(error)}`}
+            aria-label={t('wiz.daysInput')}
+            placeholder={t('wiz.daysPlaceholder')}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            {...aria(error, errorId)}
+          />
+          <span className="text-sm text-[#64748B]">{t('wiz.daysUnit')}</span>
+        </span>
+      </div>
+      {dateText && days != null && <p className="text-sm text-[#06245B] mt-2" data-testid="deadline-date">{dateText}</p>}
+    </FieldShell>
+  )
+}
+
+/** Needed-by: "not fixed" / in 2 weeks / 1 month / 2 months chips plus a free date. */
+export function NeededByField({ value, onChange, minDate, closingDays, error, errorId, isAr }) {
+  const { t } = useTranslation()
+  const choices = NEEDED_BY_CHOICES.map((n) => ({ n, date: toDateInput(addDays(n)) }))
+  return (
+    <FieldShell label={t('wiz.neededBy')} hint={t('wiz.neededByHint')} error={error} errorId={errorId}>
+      <div className="flex flex-wrap gap-2 mb-3">
+        <Chip selected={!value} onClick={() => onChange('')}>{t('wiz.neededByNone')}</Chip>
+        {choices.map(({ n, date }) => (
+          <Chip key={n} selected={value === date} disabled={closingDays != null && n < closingDays} onClick={() => onChange(date)}>
+            {t(`wiz.neededBy.in${n}`)}
+          </Chip>
+        ))}
+      </div>
+      <input
+        type="date"
+        dir="ltr"
+        className={`${inputClass} ${isAr ? 'text-end' : ''} ${invalidClass(error)}`}
+        aria-label={t('wiz.neededBy')}
+        min={minDate}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        {...aria(error, errorId)}
+      />
     </FieldShell>
   )
 }
