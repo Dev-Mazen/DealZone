@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using DealZone.Domain.Exceptions;
 using DealZone.Domain.Companies;
 using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
@@ -25,6 +26,33 @@ internal static class SectorGate
     /// <summary>True when the category belongs to a closed sector: its products are hidden and cannot be bought or negotiated.</summary>
     public static async Task<bool> IsCategoryClosedAsync(DealZoneDbContext db, Guid categoryId, CancellationToken ct = default)
         => (await ClosedCategoryIdsAsync(db, ct)).Contains(categoryId);
+
+    /// <summary>
+    /// A company that has a sector (chosen at onboarding) can only list products and request quotes in that sector.
+    /// A company with no sector (older rows) is not restricted. Throws a coded validation error otherwise.
+    /// </summary>
+    public static async Task EnsureInCompanySectorAsync(
+        DealZoneDbContext db, Guid? companySectorId, IEnumerable<Guid> categoryIds, CancellationToken ct = default)
+    {
+        var wanted = categoryIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (!companySectorId.HasValue || wanted.Count == 0) return;
+
+        var rows = await db.MaterialCategories.AsNoTracking()
+            .Select(c => new { c.Id, c.ParentCategoryId })
+            .ToListAsync(ct);
+        var parent = rows.ToDictionary(r => r.Id, r => r.ParentCategoryId);
+        foreach (var id in wanted)
+        {
+            if (!parent.ContainsKey(id)) continue; // unknown ids are reported as not found by the caller
+            var current = id;
+            for (var depth = 0; depth < 32 && parent.TryGetValue(current, out var p) && p.HasValue; depth++)
+                current = p.Value;
+            if (current != companySectorId.Value)
+                throw new DealZone.Application.Common.Exceptions.ValidationException(
+                    "CategoryId", "This category does not belong to your company's sector.")
+                    .WithCode(DealZone.Domain.Exceptions.ErrorCodes.CategoryOutsideCompanySector);
+        }
+    }
 
     public static HashSet<Guid> ClosedIds(IEnumerable<(Guid Id, Guid? ParentId, bool IsOpen)> rows)
     {

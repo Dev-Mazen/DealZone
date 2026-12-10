@@ -1033,6 +1033,8 @@ public class CatalogService : ICatalogService
             throw new NotFoundException($"Active category {categoryId} was not found.");
         }
 
+        await SectorGate.EnsureInCompanySectorAsync(_context, company.SectorId, [category.Id], cancellationToken);
+
         var rootCategoryCode = category.ParentCategory?.Code ?? category.Code;
         var allowedMarketplaceCodes = GetAllowedMarketplaceCodes();
         if (!allowedMarketplaceCodes.Any(c => c.Equals(rootCategoryCode, StringComparison.OrdinalIgnoreCase)))

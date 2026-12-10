@@ -37,6 +37,9 @@ public static class ErrorCodes
     /// <summary>Phase 3.5: the chosen sector is not a sector (root category) of the sector table.</summary>
     public const string SectorInvalid = "sector.invalid";
 
+    /// <summary>A product or RFQ item uses a category outside the sector the company chose at onboarding.</summary>
+    public const string CategoryOutsideCompanySector = "category.outsideCompanySector";
+
     /// <summary>Round two D: a category or sector referenced by RFQs, products, offers or companies cannot be deleted, only archived.</summary>
     public const string CategoryInUse = "category.inUse";
     public const string CategoryHasChildren = "category.hasChildren";
