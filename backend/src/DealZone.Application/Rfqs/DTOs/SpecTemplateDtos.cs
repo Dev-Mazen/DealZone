@@ -13,13 +13,28 @@ public record SpecField(
     bool Required,
     string LabelEn,
     string LabelAr,
-    IReadOnlyList<SpecOption>? Options = null);
+    IReadOnlyList<SpecOption>? Options = null,
+    bool Filterable = false);
+
+/// <summary>
+/// Optional per-sector wording used by forms (item noun, placeholders, icon key). Every part is optional:
+/// the UI falls back to neutral texts when a sector has none. Stored as JSON inside the sector template.
+/// </summary>
+public record SectorWording(
+    string? ItemNounAr = null,
+    string? ItemNounEn = null,
+    string? NamePlaceholderAr = null,
+    string? NamePlaceholderEn = null,
+    string? SpecsPlaceholderAr = null,
+    string? SpecsPlaceholderEn = null,
+    string? Icon = null);
 
 public record SectorSpecTemplate(
     Guid SectorId,
     string SectorCode,
     bool IsOpen,
-    IReadOnlyList<SpecField> Fields);
+    IReadOnlyList<SpecField> Fields,
+    SectorWording? Wording = null);
 
 public interface ISectorSpecTemplateService
 {

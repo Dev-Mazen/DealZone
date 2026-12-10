@@ -153,8 +153,41 @@ public class CatalogController : ApiControllerBase
         [FromQuery] CatalogProductFilter filter,
         CancellationToken cancellationToken)
     {
-        var result = await _catalogService.GetProductsAsync(filter, cancellationToken);
+        var result = await _catalogService.GetProductsAsync(filter with { Spec = ParseSpecFilters(Request.Query) }, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>Reads spec.&lt;key&gt;=value, spec.&lt;key&gt;.min and spec.&lt;key&gt;.max from the query string.</summary>
+    internal static List<SpecFilterCriterion> ParseSpecFilters(IQueryCollection query)
+    {
+        var byKey = new Dictionary<string, (string? Value, decimal? Min, decimal? Max)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, values) in query)
+        {
+            if (!name.StartsWith("spec.", StringComparison.OrdinalIgnoreCase)) continue;
+            var raw = values.ToString().Trim();
+            if (raw.Length == 0) continue;
+            var rest = name[5..];
+            var part = "value";
+            foreach (var suffix in new[] { "min", "max" })
+            {
+                if (rest.EndsWith("." + suffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    part = suffix;
+                    rest = rest[..^(suffix.Length + 1)];
+                    break;
+                }
+            }
+            if (rest.Length == 0 || rest.Length > 64) continue;
+            byKey.TryGetValue(rest, out var cur);
+            decimal? num = decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+            byKey[rest] = part switch
+            {
+                "min" => (cur.Value, num ?? cur.Min, cur.Max),
+                "max" => (cur.Value, cur.Min, num ?? cur.Max),
+                _ => (raw, cur.Min, cur.Max),
+            };
+        }
+        return byKey.Select(kv => new SpecFilterCriterion(kv.Key, kv.Value.Value, kv.Value.Min, kv.Value.Max)).ToList();
     }
 
     /// <summary>
