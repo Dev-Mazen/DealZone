@@ -507,7 +507,7 @@ public class DirectPurchaseIntegrationTests : IClassFixture<DealZoneWebApplicati
             "EGP",
             500m,
             1m,
-            5));
+            5) with { PricingMode = 2 }); // negotiable: fixed-price products cannot be negotiated
         var product = await createProdRes.Content.ReadFromJsonAsync<CatalogProductResponse>(JsonOptions);
 
         // 2. Setup buyer and start negotiation

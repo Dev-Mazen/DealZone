@@ -207,8 +207,20 @@ public class DirectOrderFlowTests : OrderFlowTestBase
     }
 
     [Fact]
+    public async Task FixedPriceProduct_CannotBeNegotiated()
+    {
+        ActAsBuyer();
+        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
+            Negotiations().CreateNegotiationAsync(new CreateProductNegotiationRequest(_product.Id, 95m, 20m)));
+        Assert.Equal(ErrorCodes.NegotiationNotNegotiable, ex.GetCode());
+    }
+
+    [Fact]
     public async Task AgreedNegotiation_EntersTheSamePoFlow_WithContactsHiddenUntilBothConfirm()
     {
+        Db.CatalogProducts.Single(p => p.Id == _product.Id).PricingMode = ProductPricingMode.Negotiable;
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
         ActAsBuyer();
         var n = await Negotiations().CreateNegotiationAsync(new CreateProductNegotiationRequest(_product.Id, 95m, 20m));
         ActAsSupplier();

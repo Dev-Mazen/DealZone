@@ -135,6 +135,7 @@ public static class ErrorCodes
     public const string RfqTargetNotVerified = "rfq.target.notVerified";
     public const string NegotiationQuantityInvalid = "negotiation.quantity.invalid";
     public const string NegotiationPriceInvalid = "negotiation.price.invalid";
+    public const string NegotiationNotNegotiable = "negotiation.notNegotiable";
     public const string PurchaseQuantityInvalid = "purchase.quantity.invalid";
     public const string PurchaseBelowMoq = "purchase.belowMoq";
     public const string PurchaseNegotiationOnly = "purchase.negotiationOnly";

@@ -233,3 +233,15 @@
 | فلتر المواصفات بيجيب ids المنتجات المطابقة في الذاكرة قبل الترقيم، ومفاتيح `material`/`gsm` ثابتة في الكود | `CatalogService.GetProductsAsync`, `SpecTemplates.MatchesFilter` | لو الكتالوج كبر: أعمدة مفهرسة أو JSON_VALUE، ومفاتيح الفلتر في إعدادات القالب |
 | السوق بيعمل طلب جديد مع كل حرف بيتكتب في خانة الجرامات | `SpecFilters` | debounce |
 | سنين الشغل في الـ onboarding سنوات كاملة فقط وبتتحول لسنة تأسيس (مفيش شهور) | `supplierProfile.js` | كفاية للثقة، ممكن نغيّرها لو احتجنا |
+
+## السوق: زرار «اطلب عرض سعر» و«فاوض» (قرار يوسف)
+
+- زرار «اطلب عرض سعر» اتشال من كروت المنتجات في السوق. `CLAUDE.md` اتعدّل بنفس القرار.
+- «فاوض» بيظهر بس للمنتجات اللي المورد عاملها «قابلة للتفاوض» (`PricingMode = Negotiable`).
+- **الباك بيمنع نفس الحاجة:**
+  - `NegotiationService.CreateNegotiationAsync` بيرفض أي منتج سعره ثابت، بالكود `negotiation.notNegotiable` («المنتج ده سعره ثابت. تقدر تطلبه مباشرة.»).
+  - التفاوضات القديمة على منتجات ثابتة ما اتلمستش.
+- **الاختبارات:**
+  - `FixedPriceProduct_CannotBeNegotiated`.
+  - `marketplaceActions.test.jsx`.
+  - اختبار الـ endpoint المقفول بعزل SQL (`Negotiation_CounterOffer_...`) بقى بيستخدم منتج قابل للتفاوض، عشان يفضل صح لما يشتغل على SQL.

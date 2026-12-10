@@ -189,7 +189,7 @@ Keep the catalog/marketplace, direct purchase and negotiation working, behind fe
 - **Direct purchase** creates an order that goes through the same flow as an RFQ deal: supplier confirms price and availability (prices change fast) → numbered PO DZ-xxxx → both confirm → deposit receipt → delivery → balance receipt → rating. The same order statuses and shipment tracking apply.
 - **No checkout or online payment.** The buyer pays the supplier directly (InstaPay, transfer, cheque, cash with receipt) and uploads the receipt. We never hold money. No cart wording such as "Add to Cart"; use "Order" / "Request order".
 - **Negotiation** stays as structured counter-offers: price, quantity, delivery date, and a short note. It must not become an open chat, and contact details stay hidden until the PO is confirmed.
-- Every product also gets a "Request a quote" button that opens a pre-filled RFQ.
+- Marketplace product cards have no "Request a quote" button (decided by Youssef, 2026-12-10). "Negotiate" shows only on products marked negotiable (enforced on the backend too).
 - Listed prices show their last-updated date.
 
 ## Supplier data visibility (decided)

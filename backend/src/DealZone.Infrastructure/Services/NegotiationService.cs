@@ -79,6 +79,12 @@ public class NegotiationService : INegotiationService
             throw new ConflictException("The selected catalog product is not currently available for negotiation.");
         }
 
+        // Only products the supplier marked as negotiable can be negotiated (fixed price = order directly).
+        if (product.PricingMode != ProductPricingMode.Negotiable)
+        {
+            throw new ConflictException("This product has a fixed price and is not open for negotiation.").WithCode(ErrorCodes.NegotiationNotNegotiable);
+        }
+
         if (buyerCompany.Id == product.SupplierCompanyId)
         {
             throw new ConflictException("A company cannot negotiate with itself.");

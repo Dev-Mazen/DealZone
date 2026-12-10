@@ -2400,6 +2400,7 @@ const en = {
   'supplierProducts.extras.show': "More details (product code, description)",
   'supplierProducts.extras.hide': "Hide extra details",
   'supplierProducts.skuLabel': "Product code",
+  'negotiation.notNegotiable': "This product has a fixed price. You can order it directly.",
 }
 
 const ar = {
@@ -4799,6 +4800,7 @@ const ar = {
   'supplierProducts.extras.show': "تفاصيل إضافية (كود المنتج، الوصف)",
   'supplierProducts.extras.hide': "إخفاء التفاصيل الإضافية",
   'supplierProducts.skuLabel': "كود المنتج",
+  'negotiation.notNegotiable': "المنتج ده سعره ثابت. تقدر تطلبه مباشرة.",
 }
 
 export const translations = { en, ar }

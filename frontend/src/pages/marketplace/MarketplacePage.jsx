@@ -11,7 +11,6 @@ import {
   Handshake,
   Building2,
   Info,
-  FileText,
   PlusCircle,
   ShieldAlert,
   AlertCircle,
@@ -54,29 +53,18 @@ function useDebounced(value, delay = 350) {
 const isFixedMode = (mode) => mode === 1 || mode === 'Fixed'
 
 // مصدر واحد لتعريف نمط التسعير (يستخدمه الفلتر والبطاقة)
-function getPricing(product) {
+export function getPricing(product) {
   const hasPrice = Number(product.unitPrice) > 0
   const modeKnown = product.pricingMode !== undefined && product.pricingMode !== null
   const isFixed = hasPrice && (modeKnown ? isFixedMode(product.pricingMode) : true)
-  return { hasPrice, isFixed }
+  // Negotiation is offered only on products the supplier marked as negotiable (the API enforces the same).
+  const isNegotiable = product.pricingMode === 2 || product.pricingMode === 'Negotiable'
+  return { hasPrice, isFixed, isNegotiable }
 }
 
 const productName = (p, isAr) => (isAr ? p.nameAr || p.nameEn : p.nameEn || p.nameAr)
 const categoryLabel = (p, isAr) => (isAr ? p.categoryNameAr || p.categoryNameEn : p.categoryNameEn || p.categoryNameAr)
 
-// "Request a quote" opens the RFQ form prefilled with this product and targeted to its supplier (item 12).
-const rfqPrefill = (p, isAr) => ({
-  materialId: p.materialId || undefined,
-  materialCode: p.materialCode || p.sku || undefined,
-  materialName: (isAr ? p.materialNameAr || p.nameAr : p.materialNameEn || p.nameEn) || productName(p, isAr),
-  categoryId: p.categoryId || undefined,
-  quantity: Number(p.minimumOrderQuantity) > 0 ? Number(p.minimumOrderQuantity) : undefined,
-  specifications: p.specifications || undefined,
-  specValues: p.specValues || undefined,
-  unit: p.unit || undefined,
-  targetSupplierId: p.supplierCompanyId,
-  targetSupplierName: p.supplierCompanyName,
-})
 
 /* --------------------------- small components --------------------------- */
 
@@ -116,7 +104,7 @@ const ProductCard = memo(function ProductCard({
 }) {
   const { t } = useTranslation()
   const fmt = useFormat()
-  const { hasPrice, isFixed } = getPricing(product)
+  const { hasPrice, isFixed, isNegotiable } = getPricing(product)
   const lang = isAr ? 'ar' : 'en'
   const name = productName(product, isAr)
   const category = categoryLabel(product, isAr)
@@ -221,15 +209,7 @@ const ProductCard = memo(function ProductCard({
             </span>
           ) : actionState === 'buyer' ? (
             <>
-              <Link
-                to={ROUTES.RFQ_CREATE}
-                state={{ prefilledMaterial: rfqPrefill(product, isAr) }}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1266D6] border border-[#1266D6]/30 hover:bg-blue-50 px-2 py-1 rounded-md"
-              >
-                <FileText size={13} />
-                {getTranslation('marketplace.requestQuote', lang)}
-              </Link>
-              {onNegotiate && (
+              {onNegotiate && isNegotiable && (
                 <Button
                   variant="outline"
                   size="xs"
