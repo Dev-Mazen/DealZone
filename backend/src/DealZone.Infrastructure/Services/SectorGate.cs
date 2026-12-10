@@ -49,7 +49,8 @@ internal static class SectorGate
                 current = p.Value;
             if (current != companySectorId.Value)
                 throw new DealZone.Application.Common.Exceptions.ValidationException(
-                    "CategoryId", "This category does not belong to your company's sector.")
+                    "CategoryId", "This category does not belong to your company's sector.",
+                    DealZone.Domain.Exceptions.ErrorCodes.CategoryOutsideCompanySector)
                     .WithCode(DealZone.Domain.Exceptions.ErrorCodes.CategoryOutsideCompanySector);
         }
     }

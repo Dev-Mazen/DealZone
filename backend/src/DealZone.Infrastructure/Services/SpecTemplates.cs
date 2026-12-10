@@ -377,6 +377,8 @@ internal static class SpecTemplates
         var wording = ParseWording(storedJson) ?? WordingFor(code);
         var filterable = FilterableKeysFor(code);
         var enriched = fields.Select(f => f.Filterable || !filterable.Contains(f.Key) ? f : f with { Filterable = true }).ToList();
+        // Nothing to add (e.g. a sector created by the admin with no seeded wording): keep the stored text exactly as it is.
+        if (wording is null && enriched.SequenceEqual(fields)) return storedJson;
         var result = SerializeTemplate(wording, enriched);
         return result == storedJson ? storedJson : result;
     }

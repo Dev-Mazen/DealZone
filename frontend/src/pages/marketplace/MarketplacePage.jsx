@@ -289,12 +289,6 @@ export default function MarketplacePage() {
     [setParams]
   )
 
-  // Older links (material / gsmMin / gsmMax) are rewritten to the generic spec.* names once
-  useEffect(() => {
-    const migrated = migrateLegacySpecParams(params)
-    if (migrated) setParams(migrated, { replace: true })
-  }, [params, setParams])
-
   // Choosing another category clears the spec filters (they belong to the previous sector's template)
   const chooseCategory = useCallback(
     (id) => {
@@ -317,6 +311,13 @@ export default function MarketplacePage() {
   useEffect(() => {
     updateParams({ q: debouncedSearch })
   }, [debouncedSearch, updateParams])
+
+  // Older links (material / gsmMin / gsmMax) are rewritten to the generic spec.* names once
+  useEffect(() => {
+    const migrated = migrateLegacySpecParams(params)
+    if (migrated) setParams(migrated, { replace: true })
+  }, [params, setParams])
+  // (declared after the search effect on purpose: both write the URL, and this one must win on the first render)
 
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP)
   useEffect(() => {

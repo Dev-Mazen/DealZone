@@ -158,7 +158,7 @@ public class CatalogController : ApiControllerBase
     }
 
     /// <summary>Reads spec.&lt;key&gt;=value, spec.&lt;key&gt;.min and spec.&lt;key&gt;.max from the query string.</summary>
-    internal static List<SpecFilterCriterion> ParseSpecFilters(IQueryCollection query)
+    public static List<SpecFilterCriterion> ParseSpecFilters(IQueryCollection query)
     {
         var byKey = new Dictionary<string, (string? Value, decimal? Min, decimal? Max)>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, values) in query)
