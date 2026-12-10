@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using DealZone.Infrastructure.Options;
 using DealZone.Application.Common.Localization;
 using DealZone.Application.Common.Privacy;
 using System.Text.Json;
@@ -31,6 +33,9 @@ public class RfqService : IRfqService
     private readonly IRfqSupplierRouter _supplierRouter;
     private readonly ILogger<RfqService> _logger;
 
+    private readonly PlatformSettings _platform;
+    private readonly RfqSettings _rfqSettings;
+
     public RfqService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
@@ -38,8 +43,12 @@ public class RfqService : IRfqService
         IDateTimeProvider dateTimeProvider,
         IRfqNumberGenerator rfqNumberGenerator,
         IRfqSupplierRouter supplierRouter,
-        ILogger<RfqService> logger)
+        ILogger<RfqService> logger,
+        IOptions<PlatformSettings>? platform = null,
+        IOptions<RfqSettings>? rfqSettings = null)
     {
+        _platform = platform?.Value ?? new PlatformSettings();
+        _rfqSettings = rfqSettings?.Value ?? new RfqSettings();
         _context = context;
         _currentUser = currentUser;
         _notificationService = notificationService;
@@ -125,7 +134,7 @@ public class RfqService : IRfqService
             ClosingDateUtc = request.ClosingDateUtc,
             RequiredDeliveryDateUtc = request.RequiredDeliveryDateUtc,
             TargetBudget = request.TargetBudget,
-            Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
+            Currency = _platform.CurrencyOr(request.Currency),
             Notes = request.Notes?.Trim(),
             TargetSupplierCompanyId = request.TargetSupplierCompanyId,
             ClosedSectorDemand = closedSectorDemand
@@ -207,7 +216,7 @@ public class RfqService : IRfqService
         rfq.ClosingDateUtc = request.ClosingDateUtc;
         rfq.RequiredDeliveryDateUtc = request.RequiredDeliveryDateUtc;
         rfq.TargetBudget = request.TargetBudget;
-        rfq.Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant();
+        rfq.Currency = _platform.CurrencyOr(request.Currency);
         rfq.Notes = request.Notes?.Trim();
 
         // Line items can be replaced or modified only if in Draft status
@@ -610,7 +619,7 @@ public class RfqService : IRfqService
         }
 
         rfq.Status = RfqStatus.Published;
-        rfq.ClosingDateUtc = now.AddDays(7);
+        rfq.ClosingDateUtc = now.AddDays(_rfqSettings.EffectiveReopenDays);
         rfq.ReopenedAtUtc = now;
         rfq.ReopenedCount++;
 

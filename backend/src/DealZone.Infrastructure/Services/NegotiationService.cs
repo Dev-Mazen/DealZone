@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using DealZone.Infrastructure.Options;
 using DealZone.Application.Purchasing.Validators;
 using DealZone.Application.Common.Privacy;
 using System.Text.Json;
@@ -26,13 +28,17 @@ public class NegotiationService : INegotiationService
     private readonly INotificationService _notificationService;
     private readonly ILogger<NegotiationService> _logger;
 
+    private readonly PlatformSettings _platform;
+
     public NegotiationService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IDateTimeProvider dateTimeProvider,
         INotificationService notificationService,
-        ILogger<NegotiationService> logger)
+        ILogger<NegotiationService> logger,
+        IOptions<PlatformSettings>? platform = null)
     {
+        _platform = platform?.Value ?? new PlatformSettings();
         _context = context;
         _currentUser = currentUser;
         _dateTimeProvider = dateTimeProvider;
@@ -117,7 +123,7 @@ public class NegotiationService : INegotiationService
             CurrentUnitPrice = request.ProposedUnitPrice,
             Quantity = request.Quantity,
             CurrentTotalPrice = totalPrice,
-            Currency = product.Currency ?? "EGP",
+            Currency = _platform.CurrencyOr(product.Currency),
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
             DeliveryAddress = request.DeliveryAddress?.Trim(),
             Notes = request.Notes?.Trim(),

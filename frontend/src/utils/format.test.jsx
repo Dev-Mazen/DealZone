@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { renderHook } from '@testing-library/react'
 import { formatCurrency, formatDate, formatMonth, formatNumber, currencyLabel } from './format'
 import { useFormat } from '../hooks/useFormat'
 import { useUIStore } from '../store/uiStore'
+import { useCurrencyStore } from '../store/currencyStore'
 
 const ISO = '2026-12-09T10:00:00Z'
 
@@ -70,5 +71,21 @@ describe('no formatting outside the single formatter', () => {
   it('formatCurrency never gets the currency in the language slot', () => {
     const bad = src.filter(([, s]) => /formatCurrency\([^(),]*,\s*[\w.?]*currency\b/.test(s)).map(([r]) => r)
     expect(bad).toEqual([])
+  })
+})
+
+// P2 D-08: the platform currency is a setting (Platform:Currency); 'EGP' is only the value before it loads.
+describe('platform currency (D-08)', () => {
+  afterEach(() => useCurrencyStore.getState().setCurrency('EGP'))
+
+  it('amounts without their own currency follow the platform currency', () => {
+    useCurrencyStore.getState().setCurrency('usd')
+    expect(formatCurrency(100, 'en')).toBe('USD 100')
+    expect(formatCurrency(100, 'ar')).toBe('100 USD')
+  })
+
+  it('an amount that carries its own currency keeps it', () => {
+    useCurrencyStore.getState().setCurrency('USD')
+    expect(formatCurrency(100, 'en', undefined, 'EGP')).toBe('EGP 100')
   })
 })

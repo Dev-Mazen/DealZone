@@ -30,6 +30,8 @@ public class OfferService : IOfferService
     private readonly ILogger<OfferService> _logger;
     private readonly PaymentSettings _payments;
 
+    private readonly PlatformSettings _platform;
+
     public OfferService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
@@ -37,8 +39,10 @@ public class OfferService : IOfferService
         IEmailService emailService,
         IDateTimeProvider dateTimeProvider,
         ILogger<OfferService> logger,
-        IOptions<PaymentSettings>? paymentSettings = null)
+        IOptions<PaymentSettings>? paymentSettings = null,
+        IOptions<PlatformSettings>? platform = null)
     {
+        _platform = platform?.Value ?? new PlatformSettings();
         _payments = paymentSettings?.Value ?? new PaymentSettings();
         _context = context;
         _currentUser = currentUser;
@@ -116,7 +120,7 @@ public class OfferService : IOfferService
             RevisionNumber = 1,
             Status = OfferStatus.Submitted,
             TotalAmount = totalAmount,
-            Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
+            Currency = _platform.CurrencyOr(request.Currency),
             ValidityDateUtc = request.ValidityDateUtc,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
             ShippingIncluded = request.ShippingIncluded,
@@ -391,7 +395,7 @@ public class OfferService : IOfferService
             RevisionNumber = nextRevNum,
             Status = OfferStatus.Submitted,
             TotalAmount = totalAmount,
-            Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
+            Currency = _platform.CurrencyOr(request.Currency),
             ValidityDateUtc = request.ValidityDateUtc,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
             ShippingIncluded = request.ShippingIncluded,

@@ -10,6 +10,7 @@ import AppLayout, { PublicLayout } from './components/layout/AppLayout'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import ScrollToTop from './components/common/ScrollToTop'
 import RouteMeta from './components/common/RouteMeta'
+import PlatformBootstrap from './components/common/PlatformBootstrap'
 import FeatureRoute from './components/common/FeatureRoute'
 import { FEATURES } from './hooks/useFeatureFlags'
 
@@ -138,6 +139,7 @@ function App() {
       <BrowserRouter>
         <ScrollToTop />
         <RouteMeta />
+        <PlatformBootstrap />
         <ErrorBoundary>
           <Suspense fallback={<FullPageSpinner />}>
             <Routes>

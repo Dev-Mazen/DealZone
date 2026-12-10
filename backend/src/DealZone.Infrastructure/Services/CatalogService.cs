@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using DealZone.Infrastructure.Options;
 using DealZone.Application.Catalog.DTOs;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -19,12 +21,16 @@ public class CatalogService : ICatalogService
     private readonly IConfiguration _configuration;
     private readonly ILogger<CatalogService> _logger;
 
+    private readonly PlatformSettings _platform;
+
     public CatalogService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IConfiguration configuration,
-        ILogger<CatalogService> logger)
+        ILogger<CatalogService> logger,
+        IOptions<PlatformSettings>? platform = null)
     {
+        _platform = platform?.Value ?? new PlatformSettings();
         _context = context;
         _currentUser = currentUser;
         _configuration = configuration;
@@ -1004,7 +1010,7 @@ public class CatalogService : ICatalogService
             PricingMode = (ProductPricingMode)request.PricingMode,
             UnitPrice = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : request.UnitPrice,
             PriceUpdatedAtUtc = request.PricingMode == (int)ProductPricingMode.Negotiable ? null : DateTimeOffset.UtcNow,
-            Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant(),
+            Currency = _platform.CurrencyOr(request.Currency),
             AvailableQuantity = request.AvailableQuantity,
             MinimumOrderQuantity = request.MinimumOrderQuantity,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
@@ -1095,7 +1101,7 @@ public class CatalogService : ICatalogService
         if (newPrice != product.UnitPrice)
             product.PriceUpdatedAtUtc = newPrice is null ? null : DateTimeOffset.UtcNow; // item 12: "price updated on"
         product.UnitPrice = newPrice;
-        product.Currency = string.IsNullOrWhiteSpace(request.Currency) ? "EGP" : request.Currency.Trim().ToUpperInvariant();
+        product.Currency = _platform.CurrencyOr(request.Currency);
         product.AvailableQuantity = request.AvailableQuantity;
         product.MinimumOrderQuantity = request.MinimumOrderQuantity;
         product.DeliveryLeadTimeDays = request.DeliveryLeadTimeDays;

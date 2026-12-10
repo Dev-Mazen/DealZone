@@ -30,14 +30,21 @@ public class PurchasingService : IPurchasingService
     private readonly PricingSettings _pricingSettings;
     private readonly ILogger<PurchasingService> _logger;
 
+    private readonly PlatformSettings _platform;
+    private readonly DirectPurchaseSettings _directPurchase;
+
     public PurchasingService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IDateTimeProvider dateTimeProvider,
         INotificationService notificationService,
         IOptions<PricingSettings> pricingOptions,
-        ILogger<PurchasingService> logger)
+        ILogger<PurchasingService> logger,
+        IOptions<PlatformSettings>? platform = null,
+        IOptions<DirectPurchaseSettings>? directPurchase = null)
     {
+        _platform = platform?.Value ?? new PlatformSettings();
+        _directPurchase = directPurchase?.Value ?? new DirectPurchaseSettings();
         _context = context;
         _currentUser = currentUser;
         _dateTimeProvider = dateTimeProvider;
@@ -159,7 +166,7 @@ public class PurchasingService : IPurchasingService
         var subtotal = Math.Round(unitPrice * request.Quantity, 2);
         var vatAmount = Math.Round(subtotal * vatRate, 2);
         var totalPrice = subtotal + vatAmount;
-        var currency = string.IsNullOrWhiteSpace(product.Currency) ? "EGP" : product.Currency.Trim().ToUpperInvariant();
+        var currency = _platform.CurrencyOr(product.Currency);
 
         // Concurrency token & stock deduction
         if (product.AvailableQuantity.HasValue)
@@ -250,7 +257,7 @@ public class PurchasingService : IPurchasingService
             DealZone.Application.Purchasing.DirectPurchaseTerms.StandardCode,
             deliveryTermsSummary,
             estimatedDeliveryDate,
-            now.AddDays(30),
+            now.AddDays(_directPurchase.EffectiveValidityDays),
             request.Notes?.Trim(),
             [dealItemSnapshot]);
 

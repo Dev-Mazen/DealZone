@@ -7,7 +7,8 @@ namespace DealZone.Api.Controllers;
 
 /// <summary>Non-secret settings the frontend needs to show estimates. The server still computes every amount.</summary>
 /// <param name="VatRate">VAT as a fraction (0.14 = 14%), from <c>PricingSettings:VatRate</c>.</param>
-public record PublicSettingsResponse(decimal VatRate);
+/// <param name="Currency">Platform currency code, from <c>Platform:Currency</c>.</param>
+public record PublicSettingsResponse(decimal VatRate, string Currency = "EGP");
 
 /// <summary>
 /// P2 L-08: public read-only settings so the UI never hard-codes a configurable value.
@@ -19,13 +20,15 @@ public record PublicSettingsResponse(decimal VatRate);
 public class PublicSettingsController : ApiControllerBase
 {
     private readonly IOptions<PricingSettings> _pricing;
+    private readonly IOptions<PlatformSettings> _platform;
 
-    public PublicSettingsController(IOptions<PricingSettings> pricing)
+    public PublicSettingsController(IOptions<PricingSettings> pricing, IOptions<PlatformSettings> platform)
     {
         _pricing = pricing;
+        _platform = platform;
     }
 
     [HttpGet("public")]
     [ProducesResponseType(typeof(PublicSettingsResponse), StatusCodes.Status200OK)]
-    public ActionResult<PublicSettingsResponse> Get() => Ok(new PublicSettingsResponse(_pricing.Value.VatRate));
+    public ActionResult<PublicSettingsResponse> Get() => Ok(new PublicSettingsResponse(_pricing.Value.VatRate, _platform.Value.CurrencyOr(null)));
 }

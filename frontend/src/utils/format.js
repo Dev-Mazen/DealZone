@@ -6,6 +6,7 @@
  * When `lang` is omitted, the current UI language is used (never a hard-coded English default).
  */
 import { useUIStore } from '../store/uiStore'
+import { useCurrencyStore } from '../store/currencyStore'
 
 /** Current UI language ('ar' | 'en'). */
 export function currentLang() {
@@ -37,14 +38,19 @@ export function formatNumber(value, lang = currentLang(), maxDecimals = 2) {
 // Currency
 // ============================================================
 
+/** The platform currency (Platform:Currency), 'EGP' until the settings load. */
+export function platformCurrency() {
+  try { return useCurrencyStore.getState().currency || 'EGP' } catch { return 'EGP' }
+}
+
 /** The currency label per language: «ج.م» / "EGP" for Egyptian pounds, otherwise the ISO code. */
-export function currencyLabel(lang = currentLang(), currency = 'EGP') {
-  const code = (currency || 'EGP').toUpperCase()
+export function currencyLabel(lang = currentLang(), currency = platformCurrency()) {
+  const code = (currency || platformCurrency()).toUpperCase()
   if (code === 'EGP') return lang === 'ar' ? 'ج.م' : 'EGP'
   return code
 }
 
-export function formatCurrency(amount, lang = currentLang(), decimals, currency = 'EGP') {
+export function formatCurrency(amount, lang = currentLang(), decimals, currency = platformCurrency()) {
   const num = toNumber(amount)
   if (num == null) return '—'
 
