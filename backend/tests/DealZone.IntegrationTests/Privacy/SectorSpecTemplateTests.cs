@@ -104,6 +104,49 @@ public class SectorSpecTemplateTests
         Assert.Equal(expectedCode, ex.ErrorCodes.Single().Value.Single());
     }
 
+    [Theory]
+    [InlineData("meter", "m", "Metre")]
+    [InlineData("kg", "kg", "Kilogram")]
+    public async Task TemplateQuantityUnit_IsMappedToTheUnitRow_NotTheLegacyTonne(string templateValue, string code, string nameEn)
+    {
+        _db.UnitsOfMeasure.AddRange(
+            new UnitOfMeasure { Code = "ton", NameAr = "طن", NameEn = "Metric Ton", IsActive = true },
+            new UnitOfMeasure { Code = "kg", NameAr = "كيلوجرام", NameEn = "Kilogram", IsActive = true },
+            new UnitOfMeasure { Code = "m", NameAr = "متر", NameEn = "Metre", IsActive = true });
+        _db.SaveChanges();
+        var spec = GoodTextile();
+        spec["quantityUnit"] = templateValue;
+
+        var rfq = await Create(_cotton, spec);
+        var item = (await Service().GetRfqByIdAsync(rfq.Id)).Items.Single();
+        Assert.NotNull(item.UnitOfMeasureId);
+        Assert.Equal(code, item.UnitCode);
+        Assert.Equal(nameEn, item.UnitNameEn);
+        Assert.DoesNotContain("Ton", item.UnitNameEn, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task OnlyQuantityUnit_NoUnitRow_StillShowsMetre_NeverTonne()
+    {
+        // no UnitOfMeasure rows at all: the display falls back to the template value, not the legacy enum
+        var rfq = await Create(_cotton, GoodTextile());
+        var item = (await Service().GetRfqByIdAsync(rfq.Id)).Items.Single();
+        Assert.Equal("m", item.UnitCode);
+        Assert.Equal("Metre", item.UnitNameEn);
+        Assert.Equal("متر", item.UnitNameAr);
+    }
+
+    [Fact]
+    public void QuantityUnitMapping_IsInOnePlace()
+    {
+        Assert.Equal("m", SpecTemplates.UnitCodeForTemplateValue("meter"));
+        Assert.Equal("kg", SpecTemplates.UnitCodeForTemplateValue("kg"));
+        Assert.Equal("ton", SpecTemplates.UnitCodeForTemplateValue("ton"));
+        Assert.Null(SpecTemplates.UnitCodeForTemplateValue("bogus"));
+        Assert.Null(SpecTemplates.UnitFromSpecValues(null));
+        Assert.Null(SpecTemplates.UnitFromSpecValues("{\"gsm\":\"180\"}"));
+    }
+
     [Fact]
     public async Task ClosedSector_HasNoTemplate_FreeTextStillWorks_ValuesNotStored()
     {

@@ -39,6 +39,31 @@ internal static class SpecTemplates
         catch (JsonException) { return null; }
     }
 
+    public const string QuantityUnitKey = "quantityUnit";
+
+    /// <summary>
+    /// The one place that maps a template quantity-unit value to a UnitOfMeasure code
+    /// (meter→m, kg→kg, ton→ton) with a display name used when no UnitOfMeasure row is linked.
+    /// </summary>
+    private static readonly Dictionary<string, (string Code, string NameAr, string NameEn)> QuantityUnits = new()
+    {
+        ["meter"] = ("m", "متر", "Metre"),
+        ["kg"] = ("kg", "كيلوجرام", "Kilogram"),
+        ["ton"] = ("ton", "طن", "Ton"),
+    };
+
+    /// <summary>UnitOfMeasure code for a template quantity-unit value, or null when unknown.</summary>
+    public static string? UnitCodeForTemplateValue(string? value)
+        => value != null && QuantityUnits.TryGetValue(value, out var u) ? u.Code : null;
+
+    /// <summary>The unit stored in an item's spec values (never the legacy enum), or null when there is none.</summary>
+    public static (string Code, string NameAr, string NameEn)? UnitFromSpecValues(string? valuesJson)
+    {
+        var values = ParseValues(valuesJson);
+        return values != null && values.TryGetValue(QuantityUnitKey, out var v) && v != null && QuantityUnits.TryGetValue(v, out var u)
+            ? u : null;
+    }
+
     /// <summary>The root category (sector) of a category.</summary>
     public static async Task<(Guid Id, bool IsOpen, string? TemplateJson)?> RootOfAsync(DealZoneDbContext db, Guid categoryId, CancellationToken ct)
     {

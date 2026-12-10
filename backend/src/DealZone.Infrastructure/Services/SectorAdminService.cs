@@ -100,7 +100,7 @@ public class SectorAdminService : ISectorAdminService
                     UnitCode = i.UnitOfMeasure != null ? i.UnitOfMeasure.Code : null,
                     UnitNameAr = i.UnitOfMeasure != null ? i.UnitOfMeasure.NameAr : null,
                     UnitNameEn = i.UnitOfMeasure != null ? i.UnitOfMeasure.NameEn : null,
-                    i.Unit,
+                    i.SpecValuesJson,
                 }).ToList(),
             })
             .ToListAsync(cancellationToken);
@@ -121,14 +121,15 @@ public class SectorAdminService : ISectorAdminService
             .Select(r =>
             {
                 var first = r.Items.FirstOrDefault();
+                var specUnit = SpecTemplates.UnitFromSpecValues(first?.SpecValuesJson);
                 var categoryId = first?.CategoryId ?? r.TargetCategoryId;
                 if (categoryId is null || !byId.ContainsKey(categoryId.Value)) return null;
                 var sector = rootOf(categoryId.Value);
                 return new ClosedSectorDemandRow(
                     r.Id, r.RfqNumber, sector.Id, sector.Code, sector.NameAr, sector.NameEn,
                     first?.MaterialName ?? string.Empty, first?.Quantity ?? 0,
-                    first?.UnitCode ?? first?.Unit.ToString() ?? string.Empty,
-                    first?.UnitNameAr ?? string.Empty, first?.UnitNameEn ?? first?.Unit.ToString() ?? string.Empty,
+                    first?.UnitCode ?? specUnit?.Code ?? string.Empty,
+                    first?.UnitNameAr ?? specUnit?.NameAr ?? string.Empty, first?.UnitNameEn ?? specUnit?.NameEn ?? string.Empty,
                     r.Items.Count, r.DeliveryGovernorate, r.BuyerTradeName, r.CreatedAtUtc);
             })
             .Where(x => x != null && (!filter.SectorId.HasValue || x.SectorId == filter.SectorId.Value))

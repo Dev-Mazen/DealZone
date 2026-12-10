@@ -782,6 +782,15 @@ public class RfqService : IRfqService
             unit = material.DefaultUnit;
         }
 
+        var specValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken);
+        // The sector template's quantity unit is what the buyer chose: it wins over the general dropdown.
+        var templateUnitCode = SpecTemplates.UnitFromSpecValues(specValuesJson)?.Code;
+        if (templateUnitCode != null)
+        {
+            unit = await _context.UnitsOfMeasure
+                .FirstOrDefaultAsync(u => u.Code == templateUnitCode && u.IsActive, cancellationToken) ?? unit;
+        }
+
         return new RfqItem
         {
             CategoryId = category.Id,
@@ -793,7 +802,7 @@ public class RfqService : IRfqService
             UnitOfMeasureId = unit?.Id,
             TargetPricePerUnit = req.TargetPricePerUnit,
             Notes = req.Notes?.Trim(),
-            SpecValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken),
+            SpecValuesJson = specValuesJson,
             LineNumber = lineNumber
         };
     }
@@ -828,6 +837,15 @@ public class RfqService : IRfqService
             unit = material.DefaultUnit;
         }
 
+        var specValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken);
+        // The sector template's quantity unit is what the buyer chose: it wins over the general dropdown.
+        var templateUnitCode = SpecTemplates.UnitFromSpecValues(specValuesJson)?.Code;
+        if (templateUnitCode != null)
+        {
+            unit = await _context.UnitsOfMeasure
+                .FirstOrDefaultAsync(u => u.Code == templateUnitCode && u.IsActive, cancellationToken) ?? unit;
+        }
+
         return new RfqItem
         {
             CategoryId = category.Id,
@@ -839,7 +857,7 @@ public class RfqService : IRfqService
             UnitOfMeasureId = unit?.Id,
             TargetPricePerUnit = req.TargetPricePerUnit,
             Notes = req.Notes?.Trim(),
-            SpecValuesJson = await SpecTemplates.ValidateAsync(_context, category.Id, req.SpecValues, cancellationToken),
+            SpecValuesJson = specValuesJson,
             LineNumber = lineNumber
         };
     }
@@ -906,9 +924,9 @@ public class RfqService : IRfqService
                 i.Specifications,
                 i.Quantity,
                 i.UnitOfMeasureId,
-                i.UnitOfMeasure?.Code ?? i.Unit.ToString(),
-                i.UnitOfMeasure?.NameAr ?? string.Empty,
-                i.UnitOfMeasure?.NameEn ?? i.Unit.ToString(),
+                i.UnitOfMeasure?.Code ?? SpecTemplates.UnitFromSpecValues(i.SpecValuesJson)?.Code ?? string.Empty,
+                i.UnitOfMeasure?.NameAr ?? SpecTemplates.UnitFromSpecValues(i.SpecValuesJson)?.NameAr ?? string.Empty,
+                i.UnitOfMeasure?.NameEn ?? SpecTemplates.UnitFromSpecValues(i.SpecValuesJson)?.NameEn ?? string.Empty,
                 i.TargetPricePerUnit,
                 i.Notes,
                 SpecTemplates.ParseValues(i.SpecValuesJson),
