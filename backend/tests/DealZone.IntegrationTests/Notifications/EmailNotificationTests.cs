@@ -255,6 +255,28 @@ public class EmailNotificationTests
     }
 
     [Fact]
+    public async Task EnglishUser_GetsAFullyEnglishEmail_FromNotificationToSender()
+    {
+        var user = await AddUserAsync("en");
+        var dealId = Guid.NewGuid();
+        await Notifications().CreateLocalizedNotificationAsync(user.Id, NotificationType.DealStatusChanged,
+            new LocalizedText("notif.orderStatusChanged", new Dictionary<string, string> { ["number"] = "DZ-0001", ["status"] = "@orderStatus.Confirmed" }),
+            "Deal", dealId, "en-1");
+
+        var sender = new FakeSender();
+        Assert.Equal(1, await Processor(sender).ProcessAsync());
+
+        var mail = sender.Sent.Single();
+        Assert.Equal(user.Email, mail.To);
+        Assert.Contains("dir=\"ltr\"", mail.HtmlBody);
+        Assert.DoesNotContain("dir=\"rtl\"", mail.HtmlBody);
+        Assert.Contains("DZ-0001", mail.TextBody);
+        Assert.Contains($"https://site.test/deals/{dealId}", mail.TextBody);
+        foreach (var part in new[] { mail.Subject, mail.TextBody, mail.HtmlBody })
+            Assert.DoesNotMatch("[؀-ۿ]", part); // no Arabic letters anywhere
+    }
+
+    [Fact]
     public async Task Failure_RetriesWithGrowingDelay_ThenGivesUp()
     {
         var user = await AddUserAsync();
