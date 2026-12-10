@@ -91,6 +91,17 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     }
   })
 
+  it('shows the item name the API returns (materialName), in both languages', async () => {
+    rfqService.get.mockResolvedValue({
+      ...rfq,
+      items: [{ id: 'line-1', materialName: 'Cotton poplin 150 GSM', quantity: 5 }, { id: 'line-2', materialName: 'Linen', quantity: 3 }],
+    })
+    mount()
+    await pricingHeading()
+    expect(screen.getAllByText(/Cotton poplin 150 GSM/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(/Linen/).length).toBeGreaterThanOrEqual(2)
+  })
+
   it('price accepts up to 2 decimals', () => {
     // the input allows cents; the schema rule is covered in quoteSchema.test.jsx
     mount()

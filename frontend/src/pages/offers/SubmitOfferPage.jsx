@@ -19,6 +19,7 @@ import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
 import OfferPhotoField from '../../components/offers/OfferPhotoField'
 import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
 import { photoService } from '../../shared/api/services/photoService'
+import { rfqItemName } from '../../utils/rfqItem'
 import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
 
 const offerSchema = buildQuoteSchema()
@@ -128,7 +129,7 @@ function OfferForm({ rfqId, rfq, units }) {
   units?.forEach((u) => {
     unitMap[u.id] = u
   })
-  const itemName = (item) => (isAr ? item?.materialNameAr || item?.materialNameEn : item?.materialNameEn || item?.materialNameAr) || item?.materialCode
+  const itemName = (item) => rfqItemName(item, isAr)
 
   const onSubmit = (data) => {
     submitMutation.mutate({
@@ -183,9 +184,9 @@ function OfferForm({ rfqId, rfq, units }) {
                   {t('quote.items.qty')}: <span dir="ltr">{item.quantity} {unitMap[item.unitOfMeasureId]?.symbol ?? ''}</span>
                 </p>
               </div>
-              {item.targetUnitPrice && (
+              {item.targetPricePerUnit && (
                 <span className="text-xs text-[#64748B]">
-                  {t('quote.items.target')}: {formatCurrency(item.targetUnitPrice, language)}
+                  {t('quote.items.target')}: {formatCurrency(item.targetPricePerUnit, language)}
                 </span>
               )}
             </div>
