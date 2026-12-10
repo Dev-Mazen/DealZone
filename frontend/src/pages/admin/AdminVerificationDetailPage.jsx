@@ -26,14 +26,6 @@ import { useToast } from '../../hooks/useToast'
 import FieldVisitPanel from '../../components/verification/FieldVisitPanel'
 import VerificationLevelBadge from '../../components/verification/VerificationLevelBadge'
 
-const docTypeLabels = {
-  CommercialRegister: { en: 'Commercial Registration (السجل التجاري)', ar: 'السجل التجاري' },
-  TaxCard: { en: 'Tax Card (البطاقة الضريبية)', ar: 'البطاقة الضريبية' },
-  IndustrialRegister: { en: 'Industrial Register', ar: 'السجل الصناعي' },
-  QualityCertificate: { en: 'Quality Certificate', ar: 'شهادة الجودة' },
-  Other: { en: 'Other Document', ar: 'وثيقة أخرى' },
-}
-
 const statusVariants = {
   Pending: 'warning',
   UnderReview: 'info',
@@ -69,7 +61,7 @@ export default function AdminVerificationDetailPage() {
   const approveMutation = useMutation({
     mutationFn: () => adminService.approveCompany(companyId),
     onSuccess: () => {
-      toast.success(isAr ? 'تم اعتماد وتوثيق الشركة بنجاح!' : 'Company approved successfully!')
+      toast.success(t('adminVerificationDetail.companyApprovedSuccessfully'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] })
       navigate('/admin/verification')
     },
@@ -77,14 +69,14 @@ export default function AdminVerificationDetailPage() {
       toast.error(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'فشل اعتماد الشركة' : 'Failed to approve company'),
+          (t('adminVerificationDetail.failedToApproveCompany')),
       ),
   })
 
   const rejectMutation = useMutation({
     mutationFn: (r) => adminService.rejectCompany(companyId, r),
     onSuccess: () => {
-      toast.success(isAr ? 'تم رفض طلب التوثيق' : 'Company verification rejected')
+      toast.success(t('adminVerificationDetail.companyVerificationRejected'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] })
       navigate('/admin/verification')
     },
@@ -92,14 +84,14 @@ export default function AdminVerificationDetailPage() {
       toast.error(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'فشل رفض الطلب' : 'Failed to reject company'),
+          (t('adminVerificationDetail.failedToRejectCompany')),
       ),
   })
 
   const requestChangesMutation = useMutation({
     mutationFn: (r) => adminService.requestCompanyChanges(companyId, r),
     onSuccess: () => {
-      toast.success(isAr ? 'تم إرسال طلب التعديل للشركة' : 'Changes requested from company')
+      toast.success(t('adminVerificationDetail.changesRequestedFromCompany'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] })
       navigate('/admin/verification')
     },
@@ -107,7 +99,7 @@ export default function AdminVerificationDetailPage() {
       toast.error(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'فشل إرسال طلب التعديل' : 'Failed to request changes'),
+          (t('adminVerificationDetail.failedToRequestChanges')),
       ),
   })
 
@@ -124,7 +116,7 @@ export default function AdminVerificationDetailPage() {
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
     } catch {
-      toast.error(isAr ? 'فشل تحميل الملف' : 'Failed to download document')
+      toast.error(t('adminVerificationDetail.failedToDownloadDocument'))
     } finally {
       setDownloadingDocId(null)
     }
@@ -137,10 +129,10 @@ export default function AdminVerificationDetailPage() {
       <div className="text-center py-12">
         <p className="text-[#EF4444] mb-4 font-semibold">
           {error?.problem?.detail ||
-            (isAr ? 'لم يتم العثور على بيانات توثيق الشركة' : 'Company verification details not found')}
+            (t('adminVerificationDetail.companyVerificationDetailsNot'))}
         </p>
         <Button variant="outline" onClick={() => navigate('/admin/verification')}>
-          {isAr ? 'العودة للقائمة' : 'Back to Queue'}
+          {t('adminVerificationDetail.backToQueue')}
         </Button>
       </div>
     )
@@ -163,7 +155,7 @@ export default function AdminVerificationDetailPage() {
           className="flex items-center gap-2 text-sm text-[#64748B] hover:text-[#06245B] transition-colors"
         >
           <ArrowLeft size={16} />
-          {isAr ? 'العودة لقائمة طلبات التوثيق' : 'Back to Verification Queue'}
+          {t('adminVerificationDetail.backToVerificationQueue')}
         </button>
 
         {canDecide && (
@@ -177,7 +169,7 @@ export default function AdminVerificationDetailPage() {
                 setModalAction('reject')
               }}
             >
-              {isAr ? 'رفض الطلب' : 'Reject'}
+              {t('adminVerificationDetail.reject')}
             </Button>
             <Button
               variant="outline"
@@ -188,7 +180,7 @@ export default function AdminVerificationDetailPage() {
                 setModalAction('changes')
               }}
             >
-              {isAr ? 'طلب تعديل' : 'Request Changes'}
+              {t('adminVerificationDetail.requestChanges2')}
             </Button>
             <Button
               variant="primary"
@@ -198,7 +190,7 @@ export default function AdminVerificationDetailPage() {
               disabled={hasMissingFiles || needsFieldVisit}
               title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : needsFieldVisit ? t('verification.fieldVisitRequired') : undefined}
             >
-              {isAr ? 'اعتماد التوثيق' : 'Approve Company'}
+              {t('adminVerificationDetail.approveCompany2')}
             </Button>
           </div>
         )}
@@ -223,7 +215,7 @@ export default function AdminVerificationDetailPage() {
                 {detail.tradeName || detail.legalName}
               </h1>
               <p className="text-[#64748B] text-sm mt-0.5">
-                {isAr ? 'الاسم القانوني المسجل: ' : 'Registered Legal Name: '}
+                {t('adminVerificationDetail.registeredLegalName')}
                 <span className="font-semibold text-[#1E293B]">{detail.legalName}</span>
               </p>
             </div>
@@ -235,7 +227,7 @@ export default function AdminVerificationDetailPage() {
 
         {detail.rejectionReason && (
           <div className="p-3.5 rounded-xl bg-[#FEE2E2] border border-[#EF4444]/20 text-sm text-[#EF4444] mt-3">
-            <span className="font-semibold">{isAr ? 'سبب الملاحظة / الرفض السابق: ' : 'Previous Reason: '}</span>
+            <span className="font-semibold">{t('adminVerificationDetail.previousReason')}</span>
             {detail.rejectionReason}
           </div>
         )}
@@ -260,28 +252,23 @@ export default function AdminVerificationDetailPage() {
       <Card>
         <CardHeader
           title={
-            isAr
-              ? `المستندات القانونية المرفقة (${detail.documents?.length || 0})`
-              : `Uploaded Verification Documents (${detail.documents?.length || 0})`
+            t('adminVerificationDetail.uploadedVerificationDocumentsCount', { count: detail.documents?.length || 0 })
           }
           subtitle={
-            isAr
-              ? 'راجع السجل التجاري والبطاقة الضريبية بدقة قبل اتخاذ قرار الاعتماد'
-              : 'Review submitted Commercial Register and Tax Card for corporate legal validation'
+            t('adminVerificationDetail.reviewSubmittedCommercialRegister')
           }
         />
 
         {!detail.documents || detail.documents.length === 0 ? (
           <p className="text-sm text-[#94A3B8] py-8 text-center">
-            {isAr ? 'لا توجد مستندات مرفقة.' : 'No documents uploaded.'}
+            {t('adminVerificationDetail.noDocumentsUploaded')}
           </p>
         ) : (
           <div className="space-y-3">
             {detail.documents.map((doc) => {
-              const typeInfo = docTypeLabels[doc.documentType] || {
-                en: doc.documentType,
-                ar: doc.documentType,
-              }
+              const typeLabel = ['CommercialRegister', 'TaxCard', 'IndustrialRegister', 'QualityCertificate', 'Other'].includes(doc.documentType)
+                ? t(`verification.docType.${doc.documentType}`)
+                : doc.documentType
               const sizeKb = doc.fileSizeBytes
                 ? (doc.fileSizeBytes / 1024).toFixed(1) + ' KB'
                 : ''
@@ -297,7 +284,7 @@ export default function AdminVerificationDetailPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-[#06245B]">
-                        {isAr ? typeInfo.ar : typeInfo.en}
+                        {typeLabel}
                       </p>
                       <p className="text-xs text-[#64748B] mt-0.5">
                         {doc.fileName} {sizeKb && `· ${sizeKb}`} · {formatDate(doc.uploadedAtUtc)}
@@ -322,7 +309,7 @@ export default function AdminVerificationDetailPage() {
                       onClick={() => handleDownload(doc.id, doc.fileName)}
                       disabled={doc.fileMissing}
                     >
-                      {isAr ? 'تحميل' : 'Download'}
+                      {t('dispute.evidence.download')}
                     </Button>
                   </div>
                 </div>
@@ -336,8 +323,8 @@ export default function AdminVerificationDetailPage() {
       {detail.decisionHistory && detail.decisionHistory.length > 0 && (
         <Card>
           <CardHeader
-            title={isAr ? 'سجل القرارات والمراجعات' : 'Decision & Review History'}
-            subtitle={isAr ? 'القرارات المتخذة سابقاً من قِبل المشرفين' : 'Historical administrative audit trail'}
+            title={t('adminVerificationDetail.decisionReviewHistory')}
+            subtitle={t('adminVerificationDetail.historicalAdministrativeAuditTrail')}
           />
           <div className="space-y-3">
             {detail.decisionHistory.map((item) => (
@@ -356,7 +343,7 @@ export default function AdminVerificationDetailPage() {
                   </div>
                   {item.reason && (
                     <p className="text-sm text-[#1E293B] mt-2 font-medium">
-                      {isAr ? 'السبب: ' : 'Reason: '}
+                      {t('adminVerificationDetail.reason')}
                       {item.reason}
                     </p>
                   )}
@@ -374,23 +361,21 @@ export default function AdminVerificationDetailPage() {
       <Modal
         open={modalAction === 'approve'}
         onClose={() => setModalAction(null)}
-        title={isAr ? 'تأكيد اعتماد وتوثيق الشركة' : 'Approve Company'}
+        title={t('adminVerificationDetail.approveCompany')}
       >
         <p className="text-sm text-[#475569] mb-6 leading-relaxed">
-          {isAr
-            ? `هل أنت متأكد من رغبتك في اعتماد شركة "${detail.legalName}"؟ ستحصل الشركة فوراً على علامة التوثيق وتصبح مؤهلة لنشر طلبات الأسعار وتقديم العروض وإبرام الصفقات على DealZone.`
-            : `Are you sure you want to approve "${detail.legalName}"? The company will be granted Verified status and can perform commercial activities across DealZone.`}
+          {t('adminVerificationDetail.areYouSureYou', { legalName: detail.legalName })}
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setModalAction(null)} disabled={isMutating}>
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
             loading={approveMutation.isPending}
             onClick={() => approveMutation.mutate()}
           >
-            {isAr ? 'تأكيد الاعتماد' : 'Confirm Approval'}
+            {t('adminVerificationDetail.confirmApproval')}
           </Button>
         </div>
       </Modal>
@@ -399,29 +384,25 @@ export default function AdminVerificationDetailPage() {
       <Modal
         open={modalAction === 'reject'}
         onClose={() => setModalAction(null)}
-        title={isAr ? 'رفض طلب توثيق الشركة' : 'Reject Company Verification'}
+        title={t('adminVerificationDetail.rejectCompanyVerification')}
       >
         <div className="space-y-4 mb-6">
           <p className="text-sm text-[#475569]">
-            {isAr
-              ? 'يرجى كتابة سبب الرفض بدقة (سيتم إرسال هذا التوضيح إلى صاحب الشركة عبر البريد الإلكتروني والإشعارات):'
-              : 'Please enter a mandatory rejection reason (this will be sent to the company owner):'}
+            {t('adminVerificationDetail.pleaseEnterAMandatory')}
           </p>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder={
-              isAr
-                ? 'مثال: السجل التجاري المقدم منتهي الصلاحية أو غير واضح الأختام...'
-                : 'Reason for rejection...'
+              t('adminVerificationDetail.reasonForRejection')
             }
             className="w-full p-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
           />
         </div>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setModalAction(null)} disabled={isMutating}>
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -429,7 +410,7 @@ export default function AdminVerificationDetailPage() {
             loading={rejectMutation.isPending}
             onClick={() => rejectMutation.mutate(reason.trim())}
           >
-            {isAr ? 'تأكيد الرفض' : 'Confirm Rejection'}
+            {t('myOffers.confirmRejection')}
           </Button>
         </div>
       </Modal>
@@ -438,29 +419,25 @@ export default function AdminVerificationDetailPage() {
       <Modal
         open={modalAction === 'changes'}
         onClose={() => setModalAction(null)}
-        title={isAr ? 'طلب استكمال أو تعديل مستندات' : 'Request Changes'}
+        title={t('adminVerificationDetail.requestChanges')}
       >
         <div className="space-y-4 mb-6">
           <p className="text-sm text-[#475569]">
-            {isAr
-              ? 'حدد التعديلات أو المستندات الإضافية المطلوبة من الشركة:'
-              : 'Describe what changes or additional documents are required from the company:'}
+            {t('adminVerificationDetail.describeWhatChangesOr')}
           </p>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder={
-              isAr
-                ? 'مثال: يرجى رفع صورة واضحة وحديثة من السجل التجاري سارية لعام 2026...'
-                : 'e.g., Please upload a clearer copy of the Commercial Register...'
+              t('adminVerificationDetail.eGPleaseUpload')
             }
             className="w-full p-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
           />
         </div>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setModalAction(null)} disabled={isMutating}>
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -468,7 +445,7 @@ export default function AdminVerificationDetailPage() {
             loading={requestChangesMutation.isPending}
             onClick={() => requestChangesMutation.mutate(reason.trim())}
           >
-            {isAr ? 'إرسال طلب التعديل' : 'Submit Request'}
+            {t('adminVerificationDetail.submitRequest')}
           </Button>
         </div>
       </Modal>

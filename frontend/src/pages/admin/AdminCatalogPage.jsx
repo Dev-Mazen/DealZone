@@ -62,12 +62,12 @@ export default function AdminCatalogPage() {
         parentCategoryId: data.parentCategoryId || null,
       }),
     onSuccess: () => {
-      toast.success(isAr ? 'تم إنشاء التصنيف بنجاح' : 'Category created successfully')
+      toast.success(tx('adminCatalog.categoryCreatedSuccessfully'))
       setShowAddCategory(false)
       setNewCat({ nameEn: '', nameAr: '', code: '', parentCategoryId: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'categories'] })
     },
-    onError: (err) => toast.error(err?.message || (isAr ? 'فشل إنشاء التصنيف' : 'Failed to create category')),
+    onError: (err) => toast.error(err?.message || (tx('adminCatalog.failedToCreateCategory'))),
   })
 
   const deleteCategoryMutation = useMutation({
@@ -171,7 +171,7 @@ export default function AdminCatalogPage() {
           }`}
         >
           <ShoppingBag size={16} />
-          {isAr ? 'المنتجات' : 'Products'} ({productsData?.totalCount ?? 0})
+          {tx('title.marketplace')} ({productsData?.totalCount ?? 0})
         </button>
       </div>
 
@@ -186,7 +186,7 @@ export default function AdminCatalogPage() {
               icon={<Plus size={16} />}
               onClick={() => setShowAddCategory(true)}
             >
-              Add Category
+              {tx('adminCatalog.addCategory')}
             </Button>
           </div>
           <div className="divide-y divide-[rgba(6,36,91,0.06)]">
@@ -197,7 +197,7 @@ export default function AdminCatalogPage() {
                     <div className="flex items-center gap-2">
                       <p className="font-semibold text-sm text-[#06245B]">{cat.nameEn} · {cat.nameAr}</p>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EAF4FF] text-[#0066FF]">
-                        {isAr ? 'تصنيف رئيسي' : 'Root'}
+                        {tx('adminCatalog.root')}
                       </span>
                     </div>
                     <span className="text-xs font-mono text-[#64748B]">Code: {cat.code}</span>
@@ -218,7 +218,7 @@ export default function AdminCatalogPage() {
                         <span className="text-slate-400">↳</span>
                         <p className="font-medium text-sm text-slate-800">{sub.nameEn} · {sub.nameAr}</p>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
-                          {isAr ? 'فرعي' : 'Sub'}
+                          {tx('adminCatalog.sub')}
                         </span>
                       </div>
                       <span className="text-xs font-mono text-slate-500 pl-4">Code: {sub.code}</span>
@@ -248,7 +248,7 @@ export default function AdminCatalogPage() {
               icon={<Plus size={16} />}
               onClick={() => setShowAddMaterial(true)}
             >
-              Add Material
+              {tx('adminCatalog.btn.addMaterial')}
             </Button>
           </div>
           <div className="divide-y divide-[rgba(6,36,91,0.06)]">
@@ -283,7 +283,7 @@ export default function AdminCatalogPage() {
               icon={<Plus size={16} />}
               onClick={() => setShowAddUnit(true)}
             >
-              Add Unit
+              {tx('adminCatalog.btn.addUnit')}
             </Button>
           </div>
           <div className="divide-y divide-[rgba(6,36,91,0.06)]">
@@ -310,19 +310,19 @@ export default function AdminCatalogPage() {
         <Card noPadding>
           <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
             <h3 className="font-semibold text-[#06245B]">
-              {isAr ? 'جميع منتجات الكتالوج' : 'All Catalog Products'}
+              {tx('adminCatalog.allCatalogProducts')}
             </h3>
             <span className="text-xs text-[#64748B]">
-              {isAr ? 'يشمل المنتجات غير النشطة والموردين غير المعتمدين' : 'Includes inactive products & unverified suppliers'}
+              {tx('adminCatalog.includesInactiveProductsUnverified')}
             </span>
           </div>
           {loadingProducts ? (
-            <div className="p-8 text-center text-[#64748B] text-sm">{isAr ? 'جارٍ التحميل…' : 'Loading…'}</div>
+            <div className="p-8 text-center text-[#64748B] text-sm">{tx('adminCatalog.loading')}</div>
           ) : (
             <div className="divide-y divide-[rgba(6,36,91,0.06)]">
               {productsData?.items?.length === 0 && (
                 <div className="p-8 text-center text-[#64748B] text-sm">
-                  {isAr ? 'لا توجد منتجات بعد.' : 'No catalog products yet.'}
+                  {tx('adminCatalog.noCatalogProductsYet')}
                 </div>
               )}
               {productsData?.items?.map((p) => (
@@ -334,12 +334,12 @@ export default function AdminCatalogPage() {
                       </p>
                       {!p.isActive && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-                          {isAr ? 'غير نشط' : 'Inactive'}
+                          {tx('adminCatalog.inactive')}
                         </span>
                       )}
                       {!p.isSupplierVerified && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                          {isAr ? 'مورد غير معتمد' : 'Unverified Supplier'}
+                          {tx('adminCatalog.unverifiedSupplier')}
                         </span>
                       )}
                     </div>
@@ -348,7 +348,7 @@ export default function AdminCatalogPage() {
                       {p.categoryNameEn && <span>{p.categoryNameEn} · </span>}
                       {p.unitPrice != null
                         ? <span>{formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / {p.unit}</span>
-                        : <span className="italic">{isAr ? 'بناءً على الطلب' : 'On request'}</span>}
+                        : <span className="italic">{tx('adminCatalog.onRequest')}</span>}
                       {p.sku && <span className="font-mono ml-2">· SKU: {p.sku}</span>}
                     </p>
                   </div>
@@ -372,24 +372,22 @@ export default function AdminCatalogPage() {
         }}
         title={
           deleteTarget?.type === 'category'
-            ? (isAr ? 'تأكيد حذف القطاع الصناعي' : 'Confirm Category Deletion')
+            ? (tx('adminCatalog.confirmCategoryDeletion'))
             : deleteTarget?.type === 'material'
-            ? (isAr ? 'تأكيد حذف المادة الخام' : 'Confirm Material Deletion')
-            : (isAr ? 'تأكيد حذف وحدة القياس' : 'Confirm Unit Deletion')
+            ? (tx('adminCatalog.confirmMaterialDeletion'))
+            : (tx('adminCatalog.confirmUnitDeletion'))
         }
         message={
-          isAr
-            ? `هل أنت متأكد من رغبتك في حذف "${deleteTarget?.name}" نهائياً من الكتالوج؟ لا يمكن التراجع عن هذا الإجراء.`
-            : `Are you sure you want to permanently delete "${deleteTarget?.name}"? It will no longer appear in the industrial catalog.`
+          tx('adminCatalog.areYouSureYou', { name: deleteTarget?.name })
         }
-        confirmLabel={isAr ? 'تأكيد الحذف' : 'Delete'}
-        cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+        confirmLabel={tx('adminCatalog.delete')}
+        cancelLabel={tx('common.cancel')}
         variant="danger"
         loading={deleteCategoryMutation.isPending || deleteMaterialMutation.isPending || deleteUnitMutation.isPending}
       />
 
       {/* Add Category Modal */}
-      <Modal open={showAddCategory} onClose={() => setShowAddCategory(false)} title={isAr ? 'إضافة تصنيف جديد' : 'Add Category'}>
+      <Modal open={showAddCategory} onClose={() => setShowAddCategory(false)} title={tx('adminCatalog.addCategory')}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -398,30 +396,30 @@ export default function AdminCatalogPage() {
           className="space-y-4"
         >
           <Input
-            label={isAr ? 'الاسم بالإنجليزية' : 'Name (English)'}
+            label={tx('adminCatalog.nameEnglish')}
             value={newCat.nameEn}
             onChange={(e) => setNewCat({ ...newCat, nameEn: e.target.value })}
-            placeholder="e.g. Cotton Fabrics"
+            placeholder={tx('adminCatalog.catNameEnPlaceholder')}
             required
           />
           <Input
-            label={isAr ? 'الاسم بالعربية' : 'Name (Arabic)'}
+            label={tx('adminCatalog.nameArabic')}
             value={newCat.nameAr}
             onChange={(e) => setNewCat({ ...newCat, nameAr: e.target.value })}
-            placeholder="مثال: أقمشة قطنية"
+            placeholder={tx('adminCatalog.catNameArPlaceholder')}
             dir="rtl"
             required
           />
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-[#1E293B]">
-              {isAr ? 'التصنيف الرئيسي (اختياري)' : 'Parent Category (Optional)'}
+              {tx('adminCatalog.parentCategoryOptional')}
             </label>
             <select
               value={newCat.parentCategoryId}
               onChange={(e) => setNewCat({ ...newCat, parentCategoryId: e.target.value })}
               className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
             >
-              <option value="">{isAr ? '(بدون - تصنيف رئيسي)' : '(None - Root Category)'}</option>
+              <option value="">{tx('adminCatalog.noneRootCategory')}</option>
               {categories?.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nameEn} ({c.nameAr})
@@ -429,30 +427,26 @@ export default function AdminCatalogPage() {
               ))}
             </select>
             <span className="text-xs text-[#64748B]">
-              {isAr
-                ? 'اختر تصنيفاً رئيسياً (مثل Textiles أو Food أو Metals) لجعل هذا التصنيف فرعياً تحته.'
-                : 'Select an official root category to create this as a subcategory.'}
+              {tx('adminCatalog.selectAnOfficialRoot')}
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
             <Input
-              label={isAr ? 'المعرّف التقني (Code) - اختياري' : 'Code Identifier (Optional)'}
+              label={tx('adminCatalog.codeIdentifierOptional')}
               value={newCat.code}
               onChange={(e) => setNewCat({ ...newCat, code: e.target.value })}
-              placeholder="e.g. COTTON_FABRICS"
+              placeholder={tx('adminCatalog.catCodePlaceholder')}
             />
             <span className="text-xs text-[#64748B]">
-              {isAr
-                ? 'اختياري — يتم توليده تلقائياً وبشكل فريد من الاسم في حال تركه فارغاً.'
-                : 'Optional — automatically generated as a safe unique identifier from the name if left empty.'}
+              {tx('adminCatalog.optionalAutomaticallyGeneratedAs')}
             </span>
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" type="button" onClick={() => setShowAddCategory(false)}>
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {tx('common.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={createCategoryMutation.isPending}>
-              {isAr ? 'إنشاء التصنيف' : 'Create Category'}
+              {tx('adminCatalog.createCategory')}
             </Button>
           </div>
         </form>
@@ -516,10 +510,10 @@ export default function AdminCatalogPage() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" type="button" onClick={() => setShowAddMaterial(false)}>
-              Cancel
+              {tx('common.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={createMaterialMutation.isPending}>
-              Create Material
+              {tx('adminCatalog.createMaterial')}
             </Button>
           </div>
         </form>
@@ -548,7 +542,7 @@ export default function AdminCatalogPage() {
             required
           />
           <Input
-            label="Code (e.g. KG, TON, M3)"
+            label={tx('adminCatalog.unitCode')}
             value={newUnit.code}
             onChange={(e) => setNewUnit({ ...newUnit, code: e.target.value })}
             required
@@ -568,10 +562,10 @@ export default function AdminCatalogPage() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" type="button" onClick={() => setShowAddUnit(false)}>
-              Cancel
+              {tx('common.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={createUnitMutation.isPending}>
-              Create Unit
+              {tx('adminCatalog.createUnit')}
             </Button>
           </div>
         </form>

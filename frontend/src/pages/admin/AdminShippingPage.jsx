@@ -13,7 +13,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import { useToast } from '../../hooks/useToast'
 
 export default function AdminShippingPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -35,18 +35,18 @@ export default function AdminShippingPage() {
   const createMutation = useMutation({
     mutationFn: (payload) => adminService.createShippingProvider(payload),
     onSuccess: () => {
-      toast.success('Shipping provider registered')
+      toast.success(t('adminShipping.registered'))
       setShowAddModal(false)
       setNewProvider({ name: '', contactPerson: '', phone: '', email: '', supportedGovernorates: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'shipping-providers'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to create provider'),
+    onError: (err) => toast.error(err?.problem?.detail || t('adminShipping.createFailed')),
   })
 
   const activateMutation = useMutation({
     mutationFn: (id) => adminService.activateShippingProvider(id),
     onSuccess: () => {
-      toast.success('Provider activated')
+      toast.success(t('adminShipping.activated'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'shipping-providers'] })
     },
   })
@@ -54,7 +54,7 @@ export default function AdminShippingPage() {
   const deactivateMutation = useMutation({
     mutationFn: (id) => adminService.deactivateShippingProvider(id),
     onSuccess: () => {
-      toast.success('Provider deactivated')
+      toast.success(t('adminShipping.deactivated'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'shipping-providers'] })
     },
   })
@@ -62,7 +62,7 @@ export default function AdminShippingPage() {
   const deleteMutation = useMutation({
     mutationFn: (id) => adminService.deleteShippingProvider(id),
     onSuccess: () => {
-      toast.success('Provider removed')
+      toast.success(t('adminShipping.removed'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'shipping-providers'] })
     },
   })
@@ -75,8 +75,8 @@ export default function AdminShippingPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-[#06245B]">DealZone Shipping Partners</h2>
-          <p className="text-xs text-[#64748B]">Manage integrated logistics and delivery service providers</p>
+          <h2 className="text-lg font-bold text-[#06245B]">{t('adminShipping.title')}</h2>
+          <p className="text-xs text-[#64748B]">{t('adminShipping.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -85,7 +85,7 @@ export default function AdminShippingPage() {
             icon={<Plus size={16} />}
             onClick={() => setShowAddModal(true)}
           >
-            Add Provider
+            {t('adminShipping.addProvider')}
           </Button>
         </div>
       </div>
@@ -93,11 +93,11 @@ export default function AdminShippingPage() {
       {providers.length === 0 ? (
         <EmptyState
           icon={Truck}
-          title="No Shipping Providers"
-          description="Register certified freight and logistics partners to handle shipments."
+          title={t('adminShipping.emptyTitle')}
+          description={t('adminShipping.emptyDescription')}
           action={
             <Button variant="primary" onClick={() => setShowAddModal(true)}>
-              Add First Provider
+              {t('adminShipping.addFirst')}
             </Button>
           }
         />
@@ -147,7 +147,7 @@ export default function AdminShippingPage() {
                     size="sm"
                     onClick={() => deactivateMutation.mutate(p.id)}
                   >
-                    Deactivate
+                    {t('adminShipping.deactivate')}
                   </Button>
                 ) : (
                   <Button
@@ -155,7 +155,7 @@ export default function AdminShippingPage() {
                     size="sm"
                     onClick={() => activateMutation.mutate(p.id)}
                   >
-                    Activate
+                    {t('adminShipping.activate')}
                   </Button>
                 )}
                 <button
@@ -178,20 +178,18 @@ export default function AdminShippingPage() {
           if (providerToDelete) deleteMutation.mutate(providerToDelete.id)
           setProviderToDelete(null)
         }}
-        title={isAr ? 'تأكيد إزالة مزود الشحن' : 'Confirm Provider Removal'}
+        title={t('adminShipping.confirmProviderRemoval')}
         message={
-          isAr
-            ? `هل أنت متأكد من رغبتك في إزالة شركة الشحن "${providerToDelete?.name}" من المنصة؟ لن تتمكن المصانع من تعيينها للشحنات الجديدة.`
-            : `Are you sure you want to remove shipping provider "${providerToDelete?.name}"? Factories will no longer be able to assign them to new consignments.`
+          t('adminShipping.areYouSureYou', { name: providerToDelete?.name })
         }
-        confirmLabel={isAr ? 'تأكيد الإزالة' : 'Remove Provider'}
-        cancelLabel={isAr ? 'إلغاء' : 'Cancel'}
+        confirmLabel={t('adminShipping.removeProvider')}
+        cancelLabel={t('common.cancel')}
         variant="danger"
         loading={deleteMutation.isPending}
       />
 
       {/* Add Provider Modal */}
-      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Add Shipping Provider">
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title={t('adminShipping.addTitle')}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -200,48 +198,48 @@ export default function AdminShippingPage() {
           className="space-y-4"
         >
           <Input
-            label="Provider Name"
-            placeholder="e.g. Nile Logistics Freight"
+            label={t('adminShipping.providerName')}
+            placeholder={t('adminShipping.providerNamePlaceholder')}
             value={newProvider.name}
             onChange={(e) => setNewProvider({ ...newProvider, name: e.target.value })}
             required
           />
           <Input
-            label="Contact Person *"
-            placeholder="Account Representative Name"
+            label={t('adminShipping.contactPerson')}
+            placeholder={t('adminShipping.contactPersonPlaceholder')}
             value={newProvider.contactPerson}
             onChange={(e) => setNewProvider({ ...newProvider, contactPerson: e.target.value })}
             required
           />
           <div className="grid grid-cols-2 gap-3">
             <Input
-              label="Phone *"
+              label={t('adminShipping.phone')}
               placeholder="+20 1..."
               value={newProvider.phone}
               onChange={(e) => setNewProvider({ ...newProvider, phone: e.target.value })}
               required
             />
             <Input
-              label="Email *"
+              label={t('adminShipping.email')}
               type="email"
-              placeholder="ops@nilefreight.eg"
+              placeholder={t('adminShipping.emailPlaceholder')}
               value={newProvider.email}
               onChange={(e) => setNewProvider({ ...newProvider, email: e.target.value })}
               required
             />
           </div>
           <Input
-            label="Supported Governorates (optional)"
-            placeholder="e.g. Cairo, Giza, Alexandria, Sharqia (or leave empty for All)"
+            label={t('adminShipping.governorates')}
+            placeholder={t('adminShipping.governoratesPlaceholder')}
             value={newProvider.supportedGovernorates}
             onChange={(e) => setNewProvider({ ...newProvider, supportedGovernorates: e.target.value })}
           />
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="outline" type="button" onClick={() => setShowAddModal(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="primary" type="submit" loading={createMutation.isPending}>
-              Add Provider
+              {t('adminShipping.addProvider')}
             </Button>
           </div>
         </form>

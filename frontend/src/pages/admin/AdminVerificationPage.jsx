@@ -46,13 +46,13 @@ export default function AdminVerificationPage() {
     return (
       <div className="text-center py-12">
         <p className="text-[#EF4444] mb-3 font-semibold">
-          {isAr ? 'فشل تحميل قائمة طلبات التوثيق' : 'Failed to load verification queue'}
+          {tx('adminVerification.failedToLoadVerification')}
         </p>
         <p className="text-sm text-[#64748B] mb-4">
           {error?.problem?.detail || error?.message}
         </p>
         <Button variant="outline" size="sm" onClick={() => refetch()}>
-          {isAr ? 'إعادة المحاولة' : 'Retry'}
+          {tx('myOffers.retry')}
         </Button>
       </div>
     )
@@ -64,9 +64,7 @@ export default function AdminVerificationPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-[#64748B]">
-          {isAr
-            ? `${pending.length} شركة في انتظار المراجعة والاعتماد`
-            : `${pending.length} compan${pending.length === 1 ? 'y' : 'ies'} pending review`}
+          {tx(pending.length === 1 ? 'adminVerification.pendingOne' : 'adminVerification.pendingMany', { count: pending.length })}
         </p>
         <Button
           variant="ghost"
@@ -74,18 +72,16 @@ export default function AdminVerificationPage() {
           icon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
           onClick={() => refetch()}
         >
-          {isAr ? 'تحديث' : 'Refresh'}
+          {tx('adminVerification.refresh')}
         </Button>
       </div>
 
       {pending.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title={isAr ? 'لا توجد طلبات توثيق معلقة' : 'No Pending Verifications'}
+          title={tx('adminVerification.noPendingVerifications')}
           description={
-            isAr
-              ? 'تمت مراجعة جميع ملفات الشركات المعروضة بنجاح.'
-              : 'All submitted companies have been reviewed.'
+            tx('adminVerification.allSubmittedCompaniesHave')
           }
         />
       ) : (
@@ -101,7 +97,7 @@ export default function AdminVerificationPage() {
                     {company.tradeName || company.legalName}
                   </h3>
                   <p className="text-xs text-[#64748B]">
-                    {isAr ? 'الاسم القانوني: ' : 'Legal Name: '}
+                    {tx('adminVerification.legalName')}
                     <span className="font-medium text-[#1E293B]">{company.legalName}</span>
                     {company.industrySector && (
                       <span className="ms-2 text-slate-400">· {sectorLabel(company.industrySector)}</span>
@@ -122,11 +118,11 @@ export default function AdminVerificationPage() {
                     )}
                     <span className="text-xs text-[#64748B] flex items-center gap-1">
                       <FileText size={12} className="text-slate-400" />
-                      {company.documentCount} {isAr ? 'مستندات مرفقة' : 'document(s)'}
+                      {company.documentCount} {tx('adminVerification.documentS')}
                     </span>
                     <span className="text-xs text-[#94A3B8] flex items-center gap-1">
                       <Clock size={12} />
-                      {isAr ? 'تاريخ التقديم: ' : 'Submitted '}
+                      {tx('adminVerification.submitted')}
                       {formatDate(company.createdAtUtc)}
                     </span>
                     {company.governorate && (
@@ -144,7 +140,7 @@ export default function AdminVerificationPage() {
                 icon={<Eye size={15} />}
                 onClick={() => navigate(`/admin/verification/${company.companyId}`)}
               >
-                {isAr ? 'مراجعة المستندات' : 'Review & Decide'}
+                {tx('adminVerification.reviewDecide')}
               </Button>
             </div>
           </Card>

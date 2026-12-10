@@ -18,17 +18,17 @@ export default function AdminLayout() {
   }
 
   const adminNav = [
-    { path: '/admin/analytics', label: isAr ? 'المؤشرات والتحليلات' : 'Analytics & KPIs', icon: BarChart3 },
+    { path: '/admin/analytics', label: t('admin.analytics'), icon: BarChart3 },
     { path: '/admin/governorates', label: t('admin.governorates'), icon: MapPin },
     { path: '/admin/sectors', label: t('admin.sectors.nav'), icon: Layers },
     { path: '/admin/operations', label: t('admin.ops.nav'), icon: ClipboardList },
     { path: '/admin/commission', label: t('admin.commission.nav'), icon: Percent },
-    { path: '/admin/verification', label: isAr ? 'طلبات توثيق الشركات' : 'Verification Queue', icon: Building2 },
-    { path: '/admin/catalog', label: isAr ? 'إدارة الكتالوج الصناعي' : 'Catalog Management', icon: Package },
-    { path: '/admin/disputes', label: isAr ? 'فض النزاعات والوساطة' : 'Disputes Mediation', icon: Handshake },
+    { path: '/admin/verification', label: t('adminLayout.verificationQueue'), icon: Building2 },
+    { path: '/admin/catalog', label: t('adminLayout.catalogManagement'), icon: Package },
+    { path: '/admin/disputes', label: t('adminLayout.disputesMediation'), icon: Handshake },
     // A-07: the old shipping-partners page is behind a flag that is OFF, so it is not in the menu.
     ...(isEnabled(FEATURES.ADMIN_SHIPPING_PARTNERS)
-      ? [{ path: '/admin/shipping', label: isAr ? 'مزودو خدمات الشحن' : 'Shipping Partners', icon: Truck }]
+      ? [{ path: '/admin/shipping', label: t('adminLayout.shippingPartners'), icon: Truck }]
       : []),
   ]
 
@@ -41,10 +41,10 @@ export default function AdminLayout() {
         </div>
         <div>
           <h1 className="text-xl font-bold text-[#06245B]">
-            {isAr ? 'لوحة إدارة المنصة والتحليلات' : 'Admin Control Portal & Analytics'}
+            {t('adminLayout.adminControlPortalAnalytics')}
           </h1>
           <p className="text-xs text-[#64748B]">
-            {isAr ? 'الإشراف على العمليات وتوثيق الشركات وتقارير الصفقات' : 'System administration, corporate verification & transaction intelligence'}
+            {t('adminLayout.systemAdministrationCorporateVerification')}
           </p>
         </div>
         {user && <Link to="/profile" className="ms-auto flex max-w-full items-center gap-2 text-sm font-semibold text-[#06245B]">
