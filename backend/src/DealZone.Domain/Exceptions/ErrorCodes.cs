@@ -63,6 +63,14 @@ public static class ErrorCodes
     public const string ReceiptFileRequired = "receipt.fileRequired";
     public const string ReceiptFileTooLarge = "receipt.fileTooLarge";
     public const string ReceiptFileType = "receipt.fileType";
+    public const string PhotoFileRequired = "photo.fileRequired";
+    public const string PhotoFileTooLarge = "photo.fileTooLarge";
+    public const string PhotoFileType = "photo.fileType";
+    public const string PhotoInvalidImage = "photo.invalidImage";
+    public const string PhotoLimit = "photo.limit";
+    public const string PhotoNotAllowedNow = "photo.notAllowedNow";
+    public const string PhotoProductImagesInvalid = "photo.productImagesInvalid";
+
     public const string ReceiptAmountInvalid = "receipt.amountInvalid";
     public const string ReceiptMethodInvalid = "receipt.methodInvalid";
     public const string ReceiptReferenceInvalid = "receipt.referenceInvalid";

@@ -57,6 +57,9 @@ public class DealZoneDbContext : DbContext
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferDeliveryGovernorate> OfferDeliveryGovernorates => Set<OfferDeliveryGovernorate>();
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
+    public DbSet<RfqAttachment> RfqAttachments => Set<RfqAttachment>();
+    public DbSet<OfferAttachment> OfferAttachments => Set<OfferAttachment>();
+    public DbSet<DealZone.Domain.Companies.CompanyPhoto> CompanyPhotos => Set<DealZone.Domain.Companies.CompanyPhoto>();
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<DealDispute> DealDisputes => Set<DealDispute>();
     public DbSet<DisputeEvidence> DisputeEvidence => Set<DisputeEvidence>();

@@ -581,6 +581,53 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("CompanyMembers", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Companies.CompanyPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("LastModifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Kind", "SortOrder");
+
+                    b.ToTable("CompanyPhotos", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2119,6 +2166,50 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("Offers", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Offers.OfferAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastModifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OfferId", "SortOrder");
+
+                    b.ToTable("OfferAttachments", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Offers.OfferDeliveryGovernorate", b =>
                 {
                     b.Property<Guid>("OfferId")
@@ -2677,6 +2768,50 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("Rfqs", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Rfqs.RfqAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastModifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("RfqId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RfqId", "SortOrder");
+
+                    b.ToTable("RfqAttachments", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Rfqs.RfqItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3099,6 +3234,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Companies.CompanyPhoto", b =>
+                {
+                    b.HasOne("DealZone.Domain.Companies.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
                 {
                     b.HasOne("DealZone.Domain.Companies.Company", "Company")
@@ -3380,6 +3526,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("SupplierCompany");
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Offers.OfferAttachment", b =>
+                {
+                    b.HasOne("DealZone.Domain.Offers.Offer", "Offer")
+                        .WithMany()
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+                });
+
             modelBuilder.Entity("DealZone.Domain.Offers.OfferDeliveryGovernorate", b =>
                 {
                     b.HasOne("DealZone.Domain.Geography.Governorate", null)
@@ -3553,6 +3710,17 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.Navigation("TargetCategory");
 
                     b.Navigation("TargetSupplierCompany");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Rfqs.RfqAttachment", b =>
+                {
+                    b.HasOne("DealZone.Domain.Rfqs.Rfq", "Rfq")
+                        .WithMany()
+                        .HasForeignKey("RfqId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Rfq");
                 });
 
             modelBuilder.Entity("DealZone.Domain.Rfqs.RfqItem", b =>

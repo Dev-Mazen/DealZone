@@ -278,3 +278,16 @@ public class SupplierFieldVisitCheckConfiguration : IEntityTypeConfiguration<Sup
         builder.HasQueryFilter(c => !c.Visit.Company.IsDeleted);
     }
 }
+
+public class CompanyPhotoConfiguration : IEntityTypeConfiguration<CompanyPhoto>
+{
+    public void Configure(EntityTypeBuilder<CompanyPhoto> builder)
+    {
+        builder.ToTable("CompanyPhotos");
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.StorageKey).IsRequired().HasMaxLength(300);
+        builder.Property(p => p.ContentType).IsRequired().HasMaxLength(100);
+        builder.HasIndex(p => new { p.CompanyId, p.Kind, p.SortOrder });
+        builder.HasOne(p => p.Company).WithMany().HasForeignKey(p => p.CompanyId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

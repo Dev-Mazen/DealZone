@@ -30,6 +30,10 @@ public class UploadValidator : IUploadValidator
         UploadKind.Receipt => _settings.Receipt.MaxBytes,
         UploadKind.Avatar => _settings.Avatar.MaxBytes,
         UploadKind.FieldVisit => _settings.FieldVisit.MaxBytes,
+        UploadKind.RfqPhoto => _settings.RfqPhoto.MaxBytes,
+        UploadKind.OfferPhoto => _settings.OfferPhoto.MaxBytes,
+        UploadKind.ProductImage => _settings.ProductImage.MaxBytes,
+        UploadKind.CompanyPhoto => _settings.CompanyPhoto.MaxBytes,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
@@ -66,5 +70,41 @@ public class UploadValidator : IUploadValidator
         }
 
         throw new ValidationException("File", "The file content is not a JPG, PNG or PDF.", ErrorCodes.ReceiptFileType);
+    }
+
+    public int MaxCount(UploadKind kind) => kind switch
+    {
+        UploadKind.RfqPhoto => _settings.RfqPhoto.MaxCount,
+        UploadKind.OfferPhoto => _settings.OfferPhoto.MaxCount,
+        UploadKind.ProductImage => _settings.ProductImage.MaxCount,
+        UploadKind.CompanyPhoto => _settings.CompanyPhoto.MaxCount,
+        _ => 0,
+    };
+
+    private static readonly HashSet<string> AllowedImageExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+
+    public (string Extension, string ContentType) ValidateImage(UploadKind kind, Stream stream, string fileName, long length)
+    {
+        var maxBytes = MaxBytes(kind);
+        if (length <= 0)
+            throw new ValidationException("File", "A photo is required.", ErrorCodes.PhotoFileRequired);
+
+        if (length > maxBytes)
+            throw new ValidationException("File", $"The photo must not exceed {maxBytes / 1024 / 1024} MB.", ErrorCodes.PhotoFileTooLarge);
+
+        if (!AllowedImageExtensions.Contains(Path.GetExtension(fileName ?? string.Empty)) || !stream.CanSeek)
+            throw new ValidationException("File", "Only JPG, PNG or WebP images are allowed.", ErrorCodes.PhotoFileType);
+
+        stream.Position = 0;
+        var buffer = new byte[12];
+        var read = stream.Read(buffer, 0, buffer.Length);
+        stream.Position = 0;
+
+        if (read >= 3 && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF) return (".jpg", "image/jpeg");
+        if (read >= 8 && buffer.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return (".png", "image/png");
+        if (read >= 12 && buffer.AsSpan(0, 4).SequenceEqual("RIFF"u8) && buffer.AsSpan(8, 4).SequenceEqual("WEBP"u8)) return (".webp", "image/webp");
+
+        throw new ValidationException("File", "The file content is not a JPG, PNG or WebP image.", ErrorCodes.PhotoFileType);
     }
 }

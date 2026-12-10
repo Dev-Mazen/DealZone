@@ -143,3 +143,16 @@ public class OfferDeliveryGovernorateConfiguration : IEntityTypeConfiguration<De
         builder.HasIndex(x => x.GovernorateCode);
     }
 }
+
+public class OfferAttachmentConfiguration : IEntityTypeConfiguration<OfferAttachment>
+{
+    public void Configure(EntityTypeBuilder<OfferAttachment> builder)
+    {
+        builder.ToTable("OfferAttachments");
+        builder.HasKey(a => a.Id);
+        builder.Property(a => a.StorageKey).IsRequired().HasMaxLength(300);
+        builder.Property(a => a.ContentType).IsRequired().HasMaxLength(100);
+        builder.HasIndex(a => new { a.OfferId, a.SortOrder });
+        builder.HasOne(a => a.Offer).WithMany().HasForeignKey(a => a.OfferId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

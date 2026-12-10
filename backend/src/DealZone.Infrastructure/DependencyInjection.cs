@@ -218,6 +218,7 @@ public static class DependencyInjection
         services.AddScoped<IDealService, DealService>();
         services.AddScoped<IPaymentReceiptService, PaymentReceiptService>();
         services.AddScoped<IDisputeEvidenceService, DisputeEvidenceService>();
+        services.AddScoped<IPhotoService, PhotoService>();
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         services.AddScoped<IShippingService, ShippingService>();
         services.Configure<ShippingSettings>(configuration.GetSection(ShippingSettings.SectionName));

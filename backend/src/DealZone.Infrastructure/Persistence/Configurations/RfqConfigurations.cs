@@ -156,3 +156,16 @@ public class RfqItemConfiguration : IEntityTypeConfiguration<RfqItem>
         builder.HasQueryFilter(i => !i.Rfq.IsDeleted);
     }
 }
+
+public class RfqAttachmentConfiguration : IEntityTypeConfiguration<RfqAttachment>
+{
+    public void Configure(EntityTypeBuilder<RfqAttachment> builder)
+    {
+        builder.ToTable("RfqAttachments");
+        builder.HasKey(a => a.Id);
+        builder.Property(a => a.StorageKey).IsRequired().HasMaxLength(300);
+        builder.Property(a => a.ContentType).IsRequired().HasMaxLength(100);
+        builder.HasIndex(a => new { a.RfqId, a.SortOrder });
+        builder.HasOne(a => a.Rfq).WithMany().HasForeignKey(a => a.RfqId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

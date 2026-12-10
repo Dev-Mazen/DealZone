@@ -1014,7 +1014,7 @@ public class CatalogService : ICatalogService
             AvailableQuantity = request.AvailableQuantity,
             MinimumOrderQuantity = request.MinimumOrderQuantity,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
-            ImageUrlsJson = request.ImageUrlsJson,
+            ImageUrlsJson = await NormalizeImageUrlsAsync(request.ImageUrlsJson, company.Id, cancellationToken),
             IsActive = true,
             IsArchived = false
         };
@@ -1105,7 +1105,7 @@ public class CatalogService : ICatalogService
         product.AvailableQuantity = request.AvailableQuantity;
         product.MinimumOrderQuantity = request.MinimumOrderQuantity;
         product.DeliveryLeadTimeDays = request.DeliveryLeadTimeDays;
-        product.ImageUrlsJson = request.ImageUrlsJson;
+        product.ImageUrlsJson = await NormalizeImageUrlsAsync(request.ImageUrlsJson, product.SupplierCompanyId, cancellationToken);
         product.IsActive = request.IsActive;
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -1206,5 +1206,7 @@ public class CatalogService : ICatalogService
             // Older rows have no price date: the listing's last change is the latest the price can date from.
             p.UnitPrice is null ? null : p.PriceUpdatedAtUtc ?? p.LastModifiedAtUtc ?? p.CreatedAtUtc);
     }
-}
 
+    private Task<string?> NormalizeImageUrlsAsync(string? json, Guid companyId, CancellationToken cancellationToken) =>
+        ProductImageList.NormalizeAsync(_context, json, companyId, _configuration.GetValue<int?>("Uploads:ProductImage:MaxCount") ?? 5, cancellationToken);
+}
