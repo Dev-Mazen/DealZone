@@ -61,7 +61,7 @@ In production environments, running automated migrations on app startup is dange
 
 An idempotent, non-destructive SQL script has been generated for DealZone:
 ```
-backend/deploy/migrate-production.sql
+docs/archive/sql/migrate-production.sql   (ARCHIVED: do not run; use EF Core migrations)
 ```
 
 ### 2.2 Execution Steps
@@ -73,7 +73,7 @@ backend/deploy/migrate-production.sql
    ```
 2. **Apply the migration script via SQLCMD / Azure Data Studio / SSMS:**
    ```bash
-   sqlcmd -S sql.prod.dealzone.internal -d DealZoneDb_Prod -U dz_dba -P "$DBA_PASSWORD" -i backend/deploy/migrate-production.sql
+   sqlcmd -S sql.prod.dealzone.internal -d DealZoneDb_Prod -U dz_dba -P "$DBA_PASSWORD" -i docs/archive/sql/migrate-production.sql  # ARCHIVED: do not run
    ```
 3. **Verify applied migrations:**
    ```sql

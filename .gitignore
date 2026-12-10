@@ -75,3 +75,6 @@ appsettings.Local.json
 secrets.json
 *.pfx
 *.publishsettings
+
+# ── Frontend env (names only live in frontend/.env.example) ──
+frontend/.env
