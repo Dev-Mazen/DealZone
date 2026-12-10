@@ -181,6 +181,33 @@
   - **أثر بصري صغير:** `font-extrabold` (800) مستخدمة 67 مرة و `font-black` (900) 3 مرات. دلوقتي بيترسموا بوزن 700، يعني العناوين التقيلة أخف شوية.
   - استضافة الخطوط عندنا ما اتعملتش (اقتراح مش مطلوب).
 
+## D-01 + D-02: ملفات ومكتبات مش مستخدمة
+
+- اتحذفت (بـ `git rm`): `CatalogPage` وlazy import بتاعها، مكونات `composite/*` واختباراتها، `AreaTrendChart`، `contracts.js`، `dataInput.js`، `EntranceAnimation.demo.jsx`، صفحات العرض والتجربة، `ButtonTestPage` (ومعاها route الـ dev بتاعها `/button-test`)، و`Card.test.js` المكرر. `CatalogPage` اتشالت كمان من قايمة الاستثناءات في `format.test.jsx`.
+- **`components/animations/index.js` فضل**: المراجعة قالت إنه مش مستخدم، لكن `AppLayout.jsx` بيعمل منه `import { PageTransition } from '../animations'`.
+- `i18next` و`react-i18next` اتشالوا من `package.json` والـ lock (`npm uninstall`).
+
+## D-03 + D-09 + A-10: تنضيف الريبو
+
+- **اتحذف:** `.kiro/`، `obj/*.targets`، `frontend/scratch-browser-test.js`، `frontend/test-container.html`، `frontend/TASK_*.md` (3)، `DETAILED_KNOWLEDGE_PART1.txt` (فاضي)، وصورتين واتساب + صورة Tenders من `Materials/`.
+- **اتنقل لـ `docs/archive/`** وعليه سطر «قديم ومش مرجع / Old, not a reference»: ملفات المعرفة والحالة (`ALL_KNOWLEDGE_DETAILED`، `COMPLETE_*`، `STATUS_PART1/2`، `DEALZONE_UI_UX_STATUS_COMPLETE`)، `FINAL_PRE_DEPLOYMENT_AUDIT`، `DEALZONE_DEMO_*` (3)، `DATABASE_DEPLOYMENT`، `MONSTERASP_DEPLOYMENT_GUIDE`، `FRONTEND_ARCHITECTURE_SPEC`.
+- **فضل في الـ root:** `README.md`، `CLAUDE.md`، و`DEPLOYMENT*.md` و`VERCEL_DEPLOYMENT.md` و`MONSTERASP_DEPLOYMENT.md` و`DEPLOYMENT_READINESS_REPORT.md` (مفيهمش escrow/tender/auction). `DEPLOYMENT.md` اتعدّل فيه مسار سكريبت الـ SQL وعليه تحذير.
+- **SQL (D-09):** 9 ملفات من `backend/docs/migrations/` + `migrate-production.sql` + `add-profile-avatar.sql` اتنقلوا لـ `docs/archive/sql/`، وأول سطر في كل واحد: `DO NOT RUN`، والمرجع EF migrations بس.
+- **`frontend/.env`** خرج من git (`git rm --cached`) واتضاف في `.gitignore`. `.env.example` فيه الاسم بس وقيمة localhost.
+- **README:** اتكتب من الأول على الفكرة الحالية (RFQ، النسيج مفتوح بس، من غير escrow ولا مناقصات ولا «certified»). الكود ماتلمسش.
+
+## P-10: إيميل بالإنجليزي
+
+- اختبار جديد `EnglishUser_GetsAFullyEnglishEmail_FromNotificationToSender`: مستخدم لغته `en` → إشعار حالة طلب → الـ outbox → المُرسِل. بيتأكد إن الإيميل `dir="ltr"` ومفيهوش ولا حرف عربي في الموضوع ولا النص ولا الـ HTML (بما فيها اسم الحالة)، وفيه رقم الطلب واللينك.
+
+## P-09: جولة الأدمن (على `DealZoneDb_P1Test` بس)
+
+- حساب اختبار اتسجّل عبر الـ API على النسخة المعزولة، وإيميله اتأكد بـ SQL على `P1Test` بس، واتحوّل لأدمن عن طريق `AdminSettings:SeedAdminEmail` (الـ seeder اشتغل فعلاً). الباسورد اتولّد عشوائي وكان في `dotnet user-secrets` بس، **واتمسح مع الإعداد بعد الجولة**. الدخول في المتصفح كان بتوكن مؤقت اتمسح من الـ localStorage. السيرفرين اتقفلوا.
+- اتفحصت 9 صفحات أدمن بالعربي والإنجليزي: `analytics`، `governorates`، `sectors`، `commission`، `operations`، `verification`، `catalog`، `disputes`، `shipping`. كلها اتفتحت من غير أخطاء.
+- **تحليلات الأدمن على SQL Server شغالة:** `GET /admin/analytics` رجّع 200 بداتا حقيقية (استعلامات GroupBy من cd08e08).
+- **اتصلّح:** سجل الصفقات في `/admin/operations` كان بيظهر `orderStatus.30` وأمثالها بالعربي، لأن الـ API بيرجّع حالة الصف رقم (الـ enum مش بيتحوّل لاسم). `orderStatusLabel` بقى بيحوّل الرقم لاسم (`normalizeOrderStatus`) والصفحة بتستخدمها. اختبار اتضاف بالعربي والإنجليزي. ماغيّرتش شكل الـ API.
+- **ماتصلحش (خارج النطاق):** مسجّل تحت «اكتشفت أثناء التنفيذ».
+
 ## اكتشفت أثناء التنفيذ
 
 | # | الملاحظة | الملف | اتعمل إيه |
@@ -189,3 +216,8 @@
 | X-03 | مفتاح `notification.unread` كان موجود بمعنى «{count} غير مقروء»، فالفلتر بقى له مفتاح لوحده `notification.filter.unread`. | `NotificationsPage.jsx` | اتعمل. |
 | X-02 | إشعار «Verification Application Submitted» نصه إنجليزي ثابت في الكود. | `VerificationService.cs` | ما اتعملش. تبع ترجمة الإشعارات (T-07 / T-01 backend). |
 | X-04 | رسائل `ConflictException` / `NotFoundException` في `AuthService` (السطور 66 و 293 و 485) فيها الإيميل كامل. لو الـ middleware بيكتب رسالة الـ exception في اللوج، الإيميل هيبان. | `AuthService.cs` | ما اتعملش. مش في نطاق S-01 (اللي هو لوجات الإيميل). محتاج مراجعة مع T-07 (رسائل الأخطاء بالكود). |
+| X-05 | صفحة `admin/catalog` نصوصها الثابتة إنجليزي في الوضع العربي («Categories (» و«Add Category» و«Code:»…). | `AdminCatalogPage.jsx` | ما اتعملش. تبع T-02. |
+| X-06 | صفحة `admin/shipping` كلها إنجليزي في العربي («Manage integrated logistics…», «Add Provider»…) وفي الإنجليزي بتعرض بيانات الشركاء بالعربي (بيانات مدخلة). | `AdminShippingPage.jsx` | ما اتعملش. الصفحة نفسها موضوع A-07 (Group 2). |
+| X-07 | أسماء القطاعات (`Textiles`, `Metals & Steel`, `Food Processing`…) بتظهر بالإنجليزي في العربي في `admin/analytics` و`admin/verification`، وفي الإنجليزي أسماء الـ catalog بالعربي (`منسوجات`). الظاهر إن الصفحات بتعرض اسم واحد من الداتا مش حسب اللغة. | `AdminAnalyticsPage.jsx`, `AdminVerificationPage.jsx`, `AdminCatalogPage.jsx` | ما اتعملش. تبع T-02. |
+| X-08 | `DealLogRow.Status` (وغالباً غيره) بيتبعت رقم لأن مفيش `JsonStringEnumConverter` عام. الفرونت اتعالج في الصفحة دي بس. | `AdminReportsDtos.cs` | ما اتعملش. تغيير شكل الـ API لازم قرار. |
+| X-09 | سكريبتات `backend/src/DealZone.Infrastructure/Persistence/Scripts/*.sql` (3 ملفات، منهم `Migration17_Repair_v2.sql`) لسه في مكانها ومعاها `backend/README.md` و`AGENTS.md` و`BACKEND_READINESS.md` بيشاوروا على `docs/migrations/`. | `backend/` | ما اتعملش (خارج D-09 المحدد). يتراجع مع عمر. |

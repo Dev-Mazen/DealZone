@@ -7,6 +7,7 @@ import { useGovernorates } from '../../hooks/useGovernorates'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency, formatDate, formatQuantity } from '../../utils/format'
+import { orderStatusLabel } from '../../utils/orderStatus'
 
 const fieldClass = 'h-9 px-2 rounded-lg border border-slate-200 text-sm bg-white text-[#1E293B]'
 const STATUSES = ['Confirmed', 'DepositPaid', 'Delivered', 'Completed', 'Rated', 'Disputed', 'Cancelled', 'Legacy']
@@ -230,7 +231,7 @@ export default function AdminOperationsPage() {
                       <td className="p-3">{d.buyerTradeName}</td>
                       <td className="p-3">{d.supplierTradeName}</td>
                       <td className="p-3 text-end" dir="ltr">{formatCurrency(d.value, language)}</td>
-                      <td className="p-3">{t(`orderStatus.${d.status}`)}</td>
+                      <td className="p-3">{orderStatusLabel(d.status, language)}</td>
                       <td className="p-3">{formatDate(d.createdAtUtc, language)}</td>
                     </tr>
                   ))}

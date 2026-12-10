@@ -61,3 +61,11 @@ describe.each(LANGS)('order statuses in %s', (lang) => {
     expect(orderEventLabel('something.unknown', lang)).toBeNull()
   })
 })
+
+describe("numeric order status from admin endpoints", () => {
+  it.each(LANGS)("shows the translated label for a numeric status in %s, never a raw key", (lang) => {
+    expect(orderStatusLabel(30, lang)).toBe(translations[lang]["orderStatus.Confirmed"])
+    expect(orderStatusLabel(70, lang)).toBe(translations[lang]["orderStatus.Rated"])
+    expect(orderStatusLabel(90, lang)).toBe(translations[lang]["orderStatus.Cancelled"])
+  })
+})

@@ -27,7 +27,15 @@ export const orderStatusVariant = (status) => VARIANTS[status] ?? 'navy'
 // Direct orders reuse AwaitingQuotes / QuotesReceived with their own wording (item 12).
 const DIRECT_PRE_CONFIRMATION = ['AwaitingQuotes', 'QuotesReceived']
 
+// Some admin endpoints return the enum as a number (backend OrderStatus values); turn it into the name.
+const STATUS_BY_NUMBER = {
+  10: 'AwaitingQuotes', 20: 'QuotesReceived', 30: 'Confirmed', 40: 'DepositPaid', 50: 'Delivered',
+  60: 'Completed', 70: 'Rated', 80: 'Disputed', 90: 'Cancelled', 99: 'Legacy',
+}
+export const normalizeOrderStatus = (status) => STATUS_BY_NUMBER[status] ?? status
+
 export const orderStatusLabel = (status, lang, source) => {
+  status = normalizeOrderStatus(status)
   if (!ORDER_STATUSES.includes(status)) return String(status ?? '')
   if (source === 'DirectPurchase' && DIRECT_PRE_CONFIRMATION.includes(status)) return getTranslation(`orderStatus.direct.${status}`, lang)
   return getTranslation(`orderStatus.${status}`, lang)
