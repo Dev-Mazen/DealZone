@@ -13,6 +13,9 @@ public static class ErrorCodes
     public const string VerificationDocumentsRequired = "verification.documentsRequired";
     public const string VerificationDocumentFileMissing = "verification.documentFileMissing";
 
+    /// <summary>The caller's company is not verified/approved yet, so commercial actions are closed (browse mode).</summary>
+    public const string CompanyNotApproved = "company.notApproved";
+
     public const string PhoneRequired = "phone.required";
     public const string PhoneInvalid = "phone.invalid";
 

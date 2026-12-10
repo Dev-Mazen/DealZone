@@ -323,7 +323,7 @@ public class PaymentReceiptService : IPaymentReceiptService
             ?? throw new UnauthorizedException("No active company membership found for the current user.");
 
         if (member.Company is null || !member.Company.CanPerformCommercialActivities)
-            throw new ForbiddenException("Only verified and approved companies are authorized to perform commercial marketplace activities.");
+            throw new ForbiddenException("Only verified and approved companies are authorized to perform commercial marketplace activities.").WithCode(ErrorCodes.CompanyNotApproved);
 
         var isBuyer = deal.BuyerCompanyId == member.CompanyId;
         var isSupplier = deal.SupplierCompanyId == member.CompanyId;

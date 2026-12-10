@@ -238,7 +238,7 @@ public class ReviewService : IReviewService
         var company = member.Company;
         if (company == null || !company.CanPerformCommercialActivities)
         {
-            throw new ForbiddenException("Only verified and approved companies are authorized to perform commercial marketplace activities.");
+            throw new ForbiddenException("Only verified and approved companies are authorized to perform commercial marketplace activities.").WithCode(ErrorCodes.CompanyNotApproved);
         }
 
         return (company, member);

@@ -130,6 +130,10 @@ public class RfqIntegrationTests
         var response = await client.PostAsJsonAsync("/api/v1/rfqs", rfqReq);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        // The frontend opens its "complete verification" prompt from this stable code.
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("company.notApproved", body.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]
