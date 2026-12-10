@@ -170,7 +170,7 @@ export function SpecField({ field, item, isAr, onValue, onOther, error, errorId 
               </Chip>
             )
           })}
-          <Chip selected={otherOn} onClick={() => { if (!otherOn) { onOther(true); onValue('') } }}>{t('wiz.other')}</Chip>
+          <Chip selected={otherOn} className={cards ? 'rounded-xl min-h-[76px] justify-center' : ''} onClick={() => { if (!otherOn) { onOther(true); onValue('') } }}>{t('wiz.other')}</Chip>
           {notSureChip}
         </div>
         {otherOn && (

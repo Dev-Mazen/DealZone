@@ -470,7 +470,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const blockedReason = first ? reasonText(first) : null
 
   return (
-    <div ref={topRef} className="max-w-2xl mx-auto space-y-5 animate-fade-in pb-28">
+    <div ref={topRef} className="scroll-mt-20 max-w-2xl mx-auto space-y-5 animate-fade-in pb-28">
       <div className="flex items-start gap-3">
         <button
           type="button"
