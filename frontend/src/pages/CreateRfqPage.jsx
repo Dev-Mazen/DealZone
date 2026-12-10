@@ -10,6 +10,7 @@ import { useSectors } from '../hooks/useSectors'
 import { useTranslation, hasTranslation } from '../hooks/useTranslation'
 import { useFormat } from '../hooks/useFormat'
 import { usePermissions } from '../hooks/usePermissions'
+import VerificationRequiredNotice from '../components/verification/VerificationRequiredNotice'
 import { useToast } from '../hooks/useToast'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { flattenCategories } from '../components/rfq/SpecFields'
@@ -83,7 +84,7 @@ export default function CreateRfqPage() {
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { canManageRfqs, isSupplierOnly } = usePermissions()
+  const { canManageRfqs, couldManageRfqs, isSupplierOnly } = usePermissions()
   const prefilled = usePrefill()
   const repeatId = searchParams.get('repeat')
   const { normalize } = useGovernorates(isAr)
@@ -115,6 +116,7 @@ export default function CreateRfqPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadingCategories, loadingTemplates, loadingRepeat, repeatRfq])
 
+  if (couldManageRfqs && !canManageRfqs) return <VerificationRequiredNotice />
   if (isSupplierOnly || !canManageRfqs) {
     return (
       <div className="text-center py-16">

@@ -62,6 +62,14 @@ export function checkPermissions(user) {
     canActAsSupplier &&
     (isOwner || isAdmin || isSalesManager)
 
+  // Role-only flags (ignore verification): which action buttons an unverified company still sees.
+  // Clicking one opens the "complete verification" prompt (see useRequireVerified).
+  const couldManageRfqs = hasCompany && canActAsBuyer && (isOwner || isAdmin || isProcurementManager)
+  const couldBuyNow = couldManageRfqs
+  const couldNegotiate = couldManageRfqs
+  const couldSubmitOffers = hasCompany && canActAsSupplier && (isOwner || isAdmin || isSalesManager)
+  const couldListProducts = couldSubmitOffers
+
   // ── Deal management ──
   const canManageDeals =
     hasCompany &&
@@ -107,6 +115,11 @@ export function checkPermissions(user) {
     isSalesManager,
     isMember,
     canManageRfqs,
+    couldManageRfqs,
+    couldBuyNow,
+    couldNegotiate,
+    couldSubmitOffers,
+    couldListProducts,
     canBuyNow,
     canNegotiate,
     canListProducts,

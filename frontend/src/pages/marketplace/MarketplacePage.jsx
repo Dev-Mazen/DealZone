@@ -12,7 +12,6 @@ import {
   Building2,
   Info,
   PlusCircle,
-  ShieldAlert,
   AlertCircle,
   X,
 } from 'lucide-react'
@@ -25,6 +24,7 @@ import { ROUTES } from '../../constants/routes'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
+import { useRequireVerified } from '../../hooks/useRequireVerified'
 import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
 import ProductImages from '../../components/catalog/ProductImages'
 import { parseProductImages } from '../../shared/api/services/photoService'
@@ -261,7 +261,7 @@ export default function MarketplacePage() {
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const { isBuyer, isSupplier, isSystemAdmin, isVerified } = usePermissions()
+  const { isBuyer, isSupplier, isSystemAdmin } = usePermissions()
 
   // الفلاتر في الرابط (Refresh / رجوع / مشاركة الرابط)
   const [params, setParams] = useSearchParams()
@@ -300,8 +300,9 @@ export default function MarketplacePage() {
 
   const fmt = useFormat()
 
-  const handleBuy = useCallback((product) => setPurchasingProduct(product), [])
-  const handleNegotiate = useCallback((product) => setNegotiatingProduct(product), [])
+  const { requireVerified } = useRequireVerified()
+  const handleBuy = useCallback((product) => { if (requireVerified()) setPurchasingProduct(product) }, [requireVerified])
+  const handleNegotiate = useCallback((product) => { if (requireVerified()) setNegotiatingProduct(product) }, [requireVerified])
 
   // Buy / negotiate actions only when their feature flags are ON (the API enforces the same).
   const { isEnabled } = useFeatureFlags()
@@ -372,9 +373,7 @@ export default function MarketplacePage() {
       : isSupplier
         ? 'supplier'
         : isBuyer
-          ? isVerified
-            ? 'buyer'
-            : 'unverified'
+          ? 'buyer' // unverified buyers see the buttons too; clicking opens the verification prompt
           : 'none'
 
   const resetFilters = () => {
@@ -485,21 +484,6 @@ export default function MarketplacePage() {
           <SpecFilters fields={specFields} value={specFilter} FilterPill={FilterPill} onChange={updateParams} />
         </div>
       </div>
-
-      {actionState === 'unverified' && (
-        <div
-          role="status"
-          className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900"
-        >
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
-          <p>
-            {t('marketplace.yourCompanyIsNot')}
-            <Link to={ROUTES.VERIFICATION} className="font-bold underline">
-              {t('supplierProducts.completeVerification')}
-            </Link>
-          </p>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Categories: chips on mobile, sidebar on desktop */}

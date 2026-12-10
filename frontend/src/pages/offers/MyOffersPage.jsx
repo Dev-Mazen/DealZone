@@ -25,6 +25,7 @@ import {
 import { offerService } from '../../shared/api/services/offerService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useRequireVerified } from '../../hooks/useRequireVerified'
 import { useToast } from '../../hooks/useToast'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -183,8 +184,8 @@ export default function MyOffersPage() {
     },
   })
 
-  // Verification Check
-  if (!isAuthLoading && (!hasCompany || !isVerified)) {
+  // No company yet. An unverified company browses this page normally (banner + empty state).
+  if (!isAuthLoading && !hasCompany) {
     return (
       <div className="max-w-2xl mx-auto py-12 text-center">
         <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-amber-200">
@@ -318,10 +319,14 @@ export default function MyOffersPage() {
           <EmptyState
             icon={Package}
             title={
-              activeTab === 'submitted'
+              !isVerified
+                ? tx('unverifiedBrowse.empty.offers.title')
+                : activeTab === 'submitted'
                 ? tx('myOffers.noSubmittedOffersYet'): tx('myOffers.noIncomingQuotesYet')}
             description={
-              activeTab === 'submitted'
+              !isVerified
+                ? tx('unverifiedBrowse.empty.offers.body')
+                : activeTab === 'submitted'
                 ? tx('myOffers.exploreOpenMarketRfqs'): tx('myOffers.whenYouPublishRfqs')}
             action={
               <Button as={Link} to="/rfqs" variant="primary">

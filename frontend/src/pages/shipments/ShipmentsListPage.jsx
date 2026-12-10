@@ -15,7 +15,6 @@ import {
   ArrowRight,
   ArrowLeft,
   FileText,
-  ShieldCheck,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
@@ -119,28 +118,6 @@ export default function ShipmentsListPage() {
 
   return (
     <div className="space-y-6">
-      {/* Verification Notice Banner */}
-      {!isVerified && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <ShieldCheck size={20} />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-amber-900">
-                {tx('shipmentsList.companyAccountInPreview')}
-              </p>
-              <p className="text-[11px] text-amber-700 mt-0.5">
-                {tx('verification.gateShort')}
-              </p>
-            </div>
-          </div>
-          <Button as={Link} to="/onboarding/verification" size="xs" variant="primary" className="shrink-0">
-            {tx('dealsList.verifyAccount')}
-          </Button>
-        </div>
-      )}
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -280,9 +257,9 @@ export default function ShipmentsListPage() {
       {!isLoading && !error && filteredShipments.length === 0 && (
         <EmptyState
           icon={Truck}
-          title={tx('shipmentsList.noShipmentsFound')}
+          title={!isVerified ? tx('unverifiedBrowse.empty.shipments.title') : tx('shipmentsList.noShipmentsFound')}
           description={
-            tx('shipmentsList.shipmentManifestsAreAutomatically')
+            !isVerified ? tx('unverifiedBrowse.empty.shipments.body') : tx('shipmentsList.shipmentManifestsAreAutomatically')
           }
           action={
             <Button as={Link} to="/deals" variant="primary">

@@ -11,7 +11,6 @@ import {
   Layers,
   ArrowRight,
   ArrowLeft,
-  ShieldAlert,
   Search,
   X,
   Eye,
@@ -28,6 +27,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useRequireVerified } from '../../hooks/useRequireVerified'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../hooks/useToast'
 import Button from '../../components/ui/Button'
@@ -778,7 +778,8 @@ export default function SupplierProductsPage() {
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
-  const { isSupplier, isVerified } = usePermissions()
+  const { isSupplier } = usePermissions()
+  const { requireVerified } = useRequireVerified()
   const user = useAuthStore((s) => s.user)
   const myCompanyId = user?.company?.id
   const supplierName = user?.company?.tradeName || user?.company?.legalName
@@ -858,7 +859,8 @@ export default function SupplierProductsPage() {
     onError: (e) => toast.error(e?.problem?.detail || t('supplierProducts.couldNotArchiveThe')),
   })
 
-  const openCreate = (preset = null) => setDrawer((d) => ({ open: true, key: d.key + 1, editing: null, preset }))
+  // Unverified suppliers see the button; clicking it opens the verification prompt (also covers duplicate).
+  const openCreate = (preset = null) => requireVerified() && setDrawer((d) => ({ open: true, key: d.key + 1, editing: null, preset }))
   const openEdit = (p) => setDrawer((d) => ({ open: true, key: d.key + 1, editing: p, preset: null }))
   const duplicate = (p) =>
     openCreate({
@@ -918,22 +920,12 @@ export default function SupplierProductsPage() {
             <Button as={Link} to="/marketplace" variant="outline" size="md" icon={<BackIcon size={16} />}>
               {t('supplierProducts.viewMarketplace')}
             </Button>
-            <Button variant="primary" size="md" icon={<Plus size={18} />} onClick={() => openCreate()} disabled={!isVerified}>
+            <Button variant="primary" size="md" icon={<Plus size={18} />} onClick={() => openCreate()}>
               {t('supplierProducts.newProduct')}
             </Button>
           </div>
         </div>
       </div>
-
-      {!isVerified && (
-        <div role="status" className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
-          <p>
-            {t('supplierProducts.publishingProductsIsAvailable')}
-            <Link to="/onboarding/verification" className="font-bold underline">{t('supplierProducts.completeVerification')}</Link>
-          </p>
-        </div>
-      )}
 
       {/* Toolbar */}
       {products.length > 0 && (
@@ -1008,7 +1000,7 @@ export default function SupplierProductsPage() {
             icon={Package}
             title={t('supplierProducts.noProductsListedYet')}
             description={t('supplierProducts.publishYourFirstProduct2')}
-            action={isVerified && <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => openCreate()}>{t('supplierProducts.publishYourFirstProduct')}</Button>}
+            action={<Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => openCreate()}>{t('supplierProducts.publishYourFirstProduct')}</Button>}
           />
         </div>
       ) : visible.length === 0 ? (
@@ -1089,7 +1081,7 @@ export default function SupplierProductsPage() {
                   <Button variant="outline" size="xs" icon={<Edit2 size={13} />} onClick={() => openEdit(p)} className="flex-1">
                     {t('common.edit')}
                   </Button>
-                  <Button variant="ghost" size="xs" icon={<Copy size={13} />} onClick={() => duplicate(p)} disabled={!isVerified} aria-label={t('supplierProducts.duplicateAsNew')} title={t('supplierProducts.duplicateAsNew')} />
+                  <Button variant="ghost" size="xs" icon={<Copy size={13} />} onClick={() => duplicate(p)} aria-label={t('supplierProducts.duplicateAsNew')} title={t('supplierProducts.duplicateAsNew')} />
                   {active && (
                     <Button variant="ghost" size="xs" icon={<Archive size={13} />} onClick={() => setArchiveTarget(p)} aria-label={t('supplierProducts.archive')} title={t('supplierProducts.archive')} className="text-red-600 hover:bg-red-50" />
                   )}

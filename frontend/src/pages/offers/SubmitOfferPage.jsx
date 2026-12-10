@@ -9,6 +9,7 @@ import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { usePermissions } from '../../hooks/usePermissions'
+import VerificationRequiredNotice from '../../components/verification/VerificationRequiredNotice'
 import { matchGovernorate, useGovernorates } from '../../hooks/useGovernorates'
 import { formatCurrency, formatDate } from '../../utils/format'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -36,7 +37,7 @@ export default function SubmitOfferPage() {
   const { rfqId } = useParams()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const { canSubmitOffers } = usePermissions()
+  const { canSubmitOffers, couldSubmitOffers } = usePermissions()
 
   const { data: rfq, isLoading: rfqLoading } = useQuery({
     queryKey: ['rfq', rfqId],
@@ -49,6 +50,7 @@ export default function SubmitOfferPage() {
     queryFn: catalogService.getUnits,
   })
 
+  if (couldSubmitOffers && !canSubmitOffers) return <VerificationRequiredNotice />
   if (!canSubmitOffers) {
     return <div className="text-center py-16 text-[#EF4444]">{t('quote.noPermission')}</div>
   }

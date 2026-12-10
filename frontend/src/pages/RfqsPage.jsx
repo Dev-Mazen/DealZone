@@ -20,6 +20,7 @@ import { rfqService } from '../shared/api/services/rfqService'
 import { useTranslation } from '../hooks/useTranslation'
 import { useGovernorates } from '../hooks/useGovernorates'
 import { usePermissions } from '../hooks/usePermissions'
+import { useRequireVerified } from '../hooks/useRequireVerified'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
@@ -40,8 +41,10 @@ export default function RfqsPage() {
   const isAr = language === 'ar'
   const { place } = useGovernorates(isAr)
   const navigate = useNavigate()
+  const { guard } = useRequireVerified()
   const {
     canManageRfqs,
+    couldManageRfqs,
     hasBothCapabilities,
     isSupplierOnly,
     isBuyerOnly,
@@ -89,7 +92,8 @@ export default function RfqsPage() {
   const rfqList = apiData?.items || []
 
   // Company verification prompt for unverified users
-  if (!isAuthLoading && (!hasCompany || !isVerified)) {
+  // No company yet: nothing to show. An unverified company browses this page normally (banner + empty state).
+  if (!isAuthLoading && !hasCompany) {
     return (
       <div className="max-w-2xl mx-auto py-12 text-center">
         <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-amber-200">
@@ -164,10 +168,11 @@ export default function RfqsPage() {
           </div>
 
           {/* Action button: Buyer only */}
-          {canManageRfqs && !isSupplierView && (
+          {couldManageRfqs && !isSupplierView && (
             <Button
               as={Link}
               to={ROUTES.RFQ_CREATE}
+              onClick={guard()}
               variant="primary"
               size="md"
               icon={<Plus size={18} />}
@@ -256,14 +261,18 @@ export default function RfqsPage() {
           <EmptyState
             icon={FileText}
             title={
-              isSupplierView
+              !isVerified
+                ? tx('unverifiedBrowse.empty.rfqs.title')
+                : isSupplierView
                 ? tx('rfqs.noOpenRfqsFound'): tx('rfqs.noRfqsCreatedYet')}
             description={
-              isSupplierView
+              !isVerified
+                ? tx('unverifiedBrowse.empty.rfqs.body')
+                : isSupplierView
                 ? tx('rfqs.tryAdjustingYourSearch'): tx('rfqs.publishYourFirstProcurement')}
             action={
-              canManageRfqs && !isSupplierView ? (
-                <Button as={Link} to={ROUTES.RFQ_CREATE} variant="primary">
+              couldManageRfqs && !isSupplierView ? (
+                <Button as={Link} to={ROUTES.RFQ_CREATE} onClick={guard()} variant="primary">
                   {tx('rfqs.createYourFirstRfq')}
                 </Button>
               ) : undefined

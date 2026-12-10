@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   FileText,
   Handshake,
-  AlertCircle,
   PlusCircle,
   ShieldCheck,
   Building2,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useRequireVerified } from '../../hooks/useRequireVerified'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useGovernorates } from '../../hooks/useGovernorates'
@@ -27,7 +27,6 @@ import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
 import { dealService } from '../../shared/api/services/dealService'
 import { negotiationService } from '../../shared/api/services/negotiationService'
-import { companyService } from '../../shared/api/services/companyService'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate } from '../../utils/format'
@@ -111,6 +110,7 @@ export default function DashboardPage() {
   const isAr = language === 'ar'
   const { place } = useGovernorates(isAr)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
+  const { requireVerified } = useRequireVerified()
   const { isEnabled } = useFeatureFlags()
   const showCatalog = isEnabled(FEATURES.PRODUCT_CATALOG)
   const showNegotiations = isEnabled(FEATURES.PRODUCT_NEGOTIATION)
@@ -134,8 +134,6 @@ export default function DashboardPage() {
   const pendingReceived = useQuery({ queryKey: ['offers', 'received', 'count', 'Submitted'], queryFn: () => offerService.getReceived({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: buyerReady, staleTime: STALE })
   const pendingMine = useQuery({ queryKey: ['offers', 'mine', 'count', 'Submitted'], queryFn: () => offerService.getMine({ status: 'Submitted', pageNumber: 1, pageSize: 1 }), enabled: supplierReady, staleTime: STALE })
   const dealsAwaiting = useQuery({ queryKey: ['deals', 'mine', 'count', 'Confirmed'], queryFn: () => dealService.getMine({ status: 'Confirmed', pageNumber: 1, pageSize: 1 }), enabled: ready, staleTime: STALE })
-  // P2 A-11: the unverified card states the verification route (documents or field visit).
-  const verification = useQuery({ queryKey: ['company', 'verification'], queryFn: () => companyService.getVerificationStatus(), enabled: hasCompany && !isVerified && !user?.isSystemAdmin, staleTime: STALE })
   const negotiations = useQuery({ queryKey: ['negotiations', 'mine', { pageSize: 50 }], queryFn: () => negotiationService.getMine({ pageNumber: 1, pageSize: 50 }), enabled: ready && showNegotiations, staleTime: 30_000 })
 
   const awaitingStatus = isSupplier ? 'PendingSupplierResponse' : 'CounterofferPendingBuyerResponse'
@@ -169,41 +167,49 @@ export default function DashboardPage() {
   }
 
   if (!isVerified) {
-    const vs = verification.data?.companyVerificationStatus ?? user?.company?.verificationStatus
-    // Backend statuses: Pending (not submitted yet), UnderReview, ChangesRequired, Rejected.
-    const fieldVisit = verification.data?.verificationRoute === 'FieldVisit'
-    const state =
-      vs === 'Rejected' ? 'rejected'
-        : vs === 'ChangesRequired' ? 'changes'
-          : vs === 'Pending' ? 'notSubmitted'
-            : fieldVisit ? 'fieldVisit'
-              : 'pending'
-    const copy = {
-      pending: [tr('verification.status.UnderReview'), tr('dashboard.theDealzoneTeamIs'), tr('dashboard.viewDocumentStatus')],
-      notSubmitted: [tr('dashboard.documentsNeeded'), tr('verification.dashboard.notSubmitted'), tr('dashboard.uploadDocuments')],
-      fieldVisit: [tr('verification.route.FieldVisit'), tr('verification.dashboard.fieldVisitPending'), tr('verification.addMissingAnytime')],
-      changes: [tr('verification.status.ChangesRequired'), tr('dashboard.theReviewTeamRequested'), tr('dashboard.updateDocuments')],
-      rejected: [tr('dashboard.verificationRejected'), tr('dashboard.yourDocumentsWereNot'), tr('dashboard.viewNotes')],
-    }[state]
+    // Browse mode: the company explores like a visitor. The status banner (AppLayout) explains where
+    // verification stands; the primary action opens the "complete verification" prompt.
+    const company = user?.company
+    const where = place([company?.city, company?.governorate].filter(Boolean).join(', '))
     return (
-      <div className="max-w-3xl mx-auto py-8 space-y-4">
-        <ClosedSectorNotice company={user?.company} showVerifyHint />
-        <div className="bg-white rounded-3xl p-8 border border-amber-200 shadow-lg flex flex-col sm:flex-row items-center sm:items-start gap-6">
-          <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center shrink-0 border border-amber-200">
-            <AlertCircle size={32} className="text-amber-500" />
-          </div>
-          <div className="text-center sm:text-start flex-1">
-            <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-3">{copy[0]}</span>
-            <h1 className="text-xl font-bold text-[#06245B] mb-2">
-              {tr('dashboard.companyVerificationIsRequired')}
-            </h1>
-            <p className="text-[#64748B] text-sm leading-relaxed mb-6">{copy[1]}</p>
-            <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
-              <Button as={Link} to="/onboarding/verification" variant="primary" size="sm">{copy[2]}</Button>
+      <div className="space-y-6 animate-fade-in">
+        <ClosedSectorNotice company={company} showVerifyHint />
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#06245B] via-[#0A3078] to-[#1266D6] rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">
+                <Avatar src={user?.avatarUrl} name={user?.fullName} size="sm" />
+                <span className="min-w-0 break-words">{tr('dashboard.welcomeBack', { name: user?.fullName ?? '' })}</span>
+              </h1>
+              <p className="text-slate-200 text-sm truncate">
+                {company?.tradeName || company?.legalName}
+                {where && ` • ${where}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {isBuyer ? (
+                <Button variant="primary" size="md" icon={<PlusCircle size={18} />} className="font-bold" onClick={requireVerified}>
+                  {tr('createRfq.newRfq')}
+                </Button>
+              ) : (
+                <Button variant="primary" size="md" icon={<Send size={18} />} className="font-bold" onClick={requireVerified}>
+                  {tr('dashboard.browseRfqs')}
+                </Button>
+              )}
               {showCatalog && (
-                <Button as={Link} to="/catalog" variant="outline" size="sm">{tr('dashboard.browseCatalog')}</Button>
+                <Button as={Link} to="/marketplace" variant="outline-white" size="md">
+                  {tr('dashboard.browseMarketplace')}
+                </Button>
               )}
             </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-xs text-center">
+          <h2 className="text-lg font-bold text-[#06245B] mb-2">{tr('unverifiedBrowse.empty.dashboard.title')}</h2>
+          <p className="text-sm text-[#64748B] max-w-xl mx-auto mb-6 leading-relaxed">{tr('unverifiedBrowse.empty.dashboard.body')}</p>
+          <div className="flex flex-wrap gap-3 justify-center">
+            {showCatalog && <Button as={Link} to="/marketplace" variant="primary" size="sm">{tr('dashboard.browseMarketplace')}</Button>}
+            <Button as={Link} to="/suppliers" variant="outline" size="sm">{tr('unverifiedBrowse.browseSuppliers')}</Button>
           </div>
         </div>
       </div>

@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   Search,
   Filter,
-  ShieldCheck,
   FileText,
   MapPin,
   Clock,
@@ -26,6 +25,7 @@ import { dealService } from '../../shared/api/services/dealService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useAuthStore } from '../../store/authStore'
 import { usePermissions } from '../../hooks/usePermissions'
+import { useRequireVerified } from '../../hooks/useRequireVerified'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { PageSpinner } from '../../components/ui/Spinner'
@@ -62,6 +62,7 @@ export default function DealsListPage() {
     isSupplierOnly,
     hasBothCapabilities,
   } = usePermissions()
+  const { guard } = useRequireVerified()
 
   // Initialize role filter based on actual permissions
   const [roleFilter, setRoleFilter] = useState(
@@ -150,28 +151,6 @@ export default function DealsListPage() {
 
   return (
     <div className="space-y-6">
-      {/* Verification Notice Banner (non-blocking) */}
-      {!isVerified && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <ShieldCheck size={20} />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-amber-900">
-                {tx('dealsList.companyAccountInPreview')}
-              </p>
-              <p className="text-[11px] text-amber-700 mt-0.5">
-                {tx('verification.gateShort')}
-              </p>
-            </div>
-          </div>
-          <Button as={Link} to="/onboarding/verification" size="xs" variant="primary" className="shrink-0">
-            {tx('dealsList.verifyAccount')}
-          </Button>
-        </div>
-      )}
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -239,6 +218,7 @@ export default function DealsListPage() {
           <Button
             as={Link}
             to="/rfqs/create"
+            onClick={guard()}
             variant="primary"
             size="sm"
             icon={<FileText size={16} />}
@@ -320,9 +300,9 @@ export default function DealsListPage() {
       {!isLoading && !error && filteredItems.length === 0 && (
         <EmptyState
           icon={Handshake}
-          title={tx('dealsList.noDealsFound')}
+          title={!isVerified ? tx('unverifiedBrowse.empty.deals.title') : tx('dealsList.noDealsFound')}
           description={
-            tx('deals.empty.body')
+            !isVerified ? tx('unverifiedBrowse.empty.deals.body') : tx('deals.empty.body')
           }
           action={
             <Button as={Link} to="/rfqs" variant="primary">
