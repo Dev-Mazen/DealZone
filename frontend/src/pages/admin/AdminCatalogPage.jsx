@@ -14,9 +14,9 @@ import { useToast } from '../../hooks/useToast'
 import { formatCurrency } from '../../utils/format'
 import AdminCatalogTree from './AdminCatalogTree'
 
-const TABS = ['tree', 'units', 'products']
+const TABS = ['structure', 'units', 'products']
 // Round two D: the old Sectors and Categories tabs are one tree now; their links keep working.
-const LEGACY_TABS = { sectors: 'tree', categories: 'tree' }
+const LEGACY_TABS = { sectors: 'structure', categories: 'structure', tree: 'structure' }
 
 export default function AdminCatalogPage() {
   const { language, t: tx } = useTranslation()
@@ -26,7 +26,7 @@ export default function AdminCatalogPage() {
   // The sectors/categories tree is the first tab; ?tab= makes each tab linkable (the old /admin/sectors redirects here).
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = LEGACY_TABS[searchParams.get('tab')] || searchParams.get('tab')
-  const activeTab = TABS.includes(requestedTab) ? requestedTab : 'tree'
+  const activeTab = TABS.includes(requestedTab) ? requestedTab : 'structure'
   const setActiveTab = (tab) => setSearchParams({ tab }, { replace: true })
 
   // Modals state
@@ -75,9 +75,9 @@ export default function AdminCatalogPage() {
       {/* Sub Tabs */}
       <div className="flex flex-wrap gap-2">
         <button
-          onClick={() => setActiveTab('tree')}
+          onClick={() => setActiveTab('structure')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'tree'
+            activeTab === 'structure'
               ? 'bg-[#06245B] text-white shadow-sm'
               : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]'
           }`}
@@ -112,7 +112,7 @@ export default function AdminCatalogPage() {
       </div>
 
       {/* Tab: one tree, sectors with their categories (open/close, archive) */}
-      {activeTab === 'tree' && <AdminCatalogTree />}
+      {activeTab === 'structure' && <AdminCatalogTree />}
 
       {/* Tab: Units */}
       {activeTab === 'units' && (
