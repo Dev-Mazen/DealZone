@@ -1,3 +1,4 @@
+import { getInitialLanguage } from '../../utils/language'
 import { getTranslation, hasTranslation } from '../../hooks/useTranslation'
 import axios from 'axios'
 
@@ -57,7 +58,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    const lang = localStorage.getItem('dz_lang') || 'en'
+    const lang = getInitialLanguage()
     config.headers['Accept-Language'] = lang === 'ar' ? 'ar-EG' : 'en-US'
     return config
   },
@@ -158,7 +159,7 @@ api.interceptors.response.use(
 // ============================================================
 
 function currentLanguage() {
-  try { return localStorage.getItem('dz_lang') === 'ar' ? 'ar' : 'en' } catch { return 'en' }
+  return getInitialLanguage()
 }
 
 /** Returns the translated message for `code` / `errorCodes`, or null when none is known. */

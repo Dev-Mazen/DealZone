@@ -1,7 +1,8 @@
 import { create } from 'zustand'
+import { getInitialLanguage } from '../utils/language'
 
 export const useUIStore = create((set) => ({
-  language: localStorage.getItem('dz_lang') || 'en',
+  language: getInitialLanguage(),
   sidebarCollapsed: false,
   notificationPanelOpen: false,
 
