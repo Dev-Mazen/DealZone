@@ -2,11 +2,14 @@ using DealZone.Application.Admin.DTOs;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Models;
+using DealZone.Domain.Companies;
 using DealZone.Domain.Exceptions;
 using DealZone.Domain.Rfqs;
+using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace DealZone.Infrastructure.Services;
 
@@ -16,12 +19,14 @@ public class SectorAdminService : ISectorAdminService
     private readonly DealZoneDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly ILogger<SectorAdminService> _logger;
+    private readonly RoutingSettings? _routing;
 
-    public SectorAdminService(DealZoneDbContext db, ICurrentUser currentUser, ILogger<SectorAdminService> logger)
+    public SectorAdminService(DealZoneDbContext db, ICurrentUser currentUser, ILogger<SectorAdminService> logger, IOptions<RoutingSettings>? routing = null)
     {
         _db = db;
         _currentUser = currentUser;
         _logger = logger;
+        _routing = routing?.Value;
     }
 
     public async Task<IReadOnlyList<SectorGateRow>> ListAsync(CancellationToken cancellationToken = default)
@@ -63,17 +68,48 @@ public class SectorAdminService : ISectorAdminService
         }).ToList();
         var productRoots = products.Where(parent.ContainsKey).Select(RootOf).ToList();
 
+        // Phase 3.5: companies registered per sector. A company that picked a sector (SectorId) counts there; an older row
+        // is matched through the configured keywords of its declared industry, like the routing does.
+        var companies = await _db.Companies.AsNoTracking()
+            .Where(c => c.IsActive)
+            .Select(c => new { c.CompanyType, c.IndustrySector, c.SectorId, c.NotifyOnSectorOpen })
+            .ToListAsync(cancellationToken);
+        var rootRows = categories.Where(c => c.ParentCategoryId == null).ToList();
+        var keywordsOf = rootRows.ToDictionary(r => r.Id, r => SectorGate.KeywordsOf(_routing, r.Code));
+        var openRoots = rootRows.Where(r => r.IsOpen).Select(r => r.Id).ToHashSet();
+        var companySectors = companies.Select(c =>
+        {
+            HashSet<Guid> roots;
+            if (c.SectorId.HasValue && parent.ContainsKey(c.SectorId.Value))
+                roots = [RootOf(c.SectorId.Value)];
+            else
+            {
+                var text = (c.IndustrySector ?? string.Empty).ToLowerInvariant();
+                roots = rootRows.Where(r => keywordsOf[r.Id].Any(text.Contains)).Select(r => r.Id).ToHashSet();
+                // "Textiles & Food" is in an open sector, so it is not waiting for the closed one.
+                if (roots.Overlaps(openRoots)) roots.ExceptWith(rootRows.Where(r => !r.IsOpen).Select(r => r.Id));
+            }
+            return (c.CompanyType, c.NotifyOnSectorOpen, Roots: roots);
+        }).ToList();
+
         return categories
             .Where(c => c.ParentCategoryId == null)
             .OrderBy(c => c.DisplayOrder).ThenBy(c => c.NameEn)
             .Select(c =>
             {
                 var mine = rfqSectors.Where(r => r.Roots.Contains(c.Id)).ToList();
+                var inSector = companySectors.Where(x => x.Roots.Contains(c.Id)).ToList();
+                var buyers = inSector.Where(x => x.CompanyType == CompanyType.Buyer).ToList();
+                var suppliers = inSector.Where(x => x.CompanyType == CompanyType.Supplier).ToList();
+                var waiting = new SectorWaitingCounts(
+                    buyers.Count, buyers.Count(x => x.NotifyOnSectorOpen),
+                    suppliers.Count, suppliers.Count(x => x.NotifyOnSectorOpen));
                 return new SectorGateRow(
                     c.Id, c.Code, c.NameAr, c.NameEn, c.DisplayOrder, c.IsOpen,
                     mine.Count,
                     mine.Select(r => r.BuyerCompanyId).Distinct().Count(),
-                    productRoots.Count(r => r == c.Id));
+                    productRoots.Count(r => r == c.Id),
+                    waiting);
             })
             .ToList();
     }

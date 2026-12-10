@@ -437,6 +437,14 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<DateTimeOffset?>("NotifyConsentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("NotifyOnSectorOpen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid>("PrimaryContactUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -449,6 +457,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("SectorId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("TradeName")
                         .IsRequired()
@@ -484,6 +495,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.HasIndex("VerificationStatus");
 
                     b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("SectorId", "NotifyConsentAtUtc")
+                        .HasDatabaseName("IX_Companies_SectorId_NotifyConsent");
 
                     b.ToTable("Companies", (string)null);
                 });
@@ -3193,6 +3207,11 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PrimaryContactUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("DealZone.Domain.Catalog.MaterialCategory", null)
+                        .WithMany()
+                        .HasForeignKey("SectorId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DealZone.Domain.Identity.User", "VerifiedByUser")
                         .WithMany()

@@ -15,7 +15,9 @@ public record CreateCompanyRequest(
     string AddressLine1,
     string? AddressLine2,
     string? PostalCode,
-    string CompanyType);
+    string CompanyType,
+    Guid? SectorId = null,
+    bool NotifyOnSectorOpen = false);
 
 public record UpdateCompanyProfileRequest(
     string TradeName,
@@ -43,7 +45,9 @@ public record CompanyResponse(
     bool CanPerformCommercialActivities,
     DateTimeOffset CreatedAtUtc,
     string CompanyType,
-    SupplierProfileInfo? Profile = null);
+    SupplierProfileInfo? Profile = null,
+    Guid? SectorId = null,
+    bool NotifyOnSectorOpen = false);
 
 public record CompanyContactDetailsResponse(
     Guid CompanyId,

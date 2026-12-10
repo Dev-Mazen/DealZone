@@ -547,7 +547,9 @@ public class AuthService : IAuthService
                 membership.Company.VerificationStatus.ToString(),
                 membership.Company.CanPerformCommercialActivities,
                 membership.Role.ToString(),
-                membership.Company.CompanyType.ToString());
+                membership.Company.CompanyType.ToString(),
+                membership.Company.SectorId,
+                membership.Company.NotifyOnSectorOpen);
         }
 
         return new UserProfileResponse(

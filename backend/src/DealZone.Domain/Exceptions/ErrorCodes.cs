@@ -31,6 +31,9 @@ public static class ErrorCodes
 
     public const string GovernorateInvalid = "governorate.invalid";
 
+    /// <summary>Phase 3.5: the chosen sector is not a sector (root category) of the sector table.</summary>
+    public const string SectorInvalid = "sector.invalid";
+
     public const string QuoteDepositInvalid = "quote.deposit.invalid";
     public const string QuoteDeliveryScopeRequired = "quote.deliveryScope.required";
     public const string QuoteDeliveryGovernoratesRequired = "quote.deliveryGovernorates.required";

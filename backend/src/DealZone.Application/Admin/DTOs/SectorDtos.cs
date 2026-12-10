@@ -15,7 +15,18 @@ public record SectorGateRow(
     bool IsOpen,
     int RfqCount,
     int DistinctBuyers,
-    int ActiveProducts);
+    int ActiveProducts,
+    SectorWaitingCounts? Waiting = null);
+
+/// <summary>
+/// Phase 3.5, Stage-Gate inputs for a sector: companies registered in it (open or closed), split by type, and how many of
+/// them agreed to be told when it opens (Law 151/2020). Counts only, no contact data.
+/// </summary>
+public record SectorWaitingCounts(
+    int Buyers,
+    int BuyersConsented,
+    int Suppliers,
+    int SuppliersConsented);
 
 public record SetSectorOpenRequest(bool IsOpen);
 

@@ -68,12 +68,31 @@ public class CompanyService : ICompanyService
             throw new ValidationException("CompanyType", "An explicit company type ('Buyer' or 'Supplier') is required.");
         }
 
+        // Phase 3.5: the sector comes from the sector table (open or closed). A closed sector is still accepted:
+        // the company is registered and kept, and consent to be told when it opens is stored with its time.
+        Guid? sectorId = null;
+        var notifyConsent = false;
+        if (request.SectorId.HasValue)
+        {
+            var sector = await _context.MaterialCategories.AsNoTracking()
+                .Where(c => c.Id == request.SectorId.Value && c.ParentCategoryId == null && !c.IsArchived)
+                .Select(c => new { c.Id, c.IsOpen })
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new DealZone.Application.Common.Exceptions.ValidationException(
+                    nameof(request.SectorId), "The sector is not valid.", ErrorCodes.SectorInvalid);
+            sectorId = sector.Id;
+            notifyConsent = request.NotifyOnSectorOpen && !sector.IsOpen;
+        }
+
         var company = new Company
         {
             CompanyType = companyType,
             LegalName = request.LegalName.Trim(),
             TradeName = request.TradeName.Trim(),
             IndustrySector = request.IndustrySector.Trim(),
+            SectorId = sectorId,
+            NotifyOnSectorOpen = notifyConsent,
+            NotifyConsentAtUtc = notifyConsent ? _dateTimeProvider.UtcNow : null,
             City = request.City.Trim(),
             Governorate = request.Governorate.Trim(),
             GovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.Governorate, cancellationToken),
@@ -729,7 +748,7 @@ public class CompanyService : ICompanyService
     private CompanyResponse ToResponse(Company c) => new(
         c.Id, c.LegalName, c.TradeName, c.IndustrySector, c.City, c.Governorate, c.Description, c.Website,
         c.VerificationStatus.ToString(), c.CanPerformCommercialActivities, c.CreatedAtUtc, c.CompanyType.ToString(),
-        ProfileOf(c, _dateTimeProvider.UtcNow));
+        ProfileOf(c, _dateTimeProvider.UtcNow), c.SectorId, c.NotifyOnSectorOpen);
 
     /// <summary>Item 14: level badge only while approved; MOQ, invoices and years active as the supplier stated (invoices confirmed by the field visit).</summary>
     internal static SupplierProfileInfo ProfileOf(Company c, DateTimeOffset now) => new(

@@ -57,7 +57,9 @@ public record UserCompanyDto(
     string VerificationStatus,
     bool CanPerformCommercialActivities,
     string Role,
-    string CompanyType = "Buyer");
+    string CompanyType = "Buyer",
+    Guid? SectorId = null,
+    bool NotifyOnSectorOpen = false);
 
 public record UserProfileResponse(
     Guid Id,

@@ -8,6 +8,15 @@ public class Company : AuditableEntity, ISoftDelete, IConcurrencyToken
     public string LegalName { get; set; } = string.Empty;
     public string TradeName { get; set; } = string.Empty;
     public string IndustrySector { get; set; } = string.Empty;
+    /// <summary>
+    /// Phase 3.5: the sector (root category) the company picked at registration. Null for older rows, which are
+    /// resolved from <see cref="IndustrySector"/> through the configured keywords. Open or closed is always read
+    /// from the sector table, never stored here.
+    /// </summary>
+    public Guid? SectorId { get; set; }
+    /// <summary>Consent (Law 151/2020) to be told when a closed sector opens. Stored only with <see cref="NotifyConsentAtUtc"/>.</summary>
+    public bool NotifyOnSectorOpen { get; set; }
+    public DateTimeOffset? NotifyConsentAtUtc { get; set; }
     public string City { get; set; } = string.Empty;
     public string Governorate { get; set; } = string.Empty;
     /// <summary>Code in the Governorates table (mapped from <see cref="Governorate"/>; the text column is kept).</summary>

@@ -24,6 +24,14 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .HasMaxLength(100)
             .IsRequired();
 
+        // Phase 3.5: the sector the company registered for + consent to be told when it opens (future notifier query).
+        builder.HasOne<DealZone.Domain.Catalog.MaterialCategory>()
+            .WithMany()
+            .HasForeignKey(c => c.SectorId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(c => c.NotifyOnSectorOpen).HasDefaultValue(false);
+        builder.HasIndex(c => new { c.SectorId, c.NotifyConsentAtUtc }).HasDatabaseName("IX_Companies_SectorId_NotifyConsent");
+
         builder.Property(c => c.City)
             .HasMaxLength(100)
             .IsRequired();
