@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload, FileText, Trash2, CheckCircle, AlertTriangle, Clock } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../hooks/useToast'
 import { useTranslation } from '../../hooks/useTranslation'
-import { usePermissions } from '../../hooks/usePermissions'
 import { formatFileSize, formatDateTime, verificationStatusVariant } from '../../utils/format'
 import Card, { CardHeader } from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
@@ -28,18 +27,18 @@ export default function VerificationPage() {
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [uploadingDocType, setUploadingDocType] = useState(null)
 
   const { data: status, isLoading } = useQuery({
     queryKey: ['company', 'verification'],
     queryFn: () => companyService.getVerificationStatus(),
   })
-  const { isSupplier } = usePermissions()
   const uploadedTypes = (status?.documents || []).map((d) => d.documentType)
   const missingBase = status?.missingBaseDocuments
     ?? ['CommercialRegister', 'TaxCard'].filter((x) => !uploadedTypes.includes(x))
   // The API decides the route; the fallback mirrors VerificationRules.RouteFor.
-  const routeIsFieldVisit = (status?.verificationRoute ?? (isSupplier && missingBase.length > 0 ? 'FieldVisit' : 'Documents')) === 'FieldVisit'
+  const routeIsFieldVisit = (status?.verificationRoute ?? (missingBase.length > 0 ? 'FieldVisit' : 'Documents')) === 'FieldVisit'
   const level = status?.verificationLevel || 'None'
 
   const submitMutation = useMutation({
@@ -89,10 +88,8 @@ export default function VerificationPage() {
     companyStatus === 'Pending' ||
     companyStatus === 'ChangesRequired'
 
-  // P2 A-11: a supplier can always submit (missing documents → field visit). A buyer needs one base document.
-  const hasRequiredDocs = isSupplier || missingBase.length < 2
   // A supplier can add a missing base document under review, or after a field-visit approval.
-  const canAddMissingBase = isSupplier && (companyStatus === 'UnderReview' || (companyStatus === 'Approved' && level === 'FieldVerified'))
+  const canAddMissingBase = (companyStatus === 'UnderReview' || (companyStatus === 'Approved' && level === 'FieldVerified'))
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -169,7 +166,7 @@ export default function VerificationPage() {
           </div>
         )}
 
-        {isSupplier && routeIsFieldVisit && companyStatus !== 'Approved' && companyStatus !== 'Rejected' && (
+        {routeIsFieldVisit && companyStatus !== 'Approved' && companyStatus !== 'Rejected' && (
           <div data-testid="field-visit-notice" className="mb-6 p-4 rounded-2xl bg-[#EAF4FF] border border-[#1266D6]/30 text-[#06245B] flex items-start gap-3">
             <Clock size={20} className="text-[#1266D6] shrink-0 mt-0.5" />
             <div>
@@ -295,9 +292,7 @@ export default function VerificationPage() {
         {canUploadOrEdit && (
           <div className="border-t pt-5 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-slate-500 text-center sm:text-start">
-              {!hasRequiredDocs ? (
-                <span className="text-rose-600 font-semibold block">⚠️ {t('verification.buyerDocNeeded')}</span>
-              ) : routeIsFieldVisit ? (
+              {routeIsFieldVisit ? (
                 <span className="text-[#1266D6] font-semibold block">{t('verification.fieldVisitNotice.title')}</span>
               ) : (
                 <span className="text-emerald-700 font-semibold">✓ {t('verification.bothDocsReady')}</span>
@@ -309,7 +304,6 @@ export default function VerificationPage() {
               size="md"
               onClick={() => submitMutation.mutate()}
               loading={submitMutation.isPending}
-              disabled={!hasRequiredDocs}
               className="w-full sm:w-auto font-bold"
             >
               {companyStatus === 'ChangesRequired'
@@ -319,6 +313,36 @@ export default function VerificationPage() {
           </div>
         )}
       </Card>
+
+      {canUploadOrEdit && (
+        <Card data-testid="unregistered-card">
+          <h3 className="font-bold text-[#06245B] text-sm mb-1">{t('verification.unregistered.title')}</h3>
+          <p className="text-xs text-slate-600 mb-3">{t('verification.unregistered.body')}</p>
+          <ol className="list-decimal ps-5 text-xs text-slate-700 space-y-1 mb-4">
+            <li>{t('verification.unregistered.step1')}</li>
+            <li>{t('verification.unregistered.step2')}</li>
+            <li>{t('verification.unregistered.step3')}</li>
+          </ol>
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => submitMutation.mutate()}
+            loading={submitMutation.isPending}
+            className="w-full sm:w-auto font-bold"
+          >
+            {t('verification.unregistered.submit')}
+          </Button>
+        </Card>
+      )}
+
+      {companyStatus !== 'Approved' && (
+        <div className="text-center space-y-1" data-testid="verify-later">
+          <Button variant="ghost" size="md" onClick={() => navigate('/dashboard')}>
+            {t('verification.later.button')}
+          </Button>
+          <p className="text-xs text-slate-500">{t('verification.later.note')}</p>
+        </div>
+      )}
     </div>
   )
 }

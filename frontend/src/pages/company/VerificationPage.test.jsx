@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { companyService } from '../../shared/api/services/companyService'
@@ -55,8 +55,20 @@ describe.each(['en', 'ar'])('VerificationPage verification route (%s)', (lang) =
       if (level === 'FieldVerified') expect(screen.queryByText(tr('verification.approved.Documents'))).toBeNull()
     })
 
-  it('buyer with no base document cannot submit', async () => {
-    mount({ companyVerificationStatus: 'Pending', documents: [], verificationRoute: 'Documents', verificationLevel: 'None', missingBaseDocuments: ['CommercialRegister', 'TaxCard'] }, 'Buyer')
-    expect(await screen.findByText(`⚠️ ${tr('verification.buyerDocNeeded')}`)).toBeInTheDocument()
+  it('buyer with no documents can submit, via the main button or the unregistered card', async () => {
+    companyService.submitForReview.mockResolvedValue(undefined)
+    mount({ companyVerificationStatus: 'Pending', documents: [], verificationRoute: 'FieldVisit', verificationLevel: 'None', missingBaseDocuments: ['CommercialRegister', 'TaxCard'] }, 'Buyer')
+    const main = await screen.findByRole('button', { name: tr('verification.submitForAdminReview') })
+    expect(main).not.toBeDisabled()
+    expect(screen.queryByText(`⚠️ ${tr('verification.buyerDocNeeded')}`)).toBeNull()
+    fireEvent.click(within(screen.getByTestId('unregistered-card')).getByRole('button', { name: tr('verification.unregistered.submit') }))
+    await waitFor(() => expect(companyService.submitForReview).toHaveBeenCalledTimes(1))
+  })
+
+  it('offers "complete later" with the limited-account note', async () => {
+    mount({ companyVerificationStatus: 'Pending', documents: [], verificationRoute: 'FieldVisit', verificationLevel: 'None', missingBaseDocuments: ['CommercialRegister', 'TaxCard'] })
+    const later = within(await screen.findByTestId('verify-later'))
+    expect(later.getByRole('button', { name: tr('verification.later.button') })).toBeInTheDocument()
+    expect(later.getByText(tr('verification.later.note'))).toBeInTheDocument()
   })
 })
