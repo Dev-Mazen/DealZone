@@ -1,5 +1,6 @@
 import { forwardRef, useId, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { useTranslation } from '../../hooks/useTranslation'
 
 /**
  * Input Component - DealZone UI Library
@@ -30,6 +31,7 @@ const Input = forwardRef(
     },
     ref
   ) => {
+    const { t } = useTranslation()
     const generatedId = useId()
     const inputId = id || `input-${generatedId}`
     const [isPasswordVisible, setIsPasswordVisible] = useState(false)
@@ -61,7 +63,7 @@ const Input = forwardRef(
             setIsPasswordVisible((prev) => !prev)
           }}
           className="text-[#64748B] hover:text-[#06245B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00D9F5] disabled:cursor-not-allowed transition-colors p-1 rounded-md"
-          aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+          aria-label={isPasswordVisible ? t('input.hidePassword') : t('input.showPassword')}
         >
           {isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>

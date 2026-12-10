@@ -1,10 +1,13 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Input from './Input'
+import { useUIStore } from '../../store/uiStore'
 import { Mail, Lock, User, Phone } from 'lucide-react'
 
 describe('Input Component', () => {
+  beforeEach(() => useUIStore.setState({ language: 'en' }))
+
   describe('Basic Rendering', () => {
     it('renders input with type text by default', () => {
       render(<Input placeholder="Enter text" />)
@@ -293,6 +296,12 @@ describe('Input Component', () => {
       expect(input).toHaveAttribute('type', 'password')
       expect(input).toHaveValue('secret')
       expect(submit).not.toHaveBeenCalled()
+    })
+
+    it('labels the password toggle in Arabic too', () => {
+      useUIStore.setState({ language: 'ar' })
+      render(<Input type="password" label="Password" defaultValue="secret" />)
+      expect(screen.getByRole('button', { name: 'إظهار كلمة المرور' })).toBeInTheDocument()
     })
 
     it('disables password reveal together with its input', async () => {

@@ -11,7 +11,7 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags'
 
 export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } }) {
   const { pathname } = useLocation()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const user = useAuthStore((s) => s.user)
 
@@ -47,7 +47,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
         id="app-sidebar"
         role={mobileOpen ? 'dialog' : undefined}
         aria-modal={mobileOpen ? 'true' : undefined}
-        aria-label={isAr ? 'التنقل الرئيسي' : 'Main navigation'}
+        aria-label={t('sidebar.mainNavigation')}
         className={[
           'fixed start-0 top-16 bottom-0 z-[1025] w-64 bg-white border-e border-[rgba(6,36,91,0.06)]',
           'transition-all duration-300',
@@ -66,14 +66,14 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
                 </p>
                 {isVerified ? (
                   <span className="mt-1 inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                    ✓ {isAr ? 'موثق' : 'Verified'}
+                    ✓ {t('sidebar.verified')}
                   </span>
                 ) : (
                   <Link
                     to="/onboarding/verification"
                     className="mt-1 inline-block text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-1.5 py-0.5 rounded"
                   >
-                    {isAr ? 'غير موثق · أكمل التوثيق' : 'Unverified · Complete verification'}
+                    {t('sidebar.unverifiedCompleteVerification')}
                   </Link>
                 )}
               </div>
@@ -139,8 +139,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
               className="hidden md:flex items-center justify-center w-full h-10 rounded-xl border border-[rgba(6,36,91,0.1)] hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"
               aria-label={
                 collapsed
-                  ? isAr ? 'توسيع القائمة' : 'Expand sidebar'
-                  : isAr ? 'طي القائمة' : 'Collapse sidebar'
+                  ? t('sidebar.expandSidebar')
+                  : t('sidebar.collapseSidebar')
               }
             >
               <CollapseIcon size={18} />

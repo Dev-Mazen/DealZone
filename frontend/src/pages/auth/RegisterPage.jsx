@@ -18,18 +18,15 @@ import { getRegisterSchema } from '../../shared/validation/formSchemas'
 const trustPoints = [
   {
     icon: ShieldCheck,
-    en: 'Verified B2B companies only — no anonymous accounts',
-    ar: 'شركات موثقة فقط — لا حسابات مجهولة',
+    key: 'register.trust.verified',
   },
   {
     icon: TrendingUp,
-    en: 'Every supplier is verified before any request reaches them',
-    ar: 'بنتحقق من كل مورد قبل ما يوصله أي طلب',
+    key: 'register.trust.suppliers',
   },
   {
     icon: Handshake,
-    en: 'Structured RFQs, quote comparison and numbered purchase orders',
-    ar: 'طلبات أسعار منظمة، مقارنة عروض، وأوامر شراء مرقّمة',
+    key: 'register.trust.structured',
   },
 ]
 
@@ -69,9 +66,7 @@ export default function RegisterPage() {
       const { confirmPassword: _, ...payload } = data
       const res = await authService.register(payload)
       toast.success(
-        isAr
-          ? 'تم إنشاء الحساب! يرجى مراجعة بريدك الإلكتروني للتأكيد.'
-          : 'Account created! Please check your email to verify.',
+        t('register.accountCreatedPleaseCheck'),
       )
       const token = res?.confirmationToken
       if (token) {
@@ -82,7 +77,7 @@ export default function RegisterPage() {
     } catch (err) {
       setErrorMsg(
         err?.problem?.detail ||
-          (isAr ? 'فشل إنشاء الحساب. حاول مجدداً.' : 'Registration failed. Please try again.'),
+          (t('register.registrationFailedPleaseTry')),
       )
     } finally {
       setIsLoading(false)
@@ -101,32 +96,23 @@ export default function RegisterPage() {
           <div>
             <Logo size="lg" variant="white" link={false} />
             <p className="mt-4 text-sm font-medium text-[#00D9F5]">
-              {isAr ? 'منصة B2B لتوريد المواد الخام في مصر' : 'B2B raw materials sourcing platform in Egypt'}
+              {t('register.b2bRawMaterialsSourcing')}
             </p>
           </div>
 
           {/* Trust bullets */}
           <div className="space-y-5">
             <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-white">
-              {isAr ? (
-                <>
-                  ابدأ تجارتك الصناعية <br />
-                  <span className="text-[#00D9F5]">بثقة واحترافية</span>
-                </>
-              ) : (
-                <>
-                  Start trading with <br />
-                  <span className="text-[#00D9F5]">trust & confidence</span>
-                </>
-              )}
+              {t('register.hero.line1')} <br />
+              <span className="text-[#00D9F5]">{t('register.hero.line2')}</span>
             </h2>
             <ul className="space-y-4">
-              {trustPoints.map(({ icon: Icon, en, ar }) => (
-                <li key={en} className="flex items-start gap-3">
+              {trustPoints.map(({ icon: Icon, key }) => (
+                <li key={key} className="flex items-start gap-3">
                   <span className="w-8 h-8 rounded-lg bg-[#00D9F5]/20 border border-[#00D9F5]/30 flex items-center justify-center shrink-0 mt-0.5">
                     <Icon size={16} className="text-[#00D9F5]" />
                   </span>
-                  <span className="text-sm text-slate-200 leading-snug">{isAr ? ar : en}</span>
+                  <span className="text-sm text-slate-200 leading-snug">{t(key)}</span>
                 </li>
               ))}
             </ul>
@@ -134,9 +120,7 @@ export default function RegisterPage() {
 
           {/* Footer note */}
           <p className="text-xs text-slate-400">
-            {isAr
-              ? '© 2025 DealZone — جميع البيانات محمية بتشفير متقدم'
-              : '© 2025 DealZone — All data protected with enterprise-grade encryption'}
+            {t('register.2025DealzoneAllData')}
           </p>
         </div>
       </div>
@@ -151,24 +135,22 @@ export default function RegisterPage() {
 
           <div className="bg-white rounded-3xl shadow-xl p-8 sm:p-10 border border-slate-200/80">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] text-center mb-1 tracking-tight">
-              {isAr ? 'أنشئ حسابك' : 'Create your account'}
+              {t('register.createYourAccount')}
             </h1>
             <p className="text-sm text-[#64748B] text-center mb-7">
-              {isAr
-                ? 'سجّل شركتك على منصة B2B لتوريد المواد الخام في مصر'
-                : 'Register your company on a B2B raw materials sourcing platform in Egypt'}
+              {t('auth.register.subtitle')}
             </p>
 
             {/* Account Intent Selector */}
             <div className="mb-6">
               <label className="block text-xs font-bold text-[#06245B] mb-2 uppercase tracking-wider">
-                {isAr ? 'ما هو النشاط الأساسي لشركتك؟' : 'Primary Business Activity'}
+                {t('register.primaryBusinessActivity')}
               </label>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { key: 'buyer', Icon: Factory, en: 'Buyer / Factory', ar: 'مشتري / مصنع', sub: { en: 'Procure Raw Materials', ar: 'شراء خامات' } },
-                  { key: 'supplier', Icon: Building2, en: 'Raw Supplier', ar: 'مورد خامات', sub: { en: 'Supply & Quoting', ar: 'توريد وبيع' } },
-                ].map(({ key, Icon, en, ar, sub }) => (
+                  { key: 'buyer', Icon: Factory, label: 'register.intent.buyer', sub: 'register.intent.buyerSub' },
+                  { key: 'supplier', Icon: Building2, label: 'register.intent.supplier', sub: 'register.intent.supplierSub' },
+                ].map(({ key, Icon, label, sub }) => (
                   <button
                     key={key}
                     type="button"
@@ -180,8 +162,8 @@ export default function RegisterPage() {
                     }`}
                   >
                     <Icon size={20} className={accountIntent === key ? 'text-[#1266D6]' : 'text-[#64748B]'} />
-                    <span className="text-xs font-bold leading-tight">{isAr ? ar : en}</span>
-                    <span className="text-[10px] text-slate-500 leading-none">{isAr ? sub.ar : sub.en}</span>
+                    <span className="text-xs font-bold leading-tight">{t(label)}</span>
+                    <span className="text-[10px] text-slate-500 leading-none">{t(sub)}</span>
                   </button>
                 ))}
               </div>
@@ -197,7 +179,7 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <Input
                 {...register('fullName')}
-                label={isAr ? 'الاسم الكامل' : 'Full Name'}
+                label={t('profile.fullName')}
                 placeholder={t('auth.placeholder.fullName')}
                 startIcon={<User size={18} />}
                 error={errors.fullName?.message}
@@ -208,7 +190,7 @@ export default function RegisterPage() {
               <Input
                 {...register('email')}
                 type="email"
-                label={isAr ? 'البريد الإلكتروني' : 'Email Address'}
+                label={t('confirmEmail.emailAddress')}
                 placeholder="ahmed@company.com"
                 startIcon={<Mail size={18} />}
                 error={errors.email?.message}
@@ -233,7 +215,7 @@ export default function RegisterPage() {
               <Input
                 {...register('password')}
                 type={showPassword ? 'text' : 'password'}
-                label={isAr ? 'كلمة المرور' : 'Password'}
+                label={t('auth.login.password')}
                 placeholder="••••••••"
                 startIcon={<Lock size={18} />}
                 endIcon={
@@ -254,23 +236,23 @@ export default function RegisterPage() {
               {passwordVal.length > 0 && (
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] space-y-1">
                   <div className="font-semibold text-slate-700 mb-1">
-                    {isAr ? 'متطلبات كلمة المرور:' : 'Password requirements:'}
+                    {t('register.passwordRequirements')}
                   </div>
                   <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
                     <span className={hasMinLen ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                      {hasMinLen ? '✓' : '○'} {isAr ? '8 أحرف على الأقل' : 'At least 8 chars'}
+                      {hasMinLen ? '✓' : '○'} {t('register.atLeast8Chars')}
                     </span>
                     <span className={hasUpper ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                      {hasUpper ? '✓' : '○'} {isAr ? 'حرف كبير (A-Z)' : 'Uppercase letter'}
+                      {hasUpper ? '✓' : '○'} {t('register.uppercaseLetter')}
                     </span>
                     <span className={hasLower ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                      {hasLower ? '✓' : '○'} {isAr ? 'حرف صغير (a-z)' : 'Lowercase letter'}
+                      {hasLower ? '✓' : '○'} {t('register.lowercaseLetter')}
                     </span>
                     <span className={hasNum ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                      {hasNum ? '✓' : '○'} {isAr ? 'رقم (0-9)' : 'Number (0-9)'}
+                      {hasNum ? '✓' : '○'} {t('register.number09')}
                     </span>
                     <span className={hasSpecial ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                      {hasSpecial ? '✓' : '○'} {isAr ? 'رمز خاص (!@#$)' : 'Special symbol'}
+                      {hasSpecial ? '✓' : '○'} {t('register.specialSymbol')}
                     </span>
                   </div>
                 </div>
@@ -279,7 +261,7 @@ export default function RegisterPage() {
               <Input
                 {...register('confirmPassword')}
                 type={showConfirm ? 'text' : 'password'}
-                label={isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}
+                label={t('register.confirmPassword')}
                 placeholder="••••••••"
                 startIcon={<Lock size={18} />}
                 endIcon={
@@ -305,14 +287,14 @@ export default function RegisterPage() {
                 loading={isLoading}
                 className="mt-6 font-bold shadow-lg shadow-cyan-500/20"
               >
-                {isAr ? 'إنشاء الحساب' : 'Create Account'}
+                {t('register.createAccount')}
               </Button>
             </form>
 
             <div className="mt-8 pt-6 border-t border-slate-100 text-center text-sm text-[#64748B]">
-              {isAr ? 'لديك حساب بالفعل؟' : 'Already have an account?'}{' '}
+              {t('auth.register.hasAccount')}{' '}
               <Link to="/login" className="text-[#1266D6] font-bold hover:text-[#06245B] transition-colors">
-                {isAr ? 'تسجيل الدخول' : 'Sign in'}
+                {t('auth.login.submit')}
               </Link>
             </div>
           </div>

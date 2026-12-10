@@ -13,7 +13,7 @@ const normalizeDigits = (str) => {
 }
 
 export default function ConfirmEmailPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -61,9 +61,7 @@ export default function ConfirmEmailPage() {
       setErrorMsg(
         err?.problem?.detail ||
           err?.message ||
-          (isAr
-            ? 'رابط التأكيد غير صالح أو منتهي الصلاحية. يمكنك إدخال رمز التحقق المكون من 6 أرقام يدوياً.'
-            : 'Invalid or expired confirmation link. You may enter your 6-digit code manually.')
+          (t('confirmEmail.invalidOrExpiredConfirmation'))
       )
       setMode('code')
     } finally {
@@ -140,11 +138,11 @@ export default function ConfirmEmailPage() {
   const submitCode = async (overrideCode) => {
     const code = (overrideCode || digits.join('')).trim()
     if (!email.trim()) {
-      setErrorMsg(isAr ? 'يرجى إدخال البريد الإلكتروني.' : 'Please enter your email address.')
+      setErrorMsg(t('confirmEmail.pleaseEnterYourEmail2'))
       return
     }
     if (code.length !== 6) {
-      setErrorMsg(isAr ? 'رمز التحقق يجب أن يتكون من 6 أرقام.' : 'Verification code must be 6 digits.')
+      setErrorMsg(t('confirmEmail.verificationCodeMustBe'))
       return
     }
 
@@ -158,7 +156,7 @@ export default function ConfirmEmailPage() {
       setErrorMsg(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'رمز التحقق غير صالح أو انتهت صلاحيته.' : 'Invalid or expired verification code.')
+          (t('confirmEmail.invalidOrExpiredVerification'))
       )
     } finally {
       setLoading(false)
@@ -168,7 +166,7 @@ export default function ConfirmEmailPage() {
   const handleResend = async () => {
     if (countdown > 0) return
     if (!email.trim()) {
-      setErrorMsg(isAr ? 'يرجى كتابة البريد الإلكتروني لإعادة إرسال الرمز.' : 'Please enter your email to resend code.')
+      setErrorMsg(t('confirmEmail.pleaseEnterYourEmail'))
       return
     }
 
@@ -178,16 +176,14 @@ export default function ConfirmEmailPage() {
     try {
       await authService.resendConfirmation(email.trim())
       setSuccessNotice(
-        isAr
-          ? 'تم إرسال رمز تحقق جديد بنجاح إلى بريدك الإلكتروني.'
-          : 'A new verification code has been dispatched to your email.'
+        t('confirmEmail.aNewVerificationCode')
       )
       setCountdown(60)
     } catch (err) {
       setErrorMsg(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'تعذر إرسال الرمز حالياً. يرجى الانتظار والمحاولة لاحقاً.' : 'Failed to resend confirmation email.')
+          (t('confirmEmail.failedToResendConfirmation'))
       )
     } finally {
       setResendLoading(false)
@@ -205,15 +201,13 @@ export default function ConfirmEmailPage() {
                 <CheckCircle size={36} className="text-[#10B981]" />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] mb-2">
-                {isAr ? 'تم تأكيد الحساب بنجاح!' : 'Email Confirmed Successfully!'}
+                {t('confirmEmail.emailConfirmedSuccessfully')}
               </h1>
               <p className="text-[#64748B] mb-8 text-sm leading-relaxed">
-                {isAr
-                  ? 'تم تفعيل حسابك التجاري في DealZone. يمكنك الآن تسجيل الدخول لبدء التداول والصفقات.'
-                  : 'Your DealZone account has been verified and activated. You can now log in.'}
+                {t('confirmEmail.yourDealzoneAccountHas')}
               </p>
               <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
-                {isAr ? 'تسجيل الدخول الآن' : 'Log In Now'}
+                {t('confirmEmail.logInNow')}
               </Button>
             </div>
           )}
@@ -225,12 +219,10 @@ export default function ConfirmEmailPage() {
                 <ShieldCheck size={36} />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] mb-2">
-                {isAr ? 'تأكيد الحساب على DealZone' : 'Confirm Your DealZone Account'}
+                {t('confirmEmail.confirmYourDealzoneAccount')}
               </h1>
               <p className="text-[#64748B] text-xs mb-8 leading-relaxed max-w-sm mx-auto">
-                {isAr
-                  ? 'مرحباً بك! انقر على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك التجاري مباشرة.'
-                  : 'Welcome! Click the button below to confirm your email and activate your account.'}
+                {t('confirmEmail.welcomeClickTheButton')}
               </p>
 
               {errorMsg && (
@@ -248,7 +240,7 @@ export default function ConfirmEmailPage() {
                 onClick={handleLinkConfirm}
                 className="mb-4"
               >
-                {isAr ? 'تأكيد الحساب بنقرة واحدة' : 'Confirm Account with One Click'}
+                {t('confirmEmail.confirmAccountWithOne')}
               </Button>
 
               <button
@@ -256,7 +248,7 @@ export default function ConfirmEmailPage() {
                 onClick={() => setMode('code')}
                 className="text-xs text-[#64748B] hover:text-[#1266D6] underline"
               >
-                {isAr ? 'أو أدخل رمز التحقق المكون من 6 أرقام' : 'Or enter 6-digit verification code'}
+                {t('confirmEmail.orEnter6Digit')}
               </button>
             </div>
           )}
@@ -269,12 +261,10 @@ export default function ConfirmEmailPage() {
               </div>
 
               <h1 className="text-2xl font-bold text-[#06245B] text-center mb-1">
-                {isAr ? 'رمز التحقق (6 أرقام)' : '6-Digit Verification Code'}
+                {t('confirmEmail.6DigitVerificationCode')}
               </h1>
               <p className="text-[#64748B] text-center text-xs mb-6 max-w-sm mx-auto leading-relaxed">
-                {isAr
-                  ? 'أدخل رمز التحقق المكون من 6 أرقام المرسل إلى بريدك الإلكتروني.'
-                  : 'Enter the 6-digit confirmation code sent to your email.'}
+                {t('confirmEmail.enterThe6Digit')}
               </p>
 
               {errorMsg && (
@@ -294,7 +284,7 @@ export default function ConfirmEmailPage() {
               <form onSubmit={(e) => { e.preventDefault(); submitCode() }} className="space-y-4">
                 <Input
                   type="email"
-                  label={isAr ? 'البريد الإلكتروني' : 'Email Address'}
+                  label={t('confirmEmail.emailAddress')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
@@ -303,7 +293,7 @@ export default function ConfirmEmailPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#06245B] mb-2 text-center">
-                    {isAr ? 'رمز التأكيد' : 'Confirmation Code'}
+                    {t('confirmEmail.confirmationCode')}
                   </label>
                   {/* Separate 6 digits input - forced LTR direction */}
                   <div className="flex justify-center items-center gap-2" dir="ltr">
@@ -324,7 +314,7 @@ export default function ConfirmEmailPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-[#64748B] text-center mt-2">
-                    {isAr ? 'صلاحية هذا الرمز 15 دقيقة فقط' : 'This code is valid for 15 minutes only'}
+                    {t('confirmEmail.thisCodeIsValid')}
                   </p>
                 </div>
 
@@ -335,14 +325,14 @@ export default function ConfirmEmailPage() {
                   loading={loading}
                   disabled={!email.trim() || digits.join('').length !== 6}
                 >
-                  {isAr ? 'تأكيد الحساب' : 'Confirm Account'}
+                  {t('confirmEmail.confirmAccount')}
                 </Button>
               </form>
 
               {/* RESEND SECTION */}
               <div className="mt-6 pt-5 border-t border-[rgba(6,36,91,0.06)]">
                 <div className="flex items-center justify-between text-xs text-[#64748B] mb-2">
-                  <span>{isAr ? 'لم يصلك الرمز؟' : "Didn't receive the code?"}</span>
+                  <span>{t('confirmEmail.didnTReceiveThe')}</span>
                   <button
                     type="button"
                     onClick={handleResend}
@@ -351,16 +341,14 @@ export default function ConfirmEmailPage() {
                   >
                     <Send size={12} />
                     {resendLoading
-                      ? (isAr ? 'جاري الإرسال...' : 'Sending...')
+                      ? (t('confirmEmail.sending'))
                       : countdown > 0
-                        ? (isAr ? `إعادة الإرسال بعد ${countdown} ث` : `Resend in ${countdown}s`)
-                        : (isAr ? 'إعادة إرسال الرمز' : 'Resend Code')}
+                        ? (t('confirmEmail.resendInCountdownS', { countdown }))
+                        : (t('confirmEmail.resendCode'))}
                   </button>
                 </div>
                 <p className="text-[11px] text-[#94A3B8]">
-                  {isAr
-                    ? 'يرجى مراجعة مجلد الرسائل غير المرغوب بها (Spam) إذا لم تجد الرسالة.'
-                    : 'Check your spam or junk folder if you cannot find the email.'}
+                  {t('confirmEmail.checkYourSpamOr')}
                 </p>
               </div>
 
@@ -370,7 +358,7 @@ export default function ConfirmEmailPage() {
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#06245B] transition-colors"
                 >
                   <ArrowLeft size={14} className={isAr ? 'rotate-180' : ''} />
-                  {isAr ? 'العودة لتسجيل الدخول' : 'Back to Login'}
+                  {t('confirmEmail.backToLogin')}
                 </Link>
               </div>
             </div>

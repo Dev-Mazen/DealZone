@@ -36,19 +36,15 @@ export default function AboutPage() {
       desc: t('about.pain.discovery.desc'),
     },
     {
-      title: isAr ? 'مواصفات غير قياسية وتباين الجودة' : 'Non-Standard Specifications',
-      desc: isAr
-        ? 'غياب التوصيف الفني الموحد للخامات الصناعية يؤدي إلى استلام بضائع غير مطابقة للمواصفات الإنتاجية المطلوبة.'
-        : 'Lack of standardized technical grading leads to mismatched raw materials and costly factory production halts.',
+      title: t('about.nonStandardSpecifications'),
+      desc: t('about.lackOfStandardizedTechnical'),
     },
     {
-      title: isAr ? 'تقلبات الأسعار وغياب الشفافية' : 'Opaque & Volatile Pricing',
-      desc: isAr
-        ? 'مفاوضات هاتفية شاقة بدون منافسة عادلة، مما يمنع المصانع من الحصول على أفضل الأسعار التنافسية العادلة.'
-        : 'Unstructured manual negotiations prevent fair price discovery and expose manufacturers to arbitrary price surges.',
+      title: t('about.opaqueVolatilePricing'),
+      desc: t('about.unstructuredManualNegotiationsPrevent'),
     },
     {
-      title: isAr ? 'مخاطر التخلف عن التوريد والتسليم' : 'Fulfillment & Logistics Risk',
+      title: t('about.fulfillmentLogisticsRisk'),
       desc: t('about.pain.delivery'),
     },
   ]
@@ -56,23 +52,15 @@ export default function AboutPage() {
   const strategicPillars = [
     {
       icon: ShieldCheck,
-      title: isAr ? 'التحقق من كل مورد' : 'Every Supplier Verified',
-      desc: isAr
-        ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب.'
-        : 'We verify every supplier before any request reaches them.',
-      bullets: isAr
-        ? ['مراجعة بيانات المورد', 'حماية بيانات التواصل لحد التأكيد', 'شارة توثيق ظاهرة للمشتري']
-        : ['Supplier details reviewed', 'Contact details protected until confirmation', 'Verification badge shown to buyers'],
+      title: t('about.everySupplierVerified'),
+      desc: t('about.weVerifyEverySupplier'),
+      bullets: [t('about.verified.b1'), t('about.verified.b2'), t('about.verified.b3')],
     },
     {
       icon: FileText,
-      title: isAr ? 'نظام طلبات عروض أسعار منظم' : 'Structured RFQ & Quotations',
-      desc: isAr
-        ? 'نظام طلبات عروض أسعار (RFQ) يحدد الكميات والمواصفات بدقة، مع استقبال عروض تفصيلية ومراجعات موثقة بسجل تدقيق كامل.'
-        : 'Formal procurement system with itemized unit pricing, delivery schedules, and immutable revision histories.',
-      bullets: isAr
-        ? ['تسعير مفصل لكل بند صناعي', 'سجل تدقيق كامل للمراجعات', 'فترة صلاحية واضحة للعروض']
-        : ['Line-by-line item pricing', 'Immutable revision audit trails', 'Strict quote validity windows'],
+      title: t('about.structuredRfqQuotations'),
+      desc: t('about.formalProcurementSystemWith'),
+      bullets: [t('about.rfq.b1'), t('about.rfq.b2'), t('about.rfq.b3')],
     },
     {
       icon: Scale,
@@ -82,22 +70,18 @@ export default function AboutPage() {
     },
     {
       icon: Truck,
-      title: isAr ? 'متابعة التوريد حتى التسليم' : 'Follow-up Until Delivery',
-      desc: isAr
-        ? 'الشحن مسؤولية المورد، وإنت بتتابع حالة طلبك خطوة بخطوة لحد ما يوصلك.'
-        : 'The supplier handles shipping; you follow your order step by step until it arrives.',
-      bullets: isAr
-        ? ['متابعة حالة الطلب', 'تأكيد الاستلام ومطابقة المواصفات', 'تقييم الطرفين بعد الإتمام']
-        : ['Order status updates', 'Receipt and spec-match confirmation', 'Both sides rate each other after completion'],
+      title: t('about.followUpUntilDelivery'),
+      desc: t('about.theSupplierHandlesShipping'),
+      bullets: [t('about.follow.b1'), t('about.follow.b2'), t('about.follow.b3')],
     },
   ]
 
   // Sector availability. Only textiles is open now; other sectors open from the
   // admin panel when their KPI gate is met (no dates are promised).
   const sectors = [
-    { label: isAr ? 'النسيج' : 'Textiles', open: true },
-    { label: isAr ? 'المعادن' : 'Metals', open: false },
-    { label: isAr ? 'مدخلات الصناعات الغذائية' : 'Food-industry inputs', open: false },
+    { label: t('about.textiles'), open: true },
+    { label: t('about.metals'), open: false },
+    { label: t('about.foodIndustryInputs'), open: false },
   ]
 
   return (
@@ -118,15 +102,15 @@ export default function AboutPage() {
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-6 leading-[1.15]">
             {isAr ? (
               <>
-                نبني مستقبل <span className="text-[#00D9F5]">التوريد الصناعي</span>
+                {t('about.title.a')} <span className="text-[#00D9F5]">{t('about.title.b')}</span>
                 <br />
-                في جمهورية مصر العربية
+                {t('about.title.c')}
               </>
             ) : (
               <>
-                Engineering the Future of
+                {t('about.title.a')}
                 <br />
-                <span className="text-[#00D9F5]">Industrial Procurement</span> in Egypt
+                <span className="text-[#00D9F5]">{t('about.title.b')}</span> {t('about.title.c')}
               </>
             )}
           </h1>
@@ -144,7 +128,7 @@ export default function AboutPage() {
               className="w-full sm:w-auto font-bold shadow-lg shadow-cyan-500/20"
               iconEnd={<ArrowRight size={20} />}
             >
-              {isAr ? 'انضم إلى شبكة المصانع والموردين' : 'Join Our Industrial Network'}
+              {t('about.joinOurIndustrialNetwork')}
             </Button>
             {showCatalog && (
               <Button
@@ -168,15 +152,13 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="text-[#1266D6] font-bold text-xs uppercase tracking-widest mb-2">
-              {isAr ? 'التحدي الصناعي' : 'The Industry Challenge'}
+              {t('about.theIndustryChallenge')}
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-4">
-              {isAr ? 'لماذا تحتاج الصناعة المصرية إلى DealZone؟' : "Why Egypt's Industrial Sector Demands DealZone"}
+              {t('about.whyEgyptSIndustrial')}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              {isAr
-                ? 'تاريخياً، عانى قطاع التوريد الصناعي في المناطق الصناعية من تحديات عطلت خطوط الإنتاج وأهدرت السيولة المالية.'
-                : 'Historically, manufacturing hubs across Egypt have faced procurement opacity, unverified quality claims, and fulfillment defaults that disrupt industrial factory production.'}
+              {t('about.historicallyManufacturingHubsAcross')}
             </p>
           </div>
 
@@ -202,10 +184,10 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="text-[#1266D6] font-bold text-xs uppercase tracking-widest mb-2">
-              {isAr ? 'ركائز المنصة' : 'Architectural Pillars'}
+              {t('about.architecturalPillars')}
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-4">
-              {isAr ? 'أركان الثقة والشفافية في DealZone' : 'The Four Pillars of Industrial Trust'}
+              {t('about.theFourPillarsOf')}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
               {t('about.principles.body')}
@@ -258,10 +240,10 @@ export default function AboutPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-[#06245B]">
-                        {isAr ? 'متابعة الطلب خطوة بخطوة' : 'Step-by-step order follow-up'}
+                        {t('about.stepByStepOrder')}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {isAr ? 'لحد ما يوصلك' : 'Until it reaches you'}
+                        {t('about.untilItReachesYou')}
                       </p>
                     </div>
                   </div>
@@ -272,7 +254,7 @@ export default function AboutPage() {
             {/* Text side */}
             <div className="order-1 lg:order-2">
               <div className="text-[#1266D6] font-bold text-xs uppercase tracking-widest mb-3">
-                {isAr ? 'كيف تعمل المنصة' : 'How It Works'}
+                {t('about.howItWorks')}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-6">
                 {t('how.heading')}
@@ -292,7 +274,7 @@ export default function AboutPage() {
               </div>
               <div className="mt-8">
                 <Button as={Link} to="/register" variant="primary" size="md" iconEnd={<ArrowRight size={18} />}>
-                  {isAr ? 'ابدأ الآن مجاناً' : 'Get Started Free'}
+                  {t('about.getStartedFree')}
                 </Button>
               </div>
             </div>
@@ -307,12 +289,10 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-4">
-              {isAr ? 'منظومة متكاملة تخدم طرفي المعادلة الصناعية' : 'Empowering Both Sides of Egyptian Industry'}
+              {t('about.empoweringBothSidesOf')}
             </h2>
             <p className="text-slate-600 text-base leading-relaxed">
-              {isAr
-                ? 'سواء كنت مديراً لمشتريات مصنع أو مورداً لكبرى الخامات، تقدم لك DealZone أدوات مخصصة لاحتياجاتك.'
-                : 'Tailored operational workflows engineered specifically for enterprise buyers and verified suppliers.'}
+              {t('about.tailoredOperationalWorkflowsEngineered')}
             </p>
           </div>
 
@@ -330,7 +310,7 @@ export default function AboutPage() {
               </div>
               <div className="p-8">
                 <h3 className="text-2xl font-extrabold text-[#06245B] mb-3">
-                  {isAr ? 'للمصانع والمشترين الصناعيين' : 'For Industrial Manufacturers & Buyers'}
+                  {t('about.forIndustrialManufacturersBuyers')}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed mb-6">
                   {t('about.buyers.body')}
@@ -338,11 +318,11 @@ export default function AboutPage() {
                 <ul className="space-y-3 text-xs sm:text-sm font-semibold text-slate-700">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'نشر طلبات شراء وعروض أسعار محددة المواصفات' : 'Publish custom RFQs with exact technical grades'}</span>
+                    <span>{t('about.publishCustomRfqsWith')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'استقبال عروض أسعار متنافسة ومقارنتها بنداً ببند' : 'Receive and compare line-by-line itemized offers'}</span>
+                    <span>{t('about.receiveAndCompareLine')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
@@ -365,25 +345,23 @@ export default function AboutPage() {
               </div>
               <div className="p-8">
                 <h3 className="text-2xl font-extrabold text-[#06245B] mb-3">
-                  {isAr ? 'لموردي وموزعي المواد الخام' : 'For Raw Material Suppliers & Distributors'}
+                  {t('about.forRawMaterialSuppliers')}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                  {isAr
-                    ? 'وسّع قاعدة عملائك من المصانع، ووصل لطلبات أسعار في قطاعك بشروط واضحة ومثبتة.'
-                    : 'Grow your factory customer base and receive RFQs in your sector with clear, recorded terms.'}
+                  {t('about.growYourFactoryCustomer')}
                 </p>
                 <ul className="space-y-3 text-xs sm:text-sm font-semibold text-slate-700">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'الوصول المباشر لطلبات الشراء الجادة فور نشرها' : 'Direct access to verified high-volume industrial RFQs'}</span>
+                    <span>{t('about.directAccessToVerified')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'تقديم عروض أسعار تفصيلية وإجراء المراجعات بسهولة' : 'Structured proposal submission and revision management'}</span>
+                    <span>{t('about.structuredProposalSubmissionAnd')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-[#10B981] shrink-0" />
-                    <span>{isAr ? 'بناء سجل تجاري وتقييمات موثقة تزيد من موثوقيتك' : 'Build a verified counterparty track record and review score'}</span>
+                    <span>{t('about.buildAVerifiedCounterparty')}</span>
                   </li>
                 </ul>
               </div>
@@ -400,27 +378,25 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <div className="text-[#1266D6] font-bold text-xs uppercase tracking-widest mb-2">
-                {isAr ? 'القطاعات' : 'Sectors'}
+                {t('admin.sectors.nav')}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-4">
-                {isAr
-                  ? 'بنخدم 3 قطاعات: النسيج، والمعادن، ومدخلات الصناعات الغذائية، وبنبدأ بالنسيج'
-                  : 'We serve 3 sectors: textiles, metals and food-industry inputs, starting with textiles'}
+                {t('about.weServe3Sectors')}
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
-                {isAr ? 'طلبات أسعار بمواصفات كل قطاع.' : 'RFQs built on the specifications of each sector.'}
+                {t('about.rfqsBuiltOnThe')}
               </p>
               <div className="space-y-3">
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80">
                   <MapPin size={20} className="text-[#1266D6] mt-0.5 shrink-0" />
                   <h4 className="text-xs font-bold text-[#06245B]">
-                    {isAr ? 'متاحة في كل محافظات مصر' : 'Available in every governorate of Egypt'}
+                    {t('about.availableInEveryGovernorate')}
                   </h4>
                 </div>
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-[#F4F7FB] border border-slate-200/80">
                   <Layers size={20} className="text-[#00D9F5] mt-0.5 shrink-0" />
                   <h4 className="text-xs font-bold text-[#06245B]">
-                    {isAr ? 'الأسعار بالجنيه المصري' : 'Prices in Egyptian pounds (EGP)'}
+                    {t('about.pricesInEgyptianPounds')}
                   </h4>
                 </div>
               </div>
@@ -442,8 +418,8 @@ export default function AboutPage() {
                       }
                     >
                       {sector.open
-                        ? (isAr ? 'متاح الآن' : 'Open now')
-                        : (isAr ? 'لسه مش متاح' : 'Not open yet')}
+                        ? (t('about.openNow'))
+                        : (t('about.notOpenYet'))}
                     </span>
                   </div>
                 ))}
@@ -468,12 +444,10 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto text-center px-4 relative z-10">
           <Logo size="xl" variant="white" link={false} className="justify-center mb-6" />
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-6 tracking-tight">
-            {isAr ? 'جاهز لتطوير تجارة وتوريد مصنعك؟' : 'Ready to Elevate Your Industrial Sourcing?'}
+            {t('about.readyToElevateYour')}
           </h2>
           <p className="text-base sm:text-xl text-slate-200 mb-10 max-w-2xl mx-auto leading-relaxed">
-            {isAr
-              ? 'سجّل شركتك في دقائق وابدأ أول طلب أسعار.'
-              : 'Register your company in minutes and publish your first RFQ.'}
+            {t('about.registerYourCompanyIn')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button
@@ -484,7 +458,7 @@ export default function AboutPage() {
               className="w-full sm:w-auto text-base font-bold shadow-xl shadow-cyan-500/25"
               iconEnd={<ArrowRight size={20} />}
             >
-              {isAr ? 'سجل شركتك الآن مجاناً' : 'Register Your Company Now'}
+              {t('about.registerYourCompanyNow')}
             </Button>
             {showCatalog && (
               <Button

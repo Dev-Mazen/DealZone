@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from '../../hooks/useTranslation'
 
 /**
  * Interactive Responsive SVG Bar Chart
@@ -10,6 +11,7 @@ export default function BarChart({
   valueFormatter = (v) => v,
   className = '',
 }) {
+  const { t } = useTranslation()
   const [hoveredIdx, setHoveredIdx] = useState(null)
 
   if (!data || data.length === 0) {
@@ -18,7 +20,7 @@ export default function BarChart({
         style={{ height }}
         className="flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl"
       >
-        No chart data available
+        {t('chart.noData')}
       </div>
     )
   }

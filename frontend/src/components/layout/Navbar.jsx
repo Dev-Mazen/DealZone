@@ -145,7 +145,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
     : [
       ...publicLinks,
       ...(isAuthenticated
-        ? [{ label: isAr ? 'لوحة التحكم' : 'Dashboard', path: dashboardPath, icon: LayoutDashboard }]
+        ? [{ label: t('nav.dashboard'), path: dashboardPath, icon: LayoutDashboard }]
         : []),
     ]
 
@@ -167,7 +167,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
               ref={menuButtonRef}
               onClick={hasSidebar ? onMenuClick : () => setDrawerOpen(true)}
               className={`${hasSidebar ? 'md:hidden' : 'lg:hidden'} p-2 rounded-xl text-[#06245B] hover:bg-[#EAF4FF] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1266D6]`}
-              aria-label={isAr ? (hasSidebar && mobileOpen ? 'إغلاق القائمة' : 'فتح القائمة') : (hasSidebar && mobileOpen ? 'Close navigation' : 'Open menu')}
+              aria-label={hasSidebar && mobileOpen ? t('nav.closeMenu') : t('nav.openMenu')}
               aria-expanded={hasSidebar ? mobileOpen : drawerOpen}
               aria-controls={hasSidebar ? 'app-sidebar' : 'public-mobile-nav'}
             >
@@ -202,8 +202,8 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
             <button
               onClick={toggleLanguage}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 hover:border-[#1266D6] bg-slate-50 hover:bg-[#EAF4FF] text-xs font-bold text-[#06245B] transition-colors"
-              aria-label={isAr ? 'Switch to English' : 'التحويل إلى العربية'}
-              title={isAr ? 'English' : 'العربية'}
+              aria-label={isAr ? t('nav.switchToEnglish') : t('nav.switchToArabic')}
+              title={isAr ? t('nav.langEnglish') : t('nav.langArabic')}
             >
               <Globe size={14} className="text-[#1266D6]" />
               <span>{isAr ? 'EN' : 'عربي'}</span>
@@ -335,7 +335,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
 
       {/* Drawer الموبايل: للزائر وللصفحات العامة فقط */}
       {!hasSidebar && drawerOpen && (
-        <div id="public-mobile-nav" role="dialog" aria-modal="true" aria-label={isAr ? 'قائمة التنقل' : 'Navigation menu'} className="fixed inset-0 z-[1050] lg:hidden">
+        <div id="public-mobile-nav" role="dialog" aria-modal="true" aria-label={t('navbar.navigationMenu')} className="fixed inset-0 z-[1050] lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
@@ -348,7 +348,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
                 ref={closeButtonRef}
                 onClick={() => setDrawerOpen(false)}
                 className="p-2 rounded-xl text-slate-500 hover:text-[#06245B] hover:bg-slate-100 transition-colors"
-                aria-label={isAr ? 'إغلاق القائمة' : 'Close menu'}
+                aria-label={t('navbar.closeMenu')}
               >
                 <X size={20} />
               </button>
@@ -384,10 +384,10 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
               >
                 <span className="flex items-center gap-2">
                   <Globe size={16} className="text-[#1266D6]" />
-                  {isAr ? 'اللغة الحالية' : 'Current Language'}
+                  {t('navbar.currentLanguage')}
                 </span>
                 <span className="text-[#1266D6] font-extrabold">
-                  {isAr ? 'العربية (AR)' : 'English (EN)'}
+                  {t('navbar.englishEn')}
                 </span>
               </button>
 

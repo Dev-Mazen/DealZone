@@ -1,6 +1,8 @@
 import React from 'react'
 import Button from '../ui/Button'
 import { AlertCircle, RotateCcw } from 'lucide-react'
+import { getTranslation } from '../../hooks/useTranslation'
+import { useUIStore } from '../../store/uiStore'
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -23,6 +25,7 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      const tr = (k) => getTranslation(k, useUIStore.getState().language)
       if (this.props.fallback) {
         return this.props.fallback
       }
@@ -34,10 +37,10 @@ export class ErrorBoundary extends React.Component {
               <AlertCircle size={32} />
             </div>
             <h2 className="text-xl font-bold text-[#06245B] mb-2">
-              حدث خطأ غير متوقع / Something went wrong
+              {tr('errorBoundary.title')}
             </h2>
             <p className="text-sm text-[#64748B] mb-6">
-              {this.state.error?.message || 'An unexpected rendering error occurred. Please try reloading the page.'}
+              {this.state.error?.message || tr('errorBoundary.message')}
             </p>
             <Button
               variant="primary"
@@ -45,7 +48,7 @@ export class ErrorBoundary extends React.Component {
               icon={<RotateCcw size={16} />}
               className="mx-auto"
             >
-              إعادة التحميل / Reload
+              {tr('errorBoundary.reload')}
             </Button>
           </div>
         </div>

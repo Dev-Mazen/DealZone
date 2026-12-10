@@ -32,31 +32,23 @@ export default function LandingPage() {
   const features = [
     {
       icon: ShieldCheck,
-      title: isAr ? 'موردون موثّقون' : 'Verified Suppliers',
-      desc: isAr
-        ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب.'
-        : 'We verify every supplier before any request reaches them.',
+      title: tx('landing.verifiedSuppliers'),
+      desc: tx('about.weVerifyEverySupplier'),
     },
     {
       icon: Package,
-      title: isAr ? 'مواصفات حسب كل قطاع' : 'Sector-Specific Specs',
-      desc: isAr
-        ? 'طلبات أسعار بمواصفات كل قطاع.'
-        : 'RFQs built on the specifications of each sector.',
+      title: tx('landing.sectorSpecificSpecs'),
+      desc: tx('about.rfqsBuiltOnThe'),
     },
     {
       icon: FileText,
-      title: isAr ? 'طلبات عروض أسعار منظمة' : 'Structured RFQ Workflows',
-      desc: isAr
-        ? 'نظام طلبات عروض أسعار احترافي لتحديد المواصفات واستقبال العروض التنافسية وإجراء المراجعات.'
-        : 'Formal RFQ workflow to specify parameters, receive itemized proposals, and audit revisions.',
+      title: tx('landing.structuredRfqWorkflows'),
+      desc: tx('landing.formalRfqWorkflowTo'),
     },
     {
       icon: Truck,
-      title: isAr ? 'متابعة التوريد حتى التسليم' : 'Follow-up Until Delivery',
-      desc: isAr
-        ? 'الشحن مسؤولية المورد، وإنت بتتابع حالة طلبك خطوة بخطوة لحد ما يوصلك.'
-        : 'The supplier handles shipping; you follow your order step by step until it arrives.',
+      title: tx('about.followUpUntilDelivery'),
+      desc: tx('about.theSupplierHandlesShipping'),
     },
   ]
 
@@ -64,15 +56,15 @@ export default function LandingPage() {
   const highlights = [
     {
       icon: MapPin,
-      text: isAr ? 'متاحة في كل محافظات مصر' : 'Available in every governorate of Egypt',
+      text: tx('about.availableInEveryGovernorate'),
     },
     {
       icon: BadgeCheck,
-      text: isAr ? 'المشتري مش بيدفع أي حاجة' : 'Buyers pay nothing',
+      text: tx('landing.buyersPayNothing'),
     },
     {
       icon: ShieldCheck,
-      text: isAr ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب' : 'We verify every supplier before any request reaches them',
+      text: tx('landing.weVerifyEverySupplier'),
     },
   ]
 
@@ -114,15 +106,15 @@ export default function LandingPage() {
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
             {isAr ? (
               <>
-                منصة التجارة <span className="text-[#00D9F5]">الذكية</span>
+                {tx('landing.title.a')} <span className="text-[#00D9F5]">{tx('landing.title.b')}</span>
                 <br />
-                للمواد الخام الصناعية في مصر
+                {tx('landing.title.c')}
               </>
             ) : (
               <>
-                Trade Smarter. Grow Faster.
+                {tx('landing.title.a')}
                 <br />
-                <span className="text-[#00D9F5]">Industrial Procurement</span> Simplified.
+                <span className="text-[#00D9F5]">{tx('landing.title.b')}</span> {tx('landing.title.c')}
               </>
             )}
           </h1>
@@ -142,7 +134,7 @@ export default function LandingPage() {
               className="w-full sm:w-auto text-base font-bold shadow-lg shadow-cyan-500/20"
               iconEnd={<ArrowRight size={20} />}
             >
-              {isAr ? 'سجل شركتك مجاناً' : 'Get Started Free'}
+              {tx('landing.getStartedFree')}
             </Button>
             <Button
               as={Link}
@@ -151,7 +143,7 @@ export default function LandingPage() {
               size="lg"
               className="w-full sm:w-auto text-base"
             >
-              {isAr ? 'عن المنصة ورؤيتنا' : 'About DealZone'}
+              {tx('landing.aboutDealzone')}
             </Button>
           </div>
 
@@ -159,11 +151,11 @@ export default function LandingPage() {
           <div className="pt-8 border-t border-white/15 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs sm:text-sm text-slate-200">
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
-              <span>{isAr ? 'تسجيل مجاني وبلا رسوم خفية' : 'Free Registration & Onboarding'}</span>
+              <span>{tx('landing.freeRegistrationOnboarding')}</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
-              <span>{isAr ? 'بنتحقق من كل مورد' : 'Every supplier is verified'}</span>
+              <span>{tx('landing.everySupplierIsVerified2')}</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 size={18} className="text-[#00D9F5] shrink-0" />
@@ -227,12 +219,10 @@ export default function LandingPage() {
           {/* Section header */}
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] mb-4 tracking-tight">
-              {isAr ? 'لماذا تختار منصة DealZone؟' : 'Why Choose DealZone?'}
+              {tx('landing.whyChooseDealzone')}
             </h2>
             <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-              {isAr
-                ? 'بنية تحتية رقمية متكاملة مصممة خصيصاً لتلبية متطلبات المصانع والشركات الصناعية في مصر.'
-                : 'Enterprise digital procurement infrastructure built exclusively for Egyptian manufacturers and suppliers.'}
+              {tx('landing.enterpriseDigitalProcurementInfrastructure')}
             </p>
           </div>
 
@@ -250,10 +240,10 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-[#06245B]">
-                        {isAr ? 'موردين موثّقين بس' : 'Verified suppliers only'}
+                        {tx('landing.verifiedSuppliersOnly')}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {isAr ? 'بنتحقق من كل مورد قبل ما يوصله أي طلب' : 'Every supplier is verified before any request reaches them'}
+                        {tx('landing.everySupplierIsVerified')}
                       </p>
                     </div>
                   </div>
@@ -294,15 +284,13 @@ export default function LandingPage() {
         <div className="container max-w-6xl mx-auto px-4">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="text-[#1266D6] font-bold text-sm tracking-wider uppercase mb-2">
-              {isAr ? 'خطوات مبسطة وفعالة' : 'Simple & Verified Workflow'}
+              {tx('landing.simpleVerifiedWorkflow')}
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] mb-4 tracking-tight">
-              {isAr ? 'كيف تعمل الصفقات على المنصة؟' : 'How Industrial Procurement Works'}
+              {tx('landing.howIndustrialProcurementWorks')}
             </h2>
             <p className="text-base sm:text-lg text-slate-600">
-              {isAr
-                ? 'دورة تعامل شفافة تحميك من هدر الوقت ومخاطر تقلبات الأسعار'
-                : 'A transparent procurement cycle that eliminates manual overhead and counterparty risks.'}
+              {tx('landing.aTransparentProcurementCycle')}
             </p>
           </div>
 
@@ -374,12 +362,10 @@ export default function LandingPage() {
         <div className="container max-w-4xl mx-auto text-center px-4 relative z-10">
           <Building2 size={48} className="text-[#00D9F5] mx-auto mb-6" />
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-6 tracking-tight">
-            {isAr ? 'جاهز لتطوير مشتريات مصنعك؟' : 'Ready to Streamline Your Industrial Procurement?'}
+            {tx('landing.readyToStreamlineYour')}
           </h2>
           <p className="text-base sm:text-xl text-slate-200 mb-10 max-w-2xl mx-auto leading-relaxed">
-            {isAr
-              ? 'سجّل شركتك في دقائق وابدأ أول طلب أسعار.'
-              : 'Register your company in minutes and publish your first RFQ.'}
+            {tx('about.registerYourCompanyIn')}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button
@@ -390,7 +376,7 @@ export default function LandingPage() {
               className="w-full sm:w-auto text-base font-bold shadow-xl shadow-cyan-500/25"
               iconEnd={<ArrowRight size={20} />}
             >
-              {isAr ? 'سجل شركتك الآن مجاناً' : 'Register Your Company Now'}
+              {tx('about.registerYourCompanyNow')}
             </Button>
             <Button
               as={Link}
@@ -399,7 +385,7 @@ export default function LandingPage() {
               size="lg"
               className="w-full sm:w-auto text-base"
             >
-              {isAr ? 'تسجيل الدخول' : 'Sign In to Your Account'}
+              {tx('landing.signInToYour')}
             </Button>
           </div>
         </div>

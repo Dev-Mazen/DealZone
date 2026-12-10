@@ -7,28 +7,22 @@ import { InstagramIcon, FacebookIcon, LinkedinIcon } from '../common/SocialIcons
 
 export const OFFICIAL_SOCIAL_LINKS = [
   {
-    name: 'LinkedIn',
-    nameAr: 'لينكد إن',
+    nameKey: 'footer.linkedin',
     url: 'https://www.linkedin.com/company/dealzonee/',
     icon: LinkedinIcon,
-    ariaLabel: 'Visit DealZone on LinkedIn',
-    ariaLabelAr: 'زيارة ديل زون على لينكد إن',
+    ariaKey: 'footer.visitLinkedin',
   },
   {
-    name: 'Facebook',
-    nameAr: 'فيسبوك',
+    nameKey: 'footer.facebook',
     url: 'https://www.facebook.com/dealzonehub',
     icon: FacebookIcon,
-    ariaLabel: 'Visit DealZone on Facebook',
-    ariaLabelAr: 'زيارة ديل زون على فيسبوك',
+    ariaKey: 'footer.visitFacebook',
   },
   {
-    name: 'Instagram',
-    nameAr: 'إنستغرام',
+    nameKey: 'footer.instagram',
     url: 'https://www.instagram.com/dealzonee/',
     icon: InstagramIcon,
-    ariaLabel: 'Visit DealZone on Instagram',
-    ariaLabelAr: 'زيارة ديل زون على إنستغرام',
+    ariaKey: 'footer.visitInstagram',
   },
 ]
 
@@ -45,25 +39,25 @@ export default function Footer({ className = '' }) {
           <div className="flex items-center gap-4">
             <Logo size="md" variant="white" link={true} />
             <span className="text-xs text-slate-500 border-s border-slate-700 ps-4">
-              {isAr ? 'منصة التوريد الصناعي B2B في مصر' : 'B2B industrial sourcing platform in Egypt'}
+              {t('footer.b2bIndustrialSourcingPlatform')}
             </span>
           </div>
 
           {/* Nav Links */}
           <nav aria-label={t('footer.nav')} className="flex flex-wrap justify-center items-center gap-6 text-xs text-slate-400">
-            <Link to="/" className="hover:text-white transition-colors">{isAr ? 'الرئيسية' : 'Home'}</Link>
-            <Link to="/about" className="hover:text-white transition-colors">{isAr ? 'عن المنصة' : 'About'}</Link>
+            <Link to="/" className="hover:text-white transition-colors">{t('nav.home')}</Link>
+            <Link to="/about" className="hover:text-white transition-colors">{t('nav.about')}</Link>
             {showCatalog && (
               <Link to="/catalog" className="hover:text-white transition-colors">{t('nav.catalog')}</Link>
             )}
-            <Link to="/login" className="hover:text-white transition-colors">{isAr ? 'تسجيل الدخول' : 'Sign In'}</Link>
-            <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{isAr ? 'تسجيل شركة' : 'Register'}</Link>
+            <Link to="/login" className="hover:text-white transition-colors">{t('footer.signIn')}</Link>
+            <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{t('footer.register')}</Link>
           </nav>
 
           {/* Official Social Media Links */}
           <div className="flex items-center gap-3">
             <span className="text-xs text-slate-500 hidden sm:inline">
-              {isAr ? 'تابعنا:' : 'Follow Us:'}
+              {t('footer.followUs')}
             </span>
             <div className="flex items-center gap-2">
               {OFFICIAL_SOCIAL_LINKS.map((social) => {
@@ -74,7 +68,7 @@ export default function Footer({ className = '' }) {
                     href={social.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={isAr ? social.ariaLabelAr : social.ariaLabel}
+                    aria-label={t(social.ariaKey)}
                     className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-[#00D9F5] hover:border-[#00D9F5]/40 hover:bg-[#00D9F5]/10 transition-all duration-200"
                   >
                     <Icon size={18} />

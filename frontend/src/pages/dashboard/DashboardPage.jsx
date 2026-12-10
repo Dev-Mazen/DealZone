@@ -109,7 +109,6 @@ export default function DashboardPage() {
   const { language, t: tr } = useTranslation()
   const isAr = language === 'ar'
   const { label: govLabel } = useGovernorates(isAr)
-  const t = (ar, en) => (isAr ? ar : en)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
   const { isEnabled } = useFeatureFlags()
   const showCatalog = isEnabled(FEATURES.PRODUCT_CATALOG)
@@ -155,16 +154,13 @@ export default function DashboardPage() {
             <Building2 size={40} className="text-[#1266D6]" />
           </div>
           <h1 className="text-2xl font-extrabold text-[#06245B] mb-3">
-            {t('أكمل تسجيل شركتك', 'Complete your company profile')}
+            {tr('dashboard.completeYourCompanyProfile')}
           </h1>
           <p className="text-[#64748B] mb-8 max-w-lg mx-auto leading-relaxed">
-            {t(
-              'لنشر طلبات الأسعار أو تقديم العروض أو عرض المنتجات، سجّل بيانات شركتك ثم ارفع مستندات التوثيق.',
-              'To publish RFQs, submit offers or list products, register your company and upload verification documents.'
-            )}
+            {tr('dashboard.toPublishRfqsSubmit')}
           </p>
           <Button as={Link} to="/onboarding/company" variant="primary" size="lg">
-            {t('ابدأ تسجيل الشركة', 'Start company onboarding')}
+            {tr('dashboard.startCompanyOnboarding')}
           </Button>
         </div>
       </div>
@@ -182,11 +178,11 @@ export default function DashboardPage() {
             : fieldVisit ? 'fieldVisit'
               : 'pending'
     const copy = {
-      pending: [t('قيد المراجعة', 'Under review'), t('فريق DealZone يراجع مستندات شركتك. سنخبرك فور اعتمادها.', 'The DealZone team is reviewing your documents. We will notify you once approved.'), t('متابعة حالة المستندات', 'View document status')],
-      notSubmitted: [t('بانتظار المستندات', 'Documents needed'), tr('verification.dashboard.notSubmitted'), t('رفع المستندات', 'Upload documents')],
+      pending: [tr('verification.status.UnderReview'), tr('dashboard.theDealzoneTeamIs'), tr('dashboard.viewDocumentStatus')],
+      notSubmitted: [tr('dashboard.documentsNeeded'), tr('verification.dashboard.notSubmitted'), tr('dashboard.uploadDocuments')],
       fieldVisit: [tr('verification.route.FieldVisit'), tr('verification.dashboard.fieldVisitPending'), tr('verification.addMissingAnytime')],
-      changes: [t('مطلوب تعديلات', 'Changes requested'), t('طلب فريق المراجعة تعديلات على مستنداتك. حدّثها وأعد الإرسال.', 'The review team requested changes. Update your documents and resubmit.'), t('تعديل المستندات', 'Update documents')],
-      rejected: [t('تم رفض التوثيق', 'Verification rejected'), t('لم يتم اعتماد المستندات. راجع الملاحظات وأعد المحاولة.', 'Your documents were not approved. Review the notes and try again.'), t('عرض الملاحظات', 'View notes')],
+      changes: [tr('verification.status.ChangesRequired'), tr('dashboard.theReviewTeamRequested'), tr('dashboard.updateDocuments')],
+      rejected: [tr('dashboard.verificationRejected'), tr('dashboard.yourDocumentsWereNot'), tr('dashboard.viewNotes')],
     }[state]
     return (
       <div className="max-w-3xl mx-auto py-8">
@@ -197,7 +193,7 @@ export default function DashboardPage() {
           <div className="text-center sm:text-start flex-1">
             <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-3">{copy[0]}</span>
             <h1 className="text-xl font-bold text-[#06245B] mb-2">
-              {t('توثيق الشركة مطلوب لبدء التعامل', 'Company verification is required to start trading')}
+              {tr('dashboard.companyVerificationIsRequired')}
             </h1>
             <p className="text-[#64748B] text-sm leading-relaxed mb-6">{copy[1]}</p>
             <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
@@ -218,16 +214,16 @@ export default function DashboardPage() {
 
   const allKpis = isBuyer
     ? [
-        { to: '/rfqs', icon: FileText, title: t('طلبات الأسعار المنشورة', 'Published RFQs'), q: activeRfqs, hint: t('تستقبل عروض الموردين', 'Receiving supplier offers') },
-        { to: '/offers', icon: Inbox, title: t('عروض بانتظار قرارك', 'Offers awaiting your decision'), q: pendingReceived, attention: true },
-        { to: '/negotiations?f=action', icon: Handshake, title: t('مفاوضات تنتظر ردك', 'Negotiations awaiting you'), value: negotiationsAwaiting, loading: negotiations.isLoading, attention: true },
-        { to: '/deals', icon: CheckCircle2, title: t('صفقات بانتظار التأكيد', 'Deals awaiting confirmation'), q: dealsAwaiting, attention: true },
+        { to: '/rfqs', icon: FileText, title: tr('dashboard.publishedRfqs'), q: activeRfqs, hint: tr('dashboard.receivingSupplierOffers') },
+        { to: '/offers', icon: Inbox, title: tr('dashboard.offersAwaitingYourDecision'), q: pendingReceived, attention: true },
+        { to: '/negotiations?f=action', icon: Handshake, title: tr('dashboard.negotiationsAwaitingYou'), value: negotiationsAwaiting, loading: negotiations.isLoading, attention: true },
+        { to: '/deals', icon: CheckCircle2, title: tr('dashboard.dealsAwaitingConfirmation'), q: dealsAwaiting, attention: true },
       ]
     : [
-        { to: '/rfqs', icon: Layers, title: t('طلبات أسعار متاحة لك', 'RFQs available to you'), q: rfqsOpen, hint: t('تشمل الموجّهة إليك مباشرة', 'Includes those sent directly to you') },
-        { to: '/offers', icon: Send, title: t('عروضي بانتظار قرار المشتري', 'Offers awaiting buyer decision'), q: pendingMine },
-        { to: '/negotiations?f=action', icon: Handshake, title: t('مفاوضات تنتظر ردك', 'Negotiations awaiting you'), value: negotiationsAwaiting, loading: negotiations.isLoading, attention: true },
-        { to: '/deals', icon: CheckCircle2, title: t('صفقات بانتظار التأكيد', 'Deals awaiting confirmation'), q: dealsAwaiting, attention: true },
+        { to: '/rfqs', icon: Layers, title: tr('dashboard.rfqsAvailableToYou'), q: rfqsOpen, hint: tr('dashboard.includesThoseSentDirectly') },
+        { to: '/offers', icon: Send, title: tr('dashboard.offersAwaitingBuyerDecision'), q: pendingMine },
+        { to: '/negotiations?f=action', icon: Handshake, title: tr('dashboard.negotiationsAwaitingYou'), value: negotiationsAwaiting, loading: negotiations.isLoading, attention: true },
+        { to: '/deals', icon: CheckCircle2, title: tr('dashboard.dealsAwaitingConfirmation'), q: dealsAwaiting, attention: true },
       ]
   const kpis = allKpis.filter((k) => showNegotiations || !k.to.startsWith('/negotiations'))
 
@@ -240,11 +236,11 @@ export default function DashboardPage() {
           <span className="text-xs font-mono text-slate-400 block mb-0.5">{rfq.rfqNumber}</span>
           <span className="font-bold text-slate-800 text-sm block truncate">{rfq.title}</span>
           <span className="text-xs text-slate-500 block mt-0.5 truncate">
-            {isSupplier ? `${t('المشتري: ', 'Buyer: ')}${rfq.buyerCompanyName ?? ''}` : formatDate(rfq.createdAtUtc)}
+            {isSupplier ? `${tr('rfqs.buyer')}${rfq.buyerCompanyName ?? ''}` : formatDate(rfq.createdAtUtc)}
           </span>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
-          {direct && <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">{t('موجّه إليك', 'Sent to you')}</span>}
+          {direct && <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">{tr('dashboard.sentToYou')}</span>}
           {isBuyer && <Badge variant={meta.variant}>{meta.label}</Badge>}
         </div>
       </Link>
@@ -287,7 +283,7 @@ export default function DashboardPage() {
     )
   }
 
-  const errText = { empty: '', error: t('تعذّر التحميل', 'Could not load') }
+  const errText = { empty: '', error: tr('dashboard.couldNotLoad') }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -298,16 +294,16 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2 flex-wrap mb-3">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#00D9F5] text-xs font-bold">
                 <ShieldCheck size={14} />
-                {t('شركة موثقة', 'Verified company')}
+                {tr('dashboard.verifiedCompany')}
               </span>
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold">
-                {isBuyer ? t('حساب مشتري', 'Buyer account') : t('حساب مورد', 'Supplier account')}
+                {isBuyer ? tr('dashboard.buyerAccount') : tr('dashboard.supplierAccount')}
               </span>
             </div>
             <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold tracking-tight mb-1">
               <Avatar src={user?.avatarUrl} name={user?.fullName} size="sm" />
               <span className="min-w-0 break-words">
-              {t(`مرحبًا، ${user?.fullName ?? ''}`, `Welcome back, ${user?.fullName ?? ''}`)}
+              {tr('dashboard.welcomeBack', { name: user?.fullName ?? '' })}
               </span>
             </h1>
             <p className="text-slate-200 text-sm truncate">
@@ -320,7 +316,7 @@ export default function DashboardPage() {
             {isBuyer ? (
               <>
                 <Button as={Link} to="/rfqs/create" variant="primary" size="md" icon={<PlusCircle size={18} />} className="font-bold">
-                  {t('طلب سعر جديد', 'New RFQ')}
+                  {tr('createRfq.newRfq')}
                 </Button>
                 {showCatalog && (
                   <Button as={Link} to="/marketplace" variant="outline-white" size="md">
@@ -331,7 +327,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 <Button as={Link} to="/rfqs" variant="primary" size="md" icon={<Send size={18} />} className="font-bold">
-                  {t('طلبات الأسعار المتاحة', 'Browse RFQs')}
+                  {tr('dashboard.browseRfqs')}
                 </Button>
                 {showCatalog && (
                   <Button as={Link} to="/catalog/my-products" variant="outline-white" size="md" icon={<Package size={18} />}>
@@ -365,23 +361,23 @@ export default function DashboardPage() {
         {isBuyer ? (
           <>
             <ListPanel
-              title={t('أحدث طلبات الأسعار', 'Recent RFQs')}
+              title={tr('dashboard.recentRfqs')}
               to="/rfqs"
-              linkLabel={t('عرض الكل', 'View all')}
+              linkLabel={tr('common.viewAll')}
               loading={rfqsMine.isLoading}
               isError={rfqsMine.isError}
-              emptyText={{ ...errText, empty: t('لا توجد طلبات أسعار بعد', 'No RFQs yet') }}
-              footer={<Button as={Link} to="/rfqs/create" variant="primary" size="sm" fullWidth>{t('إنشاء طلب سعر', 'Create RFQ')}</Button>}
+              emptyText={{ ...errText, empty: tr('dashboard.noRfqsYet') }}
+              footer={<Button as={Link} to="/rfqs/create" variant="primary" size="sm" fullWidth>{tr('rfq.create')}</Button>}
             >
               {asItems(rfqsMine.data).slice(0, 4).map(rfqRow)}
             </ListPanel>
             <ListPanel
-              title={t('عروض الموردين المستلمة', 'Received offers')}
+              title={tr('dashboard.receivedOffers')}
               to="/offers"
-              linkLabel={t('عرض الكل', 'View all')}
+              linkLabel={tr('common.viewAll')}
               loading={offersReceived.isLoading}
               isError={offersReceived.isError}
-              emptyText={{ ...errText, empty: t('لا توجد عروض مستلمة بعد', 'No offers received yet') }}
+              emptyText={{ ...errText, empty: tr('dashboard.noOffersReceivedYet') }}
             >
               {asItems(offersReceived.data).slice(0, 4).map(offerRow)}
             </ListPanel>
@@ -389,22 +385,22 @@ export default function DashboardPage() {
         ) : (
           <>
             <ListPanel
-              title={t('طلبات أسعار مفتوحة', 'Open RFQs')}
+              title={tr('dashboard.openRfqs')}
               to="/rfqs"
-              linkLabel={t('عرض الكل', 'View all')}
+              linkLabel={tr('common.viewAll')}
               loading={rfqsOpen.isLoading}
               isError={rfqsOpen.isError}
-              emptyText={{ ...errText, empty: t('لا توجد طلبات مفتوحة حاليًا', 'No open RFQs right now') }}
+              emptyText={{ ...errText, empty: tr('dashboard.noOpenRfqsRight') }}
             >
               {asItems(rfqsOpen.data).slice(0, 4).map(rfqRow)}
             </ListPanel>
             <ListPanel
-              title={t('عروضي المقدمة', 'My submitted offers')}
+              title={tr('dashboard.mySubmittedOffers')}
               to="/offers"
-              linkLabel={t('عرض الكل', 'View all')}
+              linkLabel={tr('common.viewAll')}
               loading={offersMine.isLoading}
               isError={offersMine.isError}
-              emptyText={{ ...errText, empty: t('لم تقدم عروضًا بعد', 'No offers submitted yet') }}
+              emptyText={{ ...errText, empty: tr('dashboard.noOffersSubmittedYet') }}
             >
               {asItems(offersMine.data).slice(0, 4).map(offerRow)}
             </ListPanel>
@@ -413,15 +409,15 @@ export default function DashboardPage() {
       </div>
 
       <ListPanel
-        title={isBuyer ? t('أحدث صفقات الشراء', 'Recent purchasing deals') : t('أحدث صفقات البيع', 'Recent sales deals')}
+        title={isBuyer ? tr('dashboard.recentPurchasingDeals') : tr('dashboard.recentSalesDeals')}
         to="/deals"
-        linkLabel={t('عرض الكل', 'View all')}
+        linkLabel={tr('common.viewAll')}
         loading={deals.isLoading}
         isError={deals.isError}
-        emptyText={{ ...errText, empty: t('لا توجد صفقات بعد. تظهر هنا بعد قبول عرض أو اتفاق مفاوضة.', 'No deals yet. They appear after an offer is accepted or a negotiation is agreed.') }}
+        emptyText={{ ...errText, empty: tr('dashboard.noDealsYetThey') }}
         footer={
           <Link to="/deals" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1266D6] hover:text-[#06245B]">
-            {t('إدارة الصفقات', 'Manage deals')} <Arrow size={14} />
+            {tr('dashboard.manageDeals')} <Arrow size={14} />
           </Link>
         }
       >

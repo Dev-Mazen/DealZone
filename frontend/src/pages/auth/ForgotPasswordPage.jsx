@@ -8,7 +8,7 @@ import Logo from '../../components/common/Logo'
 import Input from '../../components/ui/Input'
 
 export default function ForgotPasswordPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       setSent(true)
     } catch (err) {
       // Backend returns 200 regardless — but handle network errors
-      setError(err?.problem?.detail || (isAr ? 'حدث خطأ. حاول مجدداً.' : 'An error occurred. Please try again.'))
+      setError(err?.problem?.detail || (t('forgotPassword.anErrorOccurredPlease')))
     } finally {
       setLoading(false)
     }
@@ -45,16 +45,14 @@ export default function ForgotPasswordPage() {
                 <CheckCircle size={36} className="text-[#10B981]" />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] text-center mb-2">
-                {isAr ? 'تم الإرسال!' : 'Email Sent!'}
+                {t('forgotPassword.emailSent')}
               </h1>
               <p className="text-[#64748B] text-center mb-8 text-sm">
-                {isAr
-                  ? `إذا كان الحساب موجوداً، سيصلك رابط إعادة تعيين كلمة المرور على ${email}`
-                  : `If an account exists for ${email}, a password reset link has been sent.`}
+                {t('forgotPassword.ifAnAccountExists', { email })}
               </p>
               <Link to="/login">
                 <Button variant="outline" fullWidth icon={<ArrowLeft size={16} />}>
-                  {isAr ? 'العودة لتسجيل الدخول' : 'Back to Login'}
+                  {t('confirmEmail.backToLogin')}
                 </Button>
               </Link>
             </>
@@ -64,18 +62,16 @@ export default function ForgotPasswordPage() {
                 <Mail size={28} className="text-white" />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] text-center mb-2">
-                {isAr ? 'نسيت كلمة المرور؟' : 'Forgot Password?'}
+                {t('forgotPassword.forgotPassword')}
               </h1>
               <p className="text-[#64748B] text-center mb-8 text-sm">
-                {isAr
-                  ? 'أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.'
-                  : "Enter your email and we'll send you a reset link."}
+                {t('forgotPassword.enterYourEmailAnd')}
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input
                   type="email"
-                  label={isAr ? 'البريد الإلكتروني' : 'Email Address'}
+                  label={t('confirmEmail.emailAddress')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
@@ -89,7 +85,7 @@ export default function ForgotPasswordPage() {
                 )}
 
                 <Button type="submit" variant="primary" fullWidth loading={loading}>
-                  {isAr ? 'إرسال رابط الإعادة' : 'Send Reset Link'}
+                  {t('forgotPassword.sendResetLink')}
                 </Button>
               </form>
 
@@ -99,7 +95,7 @@ export default function ForgotPasswordPage() {
                   className="inline-flex items-center gap-1.5 text-sm text-[#1266D6] hover:text-[#06245B] transition-colors"
                 >
                   <ArrowLeft size={14} />
-                  {isAr ? 'العودة لتسجيل الدخول' : 'Back to Login'}
+                  {t('confirmEmail.backToLogin')}
                 </Link>
               </div>
             </>

@@ -109,6 +109,7 @@ const ProductCard = memo(function ProductCard({
   onNegotiate,
   onBuy,
 }) {
+  const { t } = useTranslation()
   const fmt = useFormat()
   const { hasPrice, isFixed } = getPricing(product)
   const lang = isAr ? 'ar' : 'en'
@@ -135,11 +136,11 @@ const ProductCard = memo(function ProductCard({
           )}
           {isFixed ? (
             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
-              {isAr ? 'سعر محدد' : 'Fixed Price'}
+              {t('marketplace.fixedPrice')}
             </span>
           ) : (
             <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 shrink-0">
-              {isAr ? 'قابل للتفاوض' : 'Negotiable'}
+              {t('supplierProducts.negotiable')}
             </span>
           )}
         </div>
@@ -149,7 +150,7 @@ const ProductCard = memo(function ProductCard({
             <Link
               to={`/suppliers/${product.supplierCompanyId}`}
               className="flex items-center gap-1.5 text-[#06245B] hover:text-[#1266D6] hover:underline font-semibold truncate"
-              title={isAr ? 'عرض الملف التجاري للمورد' : 'View supplier profile'}
+              title={t('marketplace.viewSupplierProfile')}
             >
               <Building2 size={13} className="text-[#1266D6] shrink-0" />
               <span className="truncate">{product.supplierCompanyName}</span>
@@ -164,7 +165,7 @@ const ProductCard = memo(function ProductCard({
 
         <div className="mb-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
           <span className="text-xs text-slate-500">
-            {isFixed ? (isAr ? 'سعر الوحدة:' : 'Unit price:') : isAr ? 'التسعير:' : 'Pricing:'}
+            {isFixed ? (t('marketplace.unitPrice')) : t('marketplace.pricing2')}
           </span>
           {hasPrice ? (
             <span className="font-extrabold text-[#06245B] text-base text-end">
@@ -173,7 +174,7 @@ const ProductCard = memo(function ProductCard({
             </span>
           ) : (
             <span className="text-xs font-bold text-amber-700">
-              {isAr ? 'السعر عند الطلب' : 'Price on request'}
+              {t('supplierProducts.priceOnRequest')}
             </span>
           )}
         </div>
@@ -194,7 +195,7 @@ const ProductCard = memo(function ProductCard({
         <div className="text-xs text-slate-400">
           {product.minimumOrderQuantity > 0 && (
             <div>
-              {isAr ? 'الحد الأدنى: ' : 'MOQ: '}
+              {t('supplierProducts.moq2')}
               <strong className="text-slate-700 font-semibold">
                 {fmt.number(product.minimumOrderQuantity)} {unit}
               </strong>
@@ -202,9 +203,7 @@ const ProductCard = memo(function ProductCard({
           )}
           {product.deliveryLeadTimeDays > 0 && (
             <div className="text-[10px]">
-              {isAr
-                ? `مهلة التسليم: ${product.deliveryLeadTimeDays} يوم`
-                : `Lead time: ${product.deliveryLeadTimeDays} days`}
+              {t('marketplace.leadTimeDeliveryleadtimedaysDays', { deliveryLeadTimeDays: product.deliveryLeadTimeDays })}
             </div>
           )}
         </div>
@@ -212,7 +211,7 @@ const ProductCard = memo(function ProductCard({
         <div className="flex items-center gap-2 flex-wrap">
           {isOwn ? (
             <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
-              {isAr ? 'منتج شركتك' : 'Your product'}
+              {t('marketplace.yourProduct')}
             </span>
           ) : actionState === 'buyer' ? (
             <>
@@ -249,18 +248,18 @@ const ProductCard = memo(function ProductCard({
               to={ROUTES.VERIFICATION}
               className="text-[11px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-2 py-1 rounded-md"
             >
-              {isAr ? 'وثّق شركتك للشراء' : 'Verify your company to buy'}
+              {t('marketplace.verifyYourCompanyTo')}
             </Link>
           ) : actionState === 'guest' ? (
             <Link
               to="/login"
               className="text-[11px] font-bold text-[#1266D6] bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-md"
             >
-              {isAr ? 'سجّل الدخول للشراء' : 'Log in to buy'}
+              {t('marketplace.logInToBuy')}
             </Link>
           ) : (
             <span className="text-[11px] text-slate-400 italic">
-              {isAr ? 'للعرض فقط' : 'View only'}
+              {t('marketplace.viewOnly')}
             </span>
           )}
         </div>
@@ -272,7 +271,7 @@ const ProductCard = memo(function ProductCard({
 /* ------------------------------- page ------------------------------- */
 
 export default function MarketplacePage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
@@ -389,7 +388,7 @@ export default function MarketplacePage() {
   const hasActiveFilters = !!(categoryId || debouncedSearch || pricing !== 'ALL')
 
   const categoryOptions = [
-    { id: undefined, label: isAr ? 'جميع القطاعات' : 'All categories' },
+    { id: undefined, label: t('marketplace.allCategories') },
     ...categories.map((c) => ({ id: c.id, label: isAr ? c.nameAr : c.nameEn || c.nameAr, closed: c.isOpen === false })),
   ]
 
@@ -401,15 +400,13 @@ export default function MarketplacePage() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1266D6] text-xs font-bold mb-2">
               <Layers size={14} />
-              <span>{isAr ? 'السوق الصناعي المباشر' : 'Industrial Marketplace'}</span>
+              <span>{t('marketplace.industrialMarketplace')}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">
-              {isAr ? 'سوق الخامات والمنتجات الصناعية' : 'Raw Materials & Products Marketplace'}
+              {t('marketplace.rawMaterialsProductsMarketplace')}
             </h1>
             <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-              {isAr
-                ? 'استكشف منتجات الموردين الموثّقين، واشترِ بسعر محدد أو فاوض الموردين على عروض مخصصة.'
-                : 'Browse verified supplier products, buy at fixed prices, or negotiate custom offers.'}
+              {t('marketplace.browseVerifiedSupplierProducts')}
             </p>
           </div>
 
@@ -422,7 +419,7 @@ export default function MarketplacePage() {
                 size="md"
                 icon={<PlusCircle size={18} />}
               >
-                {isAr ? 'منتجاتي المعروضة' : 'My listed products'}
+                {t('marketplace.myListedProducts')}
               </Button>
             )}
             {isBuyer && (
@@ -433,7 +430,7 @@ export default function MarketplacePage() {
                 size="md"
                 icon={<PlusCircle size={18} />}
               >
-                {isAr ? 'إنشاء طلب سعر (RFQ)' : 'Create RFQ'}
+                {t('marketplace.createRfq')}
               </Button>
             )}
           </div>
@@ -442,11 +439,9 @@ export default function MarketplacePage() {
         <div className="space-y-3">
           <div className="relative">
             <Input
-              aria-label={isAr ? 'بحث في المنتجات' : 'Search products'}
+              aria-label={t('marketplace.searchProducts')}
               placeholder={
-                isAr
-                  ? 'ابحث باسم المنتج أو المواصفات الفنية...'
-                  : 'Search by product name or technical specifications...'
+                t('marketplace.searchByProductName')
               }
               startIcon={<Search size={18} className="text-[#1266D6]" />}
               value={searchInput}
@@ -457,7 +452,7 @@ export default function MarketplacePage() {
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+                aria-label={t('supplierProducts.clearSearch')}
                 className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-600 bg-slate-100"
               >
                 <X size={14} />
@@ -467,14 +462,14 @@ export default function MarketplacePage() {
 
           <div className="flex items-center gap-2 pt-1 flex-wrap">
             <span className="text-xs text-slate-400 font-bold">
-              {isAr ? 'نمط التسعير:' : 'Pricing:'}
+              {t('marketplace.pricing')}
             </span>
             <FilterPill
               active={pricing === 'ALL'}
               onClick={() => updateParams({ pricing: null })}
               activeClass="bg-[#06245B] text-white"
             >
-              {isAr ? 'الكل' : 'All'}
+              {t('common.all')}
             </FilterPill>
             <FilterPill
               active={pricing === 'FIXED'}
@@ -488,7 +483,7 @@ export default function MarketplacePage() {
               onClick={() => updateParams({ pricing: 'NEGOTIABLE' })}
               activeClass="bg-amber-600 text-white"
             >
-              {isAr ? 'قابل للتفاوض' : 'Negotiable'}
+              {t('supplierProducts.negotiable')}
             </FilterPill>
           </div>
         </div>
@@ -501,9 +496,9 @@ export default function MarketplacePage() {
         >
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
           <p>
-            {isAr ? 'شركتك غير موثقة بعد، فالشراء والتفاوض متاحان بعد اعتماد التوثيق. ' : 'Your company is not verified yet; buying and negotiating are available after verification. '}
+            {t('marketplace.yourCompanyIsNot')}
             <Link to={ROUTES.VERIFICATION} className="font-bold underline">
-              {isAr ? 'أكمل التوثيق' : 'Complete verification'}
+              {t('supplierProducts.completeVerification')}
             </Link>
           </p>
         </div>
@@ -512,7 +507,7 @@ export default function MarketplacePage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Categories: chips on mobile, sidebar on desktop */}
         <nav
-          aria-label={isAr ? 'القطاعات الصناعية' : 'Industry sectors'}
+          aria-label={t('marketplace.industrySectors')}
           className="lg:hidden -mx-1 overflow-x-auto"
         >
           <div className="flex gap-2 px-1 pb-1 w-max">
@@ -533,7 +528,7 @@ export default function MarketplacePage() {
           <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs sticky top-24">
             <h3 className="font-bold text-[#06245B] text-base flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
               <Filter size={18} className="text-[#1266D6]" />
-              <span>{isAr ? 'القطاعات الصناعية' : 'Industry sectors'}</span>
+              <span>{t('marketplace.industrySectors')}</span>
             </h3>
 
             <ul className="space-y-1.5 text-sm">
@@ -561,12 +556,10 @@ export default function MarketplacePage() {
             <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-500 space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold text-[#06245B]">
                 <Info size={14} className="text-[#1266D6]" />
-                <span>{isAr ? 'حماية التعامل التجاري' : 'Procurement assurance'}</span>
+                <span>{t('marketplace.procurementAssurance')}</span>
               </div>
               <p className="leading-relaxed">
-                {isAr
-                  ? 'المنتجات معروضة من موردين موثقين، ويتم تثبيت السعر في الصفقة عند الشراء أو الاتفاق.'
-                  : 'Products come from verified suppliers, and the price is locked into the deal at purchase or agreement.'}
+                {t('marketplace.productsComeFromVerified')}
               </p>
             </div>
           </div>
@@ -579,10 +572,8 @@ export default function MarketplacePage() {
           ) : (<>
           {!isLoading && !isError && (
             <p className="text-xs text-slate-500 mb-3" aria-live="polite">
-              {isAr
-                ? `${fmt.number(filteredProducts.length)} منتج`
-                : `${fmt.number(filteredProducts.length)} products`}
-              {isFetching && <span className="ms-2 text-slate-400">{isAr ? '· جاري التحديث...' : '· updating...'}</span>}
+              {t('supplierProducts.countProducts', { count: fmt.number(filteredProducts.length) })}
+              {isFetching && <span className="ms-2 text-slate-400">{t('marketplace.updating')}</span>}
             </p>
           )}
 
@@ -596,30 +587,26 @@ export default function MarketplacePage() {
             <div className="bg-white rounded-3xl p-12 border border-red-200 text-center space-y-4">
               <AlertCircle size={36} className="mx-auto text-red-500" />
               <p className="text-sm text-slate-600">
-                {isAr ? 'تعذّر تحميل المنتجات. حاول مرة أخرى.' : 'Could not load products. Please try again.'}
+                {t('marketplace.couldNotLoadProducts')}
               </p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
-                {isAr ? 'إعادة المحاولة' : 'Retry'}
+                {t('myOffers.retry')}
               </Button>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="bg-white rounded-3xl p-12 border border-slate-200/80 text-center">
               <EmptyState
                 icon={Package}
-                title={isAr ? 'لا توجد منتجات مطابقة' : 'No products found'}
+                title={t('marketplace.noProductsFound')}
                 description={
                   hasActiveFilters
-                    ? isAr
-                      ? 'جرّب تعديل البحث أو اختيار قطاع آخر.'
-                      : 'Try adjusting your search or choosing a different category.'
-                    : isAr
-                      ? 'لم يعرض الموردون منتجات بعد.'
-                      : 'Suppliers have not listed any products yet.'
+                    ? t('marketplace.tryAdjustingYourSearch')
+                    : t('marketplace.suppliersHaveNotListed')
                 }
                 action={
                   hasActiveFilters && (
                     <Button variant="outline" size="sm" onClick={resetFilters}>
-                      {isAr ? 'إعادة ضبط التصفية' : 'Reset filters'}
+                      {t('marketplace.resetFilters')}
                     </Button>
                   )
                 }
@@ -644,16 +631,14 @@ export default function MarketplacePage() {
               {visibleCount < filteredProducts.length && (
                 <div className="mt-6 text-center">
                   <Button variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_STEP)}>
-                    {isAr ? 'عرض المزيد' : 'Show more'}
+                    {t('marketplace.showMore')}
                   </Button>
                 </div>
               )}
 
               {isTruncatedByServer && (
                 <p className="mt-4 text-center text-xs text-slate-400">
-                  {isAr
-                    ? `يتم عرض أول ${FETCH_SIZE} نتيجة. ضيّق البحث للوصول لنتائج أدق.`
-                    : `Showing the first ${FETCH_SIZE} results. Narrow your search for more precise results.`}
+                  {t('marketplace.showingTheFirstFetch', { FETCH_SIZE })}
                 </p>
               )}
             </>

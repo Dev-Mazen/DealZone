@@ -14,7 +14,7 @@ import { getResetPasswordSchema } from '../../shared/validation/formSchemas'
 // Schema dynamically loaded via getResetPasswordSchema(isAr)
 
 export default function ResetPasswordPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -43,11 +43,11 @@ export default function ResetPasswordPage() {
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center">
           <p className="text-[#EF4444] mb-4">
-            {isAr ? 'رابط إعادة التعيين غير صالح.' : 'Invalid reset link.'}
+            {t('resetPassword.invalidResetLink')}
           </p>
           <Link to="/forgot-password">
             <Button variant="primary">
-              {isAr ? 'طلب رابط جديد' : 'Request New Link'}
+              {t('resetPassword.requestNewLink')}
             </Button>
           </Link>
         </div>
@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
       await authService.resetPassword(email, token, data.newPassword)
       setSuccess(true)
     } catch (err) {
-      setApiError(err?.problem?.detail || (isAr ? 'فشل إعادة التعيين' : 'Reset failed. The link may have expired.'))
+      setApiError(err?.problem?.detail || (t('resetPassword.resetFailedTheLink')))
     } finally {
       setLoading(false)
     }
@@ -82,13 +82,13 @@ export default function ResetPasswordPage() {
                 <CheckCircle size={36} className="text-[#10B981]" />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] text-center mb-2">
-                {isAr ? 'تم التغيير بنجاح!' : 'Password Reset!'}
+                {t('resetPassword.passwordReset')}
               </h1>
               <p className="text-[#64748B] text-center mb-8 text-sm">
-                {isAr ? 'يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.' : 'You can now log in with your new password.'}
+                {t('resetPassword.youCanNowLog')}
               </p>
               <Button variant="primary" fullWidth onClick={() => navigate('/login')}>
-                {isAr ? 'تسجيل الدخول' : 'Go to Login'}
+                {t('resetPassword.goToLogin')}
               </Button>
             </>
           ) : (
@@ -97,16 +97,16 @@ export default function ResetPasswordPage() {
                 <Lock size={28} className="text-white" />
               </div>
               <h1 className="text-2xl font-bold text-[#06245B] text-center mb-2">
-                {isAr ? 'إعادة تعيين كلمة المرور' : 'Reset Password'}
+                {t('resetPassword.resetPassword2')}
               </h1>
               <p className="text-[#64748B] text-center mb-8 text-sm">
-                {isAr ? `إعادة تعيين كلمة المرور لـ ${email}` : `Reset password for ${email}`}
+                {t('resetPassword.resetPasswordForEmail', { email })}
               </p>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <Input
                   type={showPw ? 'text' : 'password'}
-                  label={isAr ? 'كلمة المرور الجديدة' : 'New Password'}
+                  label={t('resetPassword.newPassword')}
                   {...register('newPassword')}
                   error={errors.newPassword?.message}
                   startIcon={<Lock size={18} />}
@@ -126,23 +126,23 @@ export default function ResetPasswordPage() {
                 {newPwVal.length > 0 && (
                   <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] space-y-1">
                     <div className="font-semibold text-slate-700 mb-1">
-                      {isAr ? 'متطلبات كلمة المرور:' : 'Password requirements:'}
+                      {t('register.passwordRequirements')}
                     </div>
                     <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
                       <span className={hasMinLen ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                        {hasMinLen ? '✓' : '○'} {isAr ? '8 أحرف على الأقل' : 'At least 8 chars'}
+                        {hasMinLen ? '✓' : '○'} {t('register.atLeast8Chars')}
                       </span>
                       <span className={hasUpper ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                        {hasUpper ? '✓' : '○'} {isAr ? 'حرف كبير (A-Z)' : 'Uppercase letter'}
+                        {hasUpper ? '✓' : '○'} {t('register.uppercaseLetter')}
                       </span>
                       <span className={hasLower ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                        {hasLower ? '✓' : '○'} {isAr ? 'حرف صغير (a-z)' : 'Lowercase letter'}
+                        {hasLower ? '✓' : '○'} {t('register.lowercaseLetter')}
                       </span>
                       <span className={hasNum ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                        {hasNum ? '✓' : '○'} {isAr ? 'رقم (0-9)' : 'Number (0-9)'}
+                        {hasNum ? '✓' : '○'} {t('register.number09')}
                       </span>
                       <span className={hasSpecial ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                        {hasSpecial ? '✓' : '○'} {isAr ? 'رمز خاص (!@#$)' : 'Special symbol'}
+                        {hasSpecial ? '✓' : '○'} {t('register.specialSymbol')}
                       </span>
                     </div>
                   </div>
@@ -150,7 +150,7 @@ export default function ResetPasswordPage() {
 
                 <Input
                   type={showPw ? 'text' : 'password'}
-                  label={isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}
+                  label={t('register.confirmPassword')}
                   {...register('confirmPassword')}
                   error={errors.confirmPassword?.message}
                   startIcon={<Lock size={18} />}
@@ -162,7 +162,7 @@ export default function ResetPasswordPage() {
                 )}
 
                 <Button type="submit" variant="primary" fullWidth loading={loading}>
-                  {isAr ? 'تعيين كلمة المرور' : 'Reset Password'}
+                  {t('resetPassword.resetPassword')}
                 </Button>
               </form>
             </>

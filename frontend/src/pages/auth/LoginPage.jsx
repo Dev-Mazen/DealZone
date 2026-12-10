@@ -44,7 +44,7 @@ export default function LoginPage() {
       setTokens(authResponse.accessToken, authResponse.refreshToken)
       const user = await authService.me()
       setUser(user)
-      toast.success(user.isSystemAdmin ? 'Welcome to Admin Portal!' : 'Welcome back!')
+      toast.success(user.isSystemAdmin ? t('login.welcomeAdmin') : t('login.welcomeBack'))
       if (user.isSystemAdmin) {
         navigate('/admin/verification')
       } else {

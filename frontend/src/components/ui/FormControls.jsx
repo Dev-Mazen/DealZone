@@ -19,7 +19,7 @@ const inputBase = (invalid) =>
     }`
 
 export function FormField({ id, label, required = false, optional = false, error, helper, children }) {
-    const { language } = useTranslation()
+    const { language, t } = useTranslation()
     const isAr = language === 'ar'
     return (
         <div>
@@ -30,7 +30,7 @@ export function FormField({ id, label, required = false, optional = false, error
                         <span className="text-red-500 ms-0.5" aria-hidden="true">*</span>
                     )}
                     {optional && !required && (
-                        <span className="ms-1 font-normal text-slate-400">{isAr ? '(اختياري)' : '(optional)'}</span>
+                        <span className="ms-1 font-normal text-slate-400">{t('formControls.optional')}</span>
                     )}
                 </label>
             )}
@@ -104,7 +104,7 @@ export function NumberField({
     placeholder,
     showStepper = true,
 }) {
-    const { language } = useTranslation()
+    const { language, t } = useTranslation()
     const isAr = language === 'ar'
     const str = value === null || value === undefined ? '' : String(value)
     const num = str === '' || Number.isNaN(Number(str)) ? null : Number(str)
@@ -169,7 +169,7 @@ export function NumberField({
                     className={`${stepBtn} border-e border-slate-200`}
                     onClick={() => stepBy(-1)}
                     disabled={disabled || (num !== null && min != null && num <= min)}
-                    aria-label={isAr ? 'تقليل' : 'Decrease'}
+                    aria-label={t('formControls.decrease')}
                 >
                     <Minus size={14} />
                 </button>
@@ -200,7 +200,7 @@ export function NumberField({
                     className={`${stepBtn} border-s border-slate-200`}
                     onClick={() => stepBy(1)}
                     disabled={disabled || (num !== null && max != null && num >= max)}
-                    aria-label={isAr ? 'زيادة' : 'Increase'}
+                    aria-label={t('formControls.increase')}
                 >
                     <Plus size={14} />
                 </button>

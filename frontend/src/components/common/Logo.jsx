@@ -81,10 +81,10 @@ export default function Logo({
                 className={`inline-flex items-center gap-1.5 font-extrabold tracking-tight leading-none ${currentSize.text}`}
               >
                 <span className={isWhite ? 'text-white' : 'text-[#06245B]'}>
-                  ديل
+                  {tx('logo.brandDeal')}
                 </span>
                 <span className="text-[#00D9F5]">
-                  زون
+                  {tx('logo.brandZone')}
                 </span>
               </div>
               <span
@@ -92,7 +92,7 @@ export default function Logo({
                   isWhite ? 'text-slate-300' : 'text-[#64748B]'
                 }`}
               >
-                التوريدات الصناعية
+                {tx('logo.tagline')}
               </span>
             </>
           ) : (
@@ -114,7 +114,7 @@ export default function Logo({
                   isWhite ? 'text-slate-300' : 'text-[#64748B]'
                 }`}
               >
-                Industrial Procurement
+                {tx('logo.tagline')}
               </span>
             </>
           )}
