@@ -22,7 +22,6 @@ const ConfirmEmailPage = lazy(() => import('./pages/auth/ConfirmEmailPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'))
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage'))
-const CatalogPage = lazy(() => import('./pages/catalog/CatalogPage'))
 const MarketplacePage = lazy(() => import('./pages/marketplace/MarketplacePage'))
 const SupplierProductsPage = lazy(() => import('./pages/catalog/SupplierProductsPage'))
 const NegotiationsPage = lazy(() => import('./pages/negotiations/NegotiationsPage'))
@@ -46,7 +45,6 @@ const ShipmentsListPage = lazy(() => import('./pages/shipments/ShipmentsListPage
 const SupplierDirectoryPage = lazy(() => import('./pages/suppliers/SupplierDirectoryPage'))
 const CompanyProfilePage = lazy(() => import('./pages/suppliers/CompanyProfilePage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
-const ButtonTestPage = lazy(() => import('./pages/ButtonTestPage'))
 
 // Admin pages
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'))
@@ -162,7 +160,6 @@ function App() {
                 <Route path="/confirm-email" element={<ConfirmEmailPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
-                {import.meta.env.DEV && <Route path="/button-test" element={<ButtonTestPage />} />}
               </Route>
 
               {/* Protected routes */}

@@ -57,8 +57,7 @@ describe('no formatting outside the single formatter', () => {
     else if (/\.(js|jsx)$/.test(f) && !/\.test\./.test(f)) files.push(p)
   })
   walk(root)
-  // CatalogPage.jsx is dead code (no route) and is deleted with D-01.
-  const allowed = new Set(['utils/format.js', 'hooks/useFormat.js', 'shared/api/axios.js', 'pages/catalog/CatalogPage.jsx'])
+  const allowed = new Set(['utils/format.js', 'hooks/useFormat.js', 'shared/api/axios.js'])
   const src = files
     .map((p) => [relative(root, p).split(sep).join('/'), readFileSync(p, 'utf8')])
     .filter(([rel]) => !allowed.has(rel))
