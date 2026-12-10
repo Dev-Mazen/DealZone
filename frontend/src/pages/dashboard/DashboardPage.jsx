@@ -275,7 +275,7 @@ export default function DashboardPage() {
     return (
       <Link key={deal.id} to={`/deals/${deal.id}`} className={rowClass}>
         <div className="min-w-0">
-          <span className="text-xs font-mono text-slate-400 block mb-0.5">{deal.dealNumber}</span>
+          <span className="text-xs font-mono text-slate-400 block mb-0.5">{deal.referenceNumber || deal.dealNumber}</span>
           <span className="font-bold text-slate-800 text-sm block truncate">{other}</span>
           <span className="text-xs text-slate-500 block mt-0.5">{formatDate(deal.createdAtUtc)}</span>
         </div>

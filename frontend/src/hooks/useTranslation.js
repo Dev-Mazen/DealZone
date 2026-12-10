@@ -1058,6 +1058,7 @@ const en = {
   'sector.landing.title': "Our sectors",
   'sector.landing.subtitle': "Open sectors are live now. The others open when there is enough demand.",
   'shipping.endpointMoved': "This shipping action moved. Use the tracking card on the order page.",
+  'order.internalRef': "Internal ref. {number}",
 }
 
 const ar = {
@@ -2115,6 +2116,7 @@ const ar = {
   'sector.landing.title': "قطاعاتنا",
   'sector.landing.subtitle': "القطاعات المفتوحة شغالة دلوقتي. باقي القطاعات بتتفتح لما الطلب يكفي.",
   'shipping.endpointMoved': "الإجراء ده اتنقل. استخدم كارت التتبع في صفحة الطلب.",
+  'order.internalRef': "الرقم الداخلي {number}",
 }
 
 export const translations = { en, ar }

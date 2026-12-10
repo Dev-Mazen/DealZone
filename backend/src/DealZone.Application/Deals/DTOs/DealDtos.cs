@@ -130,7 +130,8 @@ public record DealSummaryResponse(
     string DealSource = "Rfq",
     Guid? DirectPurchaseId = null,
     string? DirectPurchaseNumber = null,
-    string? MaterialCategoryAr = null);
+    string? MaterialCategoryAr = null,
+    string? ReferenceNumber = null);
 
 public record DealDetailResponse(
     Guid Id,
@@ -170,7 +171,8 @@ public record DealDetailResponse(
     bool PurchaseOrderConfirmed = false,
     IReadOnlyList<OrderStatusHistoryResponse>? StatusHistory = null,
     DealContactsResponse? Contacts = null,
-    DirectOrderInfo? DirectOrder = null);
+    DirectOrderInfo? DirectOrder = null,
+    string? ReferenceNumber = null);
 
 /// <summary>Item 12: direct-order prices for the confirmation step (listed vs the supplier's price) and the supplier's note.</summary>
 public record DirectOrderInfo(decimal ListedUnitPrice, decimal UnitPrice, decimal Quantity, decimal VatRate, decimal TotalPrice, string? SupplierNote);

@@ -205,6 +205,7 @@ public class ShippingService : IShippingService
                 (s.TrackingNumber != null && s.TrackingNumber.ToLower().Contains(search)) ||
                 (s.CarrierName != null && s.CarrierName.ToLower().Contains(search)) ||
                 s.Deal.DealNumber.ToLower().Contains(search) ||
+                _context.PurchaseOrders.Any(p => p.DealId == s.DealId && p.Status == PurchaseOrderStatus.Active && p.Number.ToLower().Contains(search)) ||
                 (s.Deal.Rfq != null && s.Deal.Rfq.Title.ToLower().Contains(search)));
         }
 
@@ -219,6 +220,7 @@ public class ShippingService : IShippingService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
+        var poNumbers = await OrderReference.NumbersAsync(_context, shipments.Select(s => s.DealId), cancellationToken);
         var items = shipments.Select(s => new ShipmentSummaryResponse(
             s.Id,
             s.ShipmentNumber,
@@ -238,7 +240,8 @@ public class ShippingService : IShippingService
             s.ActualDeliveryDateUtc,
             s.CreatedAtUtc,
             s.Deal.BuyerCompanyId == company.Id,
-            s.Deal.SupplierCompanyId == company.Id
+            s.Deal.SupplierCompanyId == company.Id,
+            poNumbers.GetValueOrDefault(s.DealId) ?? s.Deal.DealNumber
         )).ToList();
 
         return PagedResult<ShipmentSummaryResponse>.Create(items, pageNumber, pageSize, totalCount);

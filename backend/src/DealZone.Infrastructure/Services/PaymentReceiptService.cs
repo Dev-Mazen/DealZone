@@ -208,7 +208,7 @@ public class PaymentReceiptService : IPaymentReceiptService
             deal.SupplierCompanyId, null, NotificationType.PaymentReceiptUploaded,
             new LocalizedText("notif.receiptUploaded", new Dictionary<string, string>
             {
-                ["number"] = deal.DealNumber,
+                ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
                 ["kind"] = $"@receipt.kind.{kind}",
                 ["amount"] = request.Amount.ToString("N2", CultureInfo.InvariantCulture),
                 ["currency"] = deal.Currency,
@@ -252,7 +252,7 @@ public class PaymentReceiptService : IPaymentReceiptService
 
         var template = new LocalizedText("notif.orderStatusChanged", new Dictionary<string, string>
         {
-            ["number"] = deal.DealNumber,
+            ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
             ["status"] = $"@orderStatus.{deal.Status}",
         });
         var stamp = $"{deal.Id}_{deal.Status}_{now.Ticks}";
@@ -291,7 +291,7 @@ public class PaymentReceiptService : IPaymentReceiptService
             deal.BuyerCompanyId, null, NotificationType.PaymentReceiptNotReceived,
             new LocalizedText("notif.receiptNotReceived", new Dictionary<string, string>
             {
-                ["number"] = deal.DealNumber,
+                ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
                 ["kind"] = $"@receipt.kind.{receipt.Kind}",
                 ["reason"] = reason,
             }),

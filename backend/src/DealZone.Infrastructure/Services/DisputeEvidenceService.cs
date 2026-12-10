@@ -211,7 +211,7 @@ public class DisputeEvidenceService : IDisputeEvidenceService
     private async Task NotifyAsync(DealDispute dispute, Guid companyId, string key, string eventKey, CancellationToken ct) =>
         await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             companyId, null, NotificationType.DealDisputeOpened,
-            new LocalizedText(key, new Dictionary<string, string> { ["number"] = dispute.Deal.DealNumber }),
+            new LocalizedText(key, new Dictionary<string, string> { ["number"] = await OrderReference.NumberAsync(_context, dispute.Deal, ct) }),
             "Deal", dispute.DealId, eventKey, ct);
 
     private static string SafeFileName(string fileName, string extension)

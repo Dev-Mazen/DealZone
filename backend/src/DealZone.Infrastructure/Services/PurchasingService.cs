@@ -292,7 +292,7 @@ public class PurchasingService : IPurchasingService
         // Notify the supplier (must confirm) and the buyer (order sent), in each reader's language.
         var args = new Dictionary<string, string>
         {
-            ["number"] = deal.DealNumber,
+            ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
             ["quantity"] = request.Quantity.ToString("G29", System.Globalization.CultureInfo.InvariantCulture),
         };
         await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
@@ -566,10 +566,10 @@ public class PurchasingService : IPurchasingService
         }
     }
 
-    private Task NotifyAsync(Guid companyId, string key, Deal deal, CancellationToken cancellationToken) =>
-        _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
+    private async Task NotifyAsync(Guid companyId, string key, Deal deal, CancellationToken cancellationToken) =>
+        await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
             companyId, null, NotificationType.DealStatusChanged,
-            new LocalizedText(key, new Dictionary<string, string> { ["number"] = deal.DealNumber }),
+            new LocalizedText(key, new Dictionary<string, string> { ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken) }),
             "Deal", deal.Id, $"{key}_{deal.Id}_{_dateTimeProvider.UtcNow.Ticks}", cancellationToken);
 
     private async Task<DirectPurchaseResponse> MapForViewerAsync(Deal deal, Guid viewerCompanyId, CancellationToken cancellationToken)

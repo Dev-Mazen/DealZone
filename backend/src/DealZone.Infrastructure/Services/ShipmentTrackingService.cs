@@ -441,7 +441,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
             {
                 await _notifications.CreateLocalizedNotificationAsync(
                     adminId, NotificationType.ShipmentStatusChanged,
-                    new LocalizedText("notif.shipmentEtaOverdue", new Dictionary<string, string> { ["number"] = shipment.Deal.DealNumber }),
+                    new LocalizedText("notif.shipmentEtaOverdue", new Dictionary<string, string> { ["number"] = await OrderReference.NumberAsync(_context, shipment.Deal, cancellationToken) }),
                     "Deal", shipment.DealId, $"shipment_eta_overdue_{shipment.Id}_{adminId}", cancellationToken);
             }
         }
@@ -517,7 +517,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
         {
             var args = new Dictionary<string, string>
             {
-                ["number"] = deal.DealNumber,
+                ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
                 ["status"] = $"@shipment.status.{status}",
             };
             // Delivered by the supplier only asks the buyer to confirm; it never completes the order.

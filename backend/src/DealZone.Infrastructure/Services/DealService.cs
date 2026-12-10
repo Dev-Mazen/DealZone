@@ -116,7 +116,8 @@ public class DealService : IDealService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var items = deals.Select(d => MapToSummaryResponse(d, company.Id)).ToList();
+        var poNumbers = await OrderReference.NumbersAsync(_context, deals.Select(d => d.Id), cancellationToken);
+        var items = deals.Select(d => MapToSummaryResponse(d, company.Id) with { ReferenceNumber = poNumbers.GetValueOrDefault(d.Id) ?? d.DealNumber }).ToList();
 
         return PagedResult<DealSummaryResponse>.Create(items, pageNumber, pageSize, totalCount);
     }
@@ -158,7 +159,7 @@ public class DealService : IDealService
             }
         }
 
-        var response = MapToDetailResponse(deal, callerCompanyId);
+        var response = MapToDetailResponse(deal, callerCompanyId) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
         return response with { Contacts = await LoadContactsAsync(deal, callerCompanyId, cancellationToken) };
     }
 
@@ -297,12 +298,13 @@ public class DealService : IDealService
 
         if (deal.IsPurchaseOrderConfirmed)
         {
+            var reference = await OrderReference.NumberAsync(_context, deal, cancellationToken);
             await _notificationService.CreateNotificationsForCompanyMembersAsync(
                 deal.BuyerCompanyId,
                 [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.ProcurementManager],
                 NotificationType.DealConfirmed,
                 "Deal Confirmed",
-                $"Deal {deal.DealNumber} has been mutually confirmed by both parties and is ready for fulfillment.",
+                $"Order {reference} has been mutually confirmed by both parties and is ready for fulfillment.",
                 "Deal",
                 deal.Id,
                 $"deal_confirmed_{deal.Id}_buyer",
@@ -313,7 +315,7 @@ public class DealService : IDealService
                 [CompanyRole.Owner, CompanyRole.Admin, CompanyRole.SalesManager],
                 NotificationType.DealConfirmed,
                 "Deal Confirmed",
-                $"Deal {deal.DealNumber} has been mutually confirmed by both parties and is ready for fulfillment.",
+                $"Order {reference} has been mutually confirmed by both parties and is ready for fulfillment.",
                 "Deal",
                 deal.Id,
                 $"deal_confirmed_{deal.Id}_supplier",
@@ -324,7 +326,7 @@ public class DealService : IDealService
                 await _emailService.SendDealConfirmationAsync(
                     deal.BuyerCompany.PrimaryContactUser.Email,
                     deal.BuyerCompany.LegalName,
-                    deal.DealNumber,
+                    reference,
                     "Buyer",
                     cancellationToken);
             }
@@ -334,7 +336,7 @@ public class DealService : IDealService
                 await _emailService.SendDealConfirmationAsync(
                     deal.SupplierCompany.PrimaryContactUser.Email,
                     deal.SupplierCompany.LegalName,
-                    deal.DealNumber,
+                    reference,
                     "Supplier",
                     cancellationToken);
             }
@@ -356,7 +358,7 @@ public class DealService : IDealService
                 cancellationToken);
         }
 
-        return MapToDetailResponse(deal, company.Id);
+        return MapToDetailResponse(deal, company.Id) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
     }
 
     // -------------------------------------------------------------------------
@@ -393,7 +395,7 @@ public class DealService : IDealService
         _context.Entry(deal).State = EntityState.Detached;
 
         await NotifyStatusChangedAsync(deal, notifyBuyer: true, notifySupplier: true, cancellationToken);
-        return MapToDetailResponse(deal, company.Id);
+        return MapToDetailResponse(deal, company.Id) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
     }
 
     // -------------------------------------------------------------------------
@@ -421,7 +423,7 @@ public class DealService : IDealService
         await _context.SaveChangesAsync(cancellationToken);
         _context.Entry(deal).State = EntityState.Detached;
         await NotifyStatusChangedAsync(deal, notifyBuyer: true, notifySupplier: true, cancellationToken);
-        return MapToDetailResponse(deal, null);
+        return MapToDetailResponse(deal, null) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
     }
 
     private async Task<Deal> LoadDealForActionAsync(Guid dealId, CancellationToken cancellationToken) =>
@@ -440,7 +442,7 @@ public class DealService : IDealService
     /// <summary>Bilingual "order status changed" notification (in-site) to the chosen parties.</summary>
     private async Task NotifyStatusChangedAsync(Deal deal, bool notifyBuyer, bool notifySupplier, CancellationToken cancellationToken)
     {
-        var args = new Dictionary<string, string> { ["number"] = deal.DealNumber, ["status"] = "@orderStatus." + deal.Status };
+        var args = new Dictionary<string, string> { ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken), ["status"] = "@orderStatus." + deal.Status };
         var template = new LocalizedText("notif.orderStatusChanged", args);
         var stamp = $"{deal.Id}_{deal.Status}_{_dateTimeProvider.UtcNow.Ticks}";
         if (notifyBuyer)
@@ -542,7 +544,7 @@ public class DealService : IDealService
             $"deal_completed_{deal.Id}_supplier",
             cancellationToken);
 
-        return MapToDetailResponse(deal, company.Id);
+        return MapToDetailResponse(deal, company.Id) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
     }
 
     // -------------------------------------------------------------------------
@@ -701,7 +703,7 @@ public class DealService : IDealService
                 cancellationToken);
         }
 
-        return MapToDetailResponse(deal, company.Id);
+        return MapToDetailResponse(deal, company.Id) with { ReferenceNumber = await OrderReference.NumberAsync(_context, deal, cancellationToken) };
     }
 
     // -------------------------------------------------------------------------
@@ -798,7 +800,7 @@ public class DealService : IDealService
             NotificationType.DealDisputeOpened,
             new LocalizedText("notif.disputeOpened", new Dictionary<string, string>
             {
-                ["number"] = deal.DealNumber,
+                ["number"] = await OrderReference.NumberAsync(_context, deal, cancellationToken),
                 ["category"] = $"@legacy.disputeCategory.{request.Category}",
             }),
             "Deal",

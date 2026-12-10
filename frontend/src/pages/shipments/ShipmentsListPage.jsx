@@ -337,7 +337,7 @@ export default function ShipmentsListPage() {
                           {shp.shipmentNumber}
                         </span>
                         <span className="text-xs font-mono text-slate-400">
-                          {shp.dealNumber}
+                          {shp.referenceNumber || shp.dealNumber}
                         </span>
                         {shp.arrangement && (
                           <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">

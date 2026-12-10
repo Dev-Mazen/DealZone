@@ -106,5 +106,6 @@ public record ShipmentSummaryResponse(
     DateTimeOffset? ActualDeliveryDateUtc,
     DateTimeOffset CreatedAtUtc,
     bool IsBuyer,
-    bool IsSupplier);
+    bool IsSupplier,
+    string? ReferenceNumber = null);
 

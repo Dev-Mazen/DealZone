@@ -397,8 +397,11 @@ export default function DealDetailPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <span className="text-xs font-mono text-[#64748B] bg-[#F4F7FB] px-2 py-1 rounded">
-                {deal.dealNumber || deal.id}
+                {deal.referenceNumber || deal.dealNumber || deal.id}
               </span>
+              {deal.referenceNumber && deal.dealNumber && deal.referenceNumber !== deal.dealNumber && (
+                <span className="text-[11px] font-mono text-[#94A3B8]" dir="ltr">{t('order.internalRef', { number: deal.dealNumber })}</span>
+              )}
 
               <OrderStatusBadge status={deal.status} source={deal.dealSource} />
             </div>

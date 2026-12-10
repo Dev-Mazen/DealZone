@@ -113,7 +113,7 @@ export default function DealsListPage() {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim()
         const matchTitle = (deal.rfqTitle || '').toLowerCase().includes(query)
-        const matchNumber = (deal.dealNumber || '').toLowerCase().includes(query)
+        const matchNumber = [deal.referenceNumber, deal.dealNumber].some((n) => (n || '').toLowerCase().includes(query))
         const matchBuyer = (deal.buyerCompanyName || '').toLowerCase().includes(query)
         const matchSupplier = (deal.supplierCompanyName || '').toLowerCase().includes(query)
         const matchZone = (deal.deliveryZone || '').toLowerCase().includes(query)
@@ -378,8 +378,11 @@ export default function DealsListPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span className="text-xs font-mono font-bold text-[#1266D6] bg-blue-50 px-2 py-0.5 rounded-md">
-                            {deal.dealNumber}
+                            {deal.referenceNumber || deal.dealNumber}
                           </span>
+                          {deal.referenceNumber && deal.referenceNumber !== deal.dealNumber && (
+                            <span className="text-[10px] font-mono text-slate-400" dir="ltr">{tx('order.internalRef', { number: deal.dealNumber })}</span>
+                          )}
                           <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                             {(isAr ? deal.materialCategoryAr || deal.materialCategory : deal.materialCategory || deal.materialCategoryAr) || tx('deal.category.none')}
                           </span>
