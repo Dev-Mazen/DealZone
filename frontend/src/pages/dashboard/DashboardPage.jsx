@@ -108,7 +108,7 @@ export default function DashboardPage() {
   const user = useAuthStore((s) => s.user)
   const { language, t: tr } = useTranslation()
   const isAr = language === 'ar'
-  const { label: govLabel } = useGovernorates(isAr)
+  const { place } = useGovernorates(isAr)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
   const { isEnabled } = useFeatureFlags()
   const showCatalog = isEnabled(FEATURES.PRODUCT_CATALOG)
@@ -209,7 +209,7 @@ export default function DashboardPage() {
   }
 
   const company = user?.company
-  const location = [company?.city, govLabel(company?.governorate)].filter(Boolean).join(', ')
+  const location = place([company?.city, company?.governorate].filter(Boolean).join(', '))
   const dealRows = asItems(deals.data)
 
   const allKpis = isBuyer

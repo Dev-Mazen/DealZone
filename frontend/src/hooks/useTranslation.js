@@ -5,6 +5,8 @@ import { useUIStore } from '../store/uiStore'
 // ============================================================
 const en = {
   // Common
+  'common.sku': 'SKU',
+  'offer.revisionShort': 'Rev.',
   'common.loading': 'Loading…',
   'common.cancel': 'Cancel',
   'common.edit': 'Edit',
@@ -2101,6 +2103,8 @@ const en = {
 
 const ar = {
   // Common
+  'common.sku': 'رمز المنتج',
+  'offer.revisionShort': 'تعديل',
   'common.loading': 'جاري التحميل…',
   'common.cancel': 'إلغاء',
   'common.edit': 'تعديل',

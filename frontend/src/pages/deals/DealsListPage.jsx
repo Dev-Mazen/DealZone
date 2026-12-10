@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useNavigate, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -49,6 +50,7 @@ export default function DealsListPage() {
   const fmt = useFormat()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const { place } = useGovernorates(isAr)
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const {
@@ -392,7 +394,7 @@ export default function DealsListPage() {
                       {deal.deliveryZone && (
                         <div className="flex items-center gap-2 text-slate-500">
                           <MapPin size={14} className="text-emerald-600 shrink-0" />
-                          <span className="truncate">{deal.deliveryZone}</span>
+                          <span className="truncate">{place(deal.deliveryZone)}</span>
                         </div>
                       )}
 

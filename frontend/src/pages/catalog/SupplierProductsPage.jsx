@@ -932,7 +932,7 @@ export default function SupplierProductsPage() {
                   </div>
 
                   <h3 className="font-extrabold text-[#06245B] text-base leading-snug">{isAr ? p.nameAr : p.nameEn || p.nameAr}</h3>
-                  {p.sku && <p className="text-xs font-mono text-slate-400 mt-0.5">SKU: {p.sku}</p>}
+                  {p.sku && <p className="text-xs font-mono text-slate-400 mt-0.5">{t('common.sku')}: {p.sku}</p>}
 
                   <div className="mt-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
                     <span className="text-xs text-slate-500">{fixed ? t('quote.compare.unitPrice') : t('supplierProducts.pricing')}</span>

@@ -370,7 +370,7 @@ export default function MyOffersPage() {
                       </Badge>
                       {offer.revisionNumber > 1 && (
                         <span className="text-[10px] font-extrabold bg-blue-50 text-[#1266D6] px-2 py-0.5 rounded-full border border-blue-100">
-                          Rev. {offer.revisionNumber}
+                          {tx('offer.revisionShort')} {offer.revisionNumber}
                         </span>
                       )}
                     </div>

@@ -9,6 +9,7 @@ import {
 import { rfqService } from '../shared/api/services/rfqService'
 import { offerService } from '../shared/api/services/offerService'
 import { useTranslation } from '../hooks/useTranslation'
+import { useUnitLabel } from '../hooks/useLabels'
 import { useGovernorates } from '../hooks/useGovernorates'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { SpecValuesList } from '../components/rfq/SpecFields'
@@ -31,7 +32,8 @@ export default function RfqDetailPage() {
   const queryClient = useQueryClient()
   const { canManageRfqs, canSubmitOffers } = usePermissions()
   const isAr = language === 'ar'
-  const { label: govLabel } = useGovernorates(isAr)
+  const unitLabel = useUnitLabel()
+  const { place } = useGovernorates(isAr)
 
   const [confirmAction, setConfirmAction] = useState(null)
   const [acceptOfferId, setAcceptOfferId] = useState(null)
@@ -270,7 +272,7 @@ export default function RfqDetailPage() {
               <div>
                 <dt className="text-[#64748B] text-xs">{t('rfqDetail.deliveryAddress')}</dt>
                 <dd className="font-medium text-[#1E293B]">
-                  {[rfq.deliveryAddress, rfq.deliveryCity, govLabel(rfq.deliveryGovernorate)].filter(Boolean).join(', ')}
+                  {[rfq.deliveryAddress, place([rfq.deliveryCity, rfq.deliveryGovernorate].filter(Boolean).join(', '))].filter(Boolean).join(', ')}
                 </dd>
               </div>
             </div>
@@ -359,7 +361,7 @@ export default function RfqDetailPage() {
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-[#64748B] mt-2">
                   <div>
                     <span className="text-[#94A3B8]">{t('rfqDetail.qty')} </span>
-                    <span className="text-[#1E293B] font-medium">{item.quantity} {item.unitCode}</span>
+                    <span className="text-[#1E293B] font-medium">{item.quantity} {unitLabel(item.unitCode)}</span>
                   </div>
                   {item.targetPricePerUnit && (
                     <div>

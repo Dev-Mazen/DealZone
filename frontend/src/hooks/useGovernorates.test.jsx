@@ -43,5 +43,8 @@ describe.each([
     expect(result.current.label('القاهرة')).toBe(isAr ? 'القاهرة' : 'Cairo')
     expect(result.current.normalize('Alexandria')).toBe('Alexandria')
     expect(result.current.label('Unknown place')).toBe('Unknown place')
+    // "City, Governorate" text stored in either language follows the page language; the city is kept; duplicates collapse
+    expect(result.current.place('Giza, Cairo')).toBe(isAr ? 'Giza، القاهرة' : 'Giza, Cairo')
+    expect(result.current.place('القاهرة, Cairo')).toBe(isAr ? 'القاهرة' : 'Cairo')
   })
 })

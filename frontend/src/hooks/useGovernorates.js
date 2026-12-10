@@ -54,5 +54,17 @@ export function useGovernorates(isAr) {
     [list, isAr]
   )
 
-  return { governorates: list, options, normalize, label, isLoading: query.isLoading, isError: query.isError }
+  /** "City, Governorate" text (any stored language): every comma-separated part that is a governorate follows the page language. */
+  const place = useCallback(
+    (raw) =>
+      String(raw ?? '')
+        .split(/\s*[,،]\s*/)
+        .filter(Boolean)
+        .map((part) => label(part))
+        .filter((part, i, all) => all.indexOf(part) === i)
+        .join(isAr ? '، ' : ', '),
+    [label, isAr]
+  )
+
+  return { governorates: list, options, normalize, label, place, isLoading: query.isLoading, isError: query.isError }
 }

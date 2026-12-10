@@ -349,7 +349,7 @@ export default function AdminCatalogPage() {
                       {p.unitPrice != null
                         ? <span>{formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / {p.unit}</span>
                         : <span className="italic">{tx('adminCatalog.onRequest')}</span>}
-                      {p.sku && <span className="font-mono ml-2">· SKU: {p.sku}</span>}
+                      {p.sku && <span className="font-mono ml-2">· {tx('common.sku')}: {p.sku}</span>}
                     </p>
                   </div>
                 </div>

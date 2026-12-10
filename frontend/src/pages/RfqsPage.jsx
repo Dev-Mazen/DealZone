@@ -37,7 +37,7 @@ const statusOptions = [
 export default function RfqsPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
-  const { label: govLabel } = useGovernorates(isAr)
+  const { place } = useGovernorates(isAr)
   const navigate = useNavigate()
   const {
     canManageRfqs,
@@ -312,7 +312,7 @@ export default function RfqsPage() {
                       <div className="flex items-center gap-2">
                         <MapPin size={14} className="text-[#1266D6] shrink-0" />
                         <span className="truncate">
-                          {rfq.deliveryCity}, {govLabel(rfq.deliveryGovernorate)}
+                          {place([rfq.deliveryCity, rfq.deliveryGovernorate].filter(Boolean).join(', '))}
                         </span>
                       </div>
 

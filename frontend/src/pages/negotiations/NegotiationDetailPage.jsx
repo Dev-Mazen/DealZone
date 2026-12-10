@@ -211,7 +211,7 @@ export default function NegotiationDetailPage() {
               <span className="text-xs text-slate-500 font-medium">{t('negotiationDetail.roundRound', { round })}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B]">{prodName}</h1>
-            {neg.productSku && <p className="text-xs text-slate-400 font-mono mt-1">SKU: {neg.productSku}</p>}
+            {neg.productSku && <p className="text-xs text-slate-400 font-mono mt-1">{t('common.sku')}: {neg.productSku}</p>}
           </div>
 
           <div className="bg-[#EAF4FF]/60 rounded-2xl p-4 border border-[#1266D6]/20 text-start sm:text-end shrink-0">

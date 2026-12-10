@@ -47,7 +47,11 @@ export function useSectorLabel() {
   })
   return useCallback((value) => {
     if (!value) return ''
-    const s = (Array.isArray(sectors) ? sectors : []).find((x) => x.value === value || x.nameEn === value)
+    const list = Array.isArray(sectors) ? sectors : []
+    // old rows hold a short name ("Textiles", "Metals"): match the start of the catalog name
+    const v = String(value).trim().toLowerCase()
+    const s = list.find((x) => x.value === value || x.nameEn === value)
+      || list.find((x) => String(x.nameEn || '').toLowerCase().startsWith(v))
     if (!s) return value
     return (lang === 'ar' ? s.nameAr : s.nameEn) || value
   }, [sectors, lang])

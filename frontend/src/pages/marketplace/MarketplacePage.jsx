@@ -116,9 +116,9 @@ const ProductCard = memo(function ProductCard({
   const name = productName(product, isAr)
   const category = categoryLabel(product, isAr)
   const unitLabel = useUnitLabel()
-  const { label: govLabel } = useGovernorates(isAr)
+  const { place } = useGovernorates(isAr)
   const unit = unitLabel(product.unit)
-  const location = [product.supplierCity, govLabel(product.supplierGovernorate)].filter(Boolean).join(', ')
+  const location = place([product.supplierCity, product.supplierGovernorate].filter(Boolean).join(', '))
   const description =
     product.specifications || (isAr ? product.descriptionAr : product.descriptionEn)
   const isOwn = ownCompanyId && ownCompanyId === product.supplierCompanyId

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -60,6 +61,7 @@ const getStatusLabel = (status, t) => {
 export default function ShipmentsListPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const { place } = useGovernorates(isAr)
   const navigate = useNavigate()
   const { isBuyerOnly, isSupplierOnly, hasBothCapabilities, hasCompany, isVerified } = usePermissions()
 
@@ -339,7 +341,7 @@ export default function ShipmentsListPage() {
                     <div className="flex items-center gap-2">
                       <MapPin size={14} className="text-rose-500 shrink-0" />
                       <span className="text-slate-400">{tx('shipmentsList.destination')}</span>
-                      <strong className="text-slate-800 truncate">{shp.destinationLocation}</strong>
+                      <strong className="text-slate-800 truncate">{place(shp.destinationLocation)}</strong>
                     </div>
                   </div>
 
