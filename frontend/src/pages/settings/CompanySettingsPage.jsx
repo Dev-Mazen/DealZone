@@ -33,6 +33,7 @@ import { useGovernorates } from '../../hooks/useGovernorates'
 import { PageSpinner } from '../../components/ui/Spinner'
 import CompanyMembersTab from './CompanyMembersTab'
 import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
+import CompanyPhotosCard from '../../components/company/CompanyPhotosCard'
 
 const profileSchema = z.object({
   tradeName: z.string().min(1, 'Trade name is required'),
@@ -432,6 +433,9 @@ export default function CompanySettingsPage() {
               </div>
             )}
           </Card>
+
+          {/* Card 3: Logo and workshop photos (optional, public) */}
+          {company?.companyType === 'Supplier' && <CompanyPhotosCard companyId={company.id} />}
         </div>
 
         {/* Right Column (1 Col): Contact, Address, & Verification Docs */}

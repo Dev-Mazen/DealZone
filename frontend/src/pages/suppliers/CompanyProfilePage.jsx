@@ -28,6 +28,7 @@ import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import Card, { CardHeader } from '../../components/ui/Card'
+import { CompanyLogo, WorkshopPhotos } from '../../components/company/CompanyPhotos'
 import EmptyState from '../../components/ui/EmptyState'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { formatDate, formatCurrency } from '../../utils/format'
@@ -124,9 +125,12 @@ export default function CompanyProfilePage() {
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex items-start gap-4">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-[#06245B] via-[#0A327B] to-[#1266D6] text-white flex items-center justify-center font-extrabold text-2xl md:text-3xl shrink-0 shadow-md">
-              {profile.tradeName?.charAt(0).toUpperCase() || 'S'}
-            </div>
+            <CompanyLogo
+              companyId={profile.id}
+              name={profile.tradeName}
+              className="w-16 h-16 md:w-20 md:h-20 rounded-2xl shrink-0 shadow-md"
+              letterClassName="bg-gradient-to-br from-[#06245B] via-[#0A327B] to-[#1266D6] text-white flex items-center justify-center font-extrabold text-2xl md:text-3xl"
+            />
 
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -216,6 +220,8 @@ export default function CompanyProfilePage() {
                   </a>
                 </div>
               )}
+
+              <WorkshopPhotos companyId={profile.id} />
             </div>
           </Card>
 
