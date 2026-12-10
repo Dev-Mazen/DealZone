@@ -15,11 +15,11 @@ import { PageSpinner } from '../../components/ui/Spinner'
 
 const docTypes = [
   // P2 A-11: both base documents are optional; together they give the documents route (level 1).
-  { value: 1, typeKey: 'CommercialRegister', labelEn: 'Commercial Register', labelAr: 'السجل التجاري', base: true },
-  { value: 2, typeKey: 'TaxCard', labelEn: 'Tax Card', labelAr: 'البطاقة الضريبية', base: true },
-  { value: 3, typeKey: 'IndustrialRegister', labelEn: 'Industrial Register', labelAr: 'السجل الصناعي' },
-  { value: 4, typeKey: 'QualityCertificate', labelEn: 'Quality Certificate', labelAr: 'شهادة الجودة' },
-  { value: 5, typeKey: 'Other', labelEn: 'Other Document', labelAr: 'وثيقة أخرى' },
+  { value: 1, typeKey: 'CommercialRegister', labelKey: 'verification.docType.CommercialRegister', base: true },
+  { value: 2, typeKey: 'TaxCard', labelKey: 'verification.docType.TaxCard', base: true },
+  { value: 3, typeKey: 'IndustrialRegister', labelKey: 'verification.docType.IndustrialRegister' },
+  { value: 4, typeKey: 'QualityCertificate', labelKey: 'verification.docType.QualityCertificate' },
+  { value: 5, typeKey: 'Other', labelKey: 'verification.docType.Other' },
 ]
 
 export default function VerificationPage() {
@@ -49,18 +49,18 @@ export default function VerificationPage() {
       queryClient.invalidateQueries({ queryKey: ['company', 'verification'] })
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || (isAr ? 'فشل الإرسال' : 'Failed to submit'))
+      toast.error(err?.problem?.detail || (t('verification.failedToSubmit')))
     },
   })
 
   const deleteMutation = useMutation({
     mutationFn: (docId) => companyService.deleteVerificationDocument(docId),
     onSuccess: () => {
-      toast.success(isAr ? 'تم حذف المستند' : 'Document deleted')
+      toast.success(t('verification.documentDeleted'))
       queryClient.invalidateQueries({ queryKey: ['company', 'verification'] })
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || (isAr ? 'فشل حذف المستند' : 'Failed to delete document'))
+      toast.error(err?.problem?.detail || (t('verification.failedToDeleteDocument')))
     },
   })
 
@@ -72,10 +72,10 @@ export default function VerificationPage() {
     setUploadingDocType(docType)
     try {
       await companyService.uploadVerificationDocument(docType, file)
-      toast.success(isAr ? 'تم رفع المستند بنجاح' : 'Document uploaded successfully!')
+      toast.success(t('verification.documentUploadedSuccessfully'))
       queryClient.invalidateQueries({ queryKey: ['company', 'verification'] })
     } catch (err) {
-      toast.error(err?.problem?.detail || (isAr ? 'فشل رفع المستند' : 'Upload failed'))
+      toast.error(err?.problem?.detail || (t('verification.uploadFailed')))
     } finally {
       setUploadingDocType(null)
     }
@@ -98,25 +98,13 @@ export default function VerificationPage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <Card>
         <CardHeader
-          title={isAr ? 'توثيق الشركة والمستندات القانونية' : 'Company Verification & Legal Documents'}
+          title={t('verification.companyVerificationLegalDocuments')}
           subtitle={
-            isAr
-              ? 'متابعة حالة المستندات المرفوعة للتحقق القانوني والتجاري'
-              : 'Track submitted documents for legal and commercial verification'
+            t('verification.trackSubmittedDocumentsFor')
           }
           action={
             <Badge variant={verificationStatusVariant(companyStatus)} dot>
-              {isAr
-                ? companyStatus === 'Approved'
-                  ? 'موثّق'
-                  : companyStatus === 'UnderReview'
-                  ? 'قيد المراجعة'
-                  : companyStatus === 'ChangesRequired'
-                  ? 'مطلوب تعديلات'
-                  : companyStatus === 'Rejected'
-                  ? 'مرفوض'
-                  : 'بانتظار التقديم'
-                : companyStatus}
+              {t(`verification.status.${companyStatus}`)}
             </Badge>
           }
         />
@@ -127,7 +115,7 @@ export default function VerificationPage() {
             <CheckCircle size={20} className="text-emerald-600 shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-sm mb-1">
-                {isAr ? 'شركتك موثّقة' : 'Your company is verified'}
+                {t('verification.yourCompanyIsVerified')}
               </h4>
               <p className="text-xs text-emerald-700 leading-relaxed">
                 {/* P2 A-11: state only what was actually checked. */}
@@ -144,12 +132,10 @@ export default function VerificationPage() {
             <Clock size={20} className="text-[#1266D6] shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-sm mb-1">
-                {isAr ? 'المستندات قيد التدقيق والمراجعة' : 'Documents Under Review'}
+                {t('verification.documentsUnderReview')}
               </h4>
               <p className="text-xs text-blue-700 leading-relaxed">
-                {isAr
-                  ? 'يقوم فريق الامتثال القانوني في DealZone بفحص المستندات المرفوعة للتأكد من صحتها. ستصلك رسالة فور اعتماد الحساب.'
-                  : 'DealZone compliance officers are vetting your uploaded credentials. You will be notified once verification is completed.'}
+                {t('verification.dealzoneComplianceOfficersAre')}
               </p>
             </div>
           </div>
@@ -160,12 +146,10 @@ export default function VerificationPage() {
             <AlertTriangle size={20} className="text-amber-600 shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-sm mb-1">
-                {isAr ? 'مطلوب تعديلات على بعض المستندات' : 'Modifications Requested'}
+                {t('verification.modificationsRequested')}
               </h4>
               <p className="text-xs text-amber-800 leading-relaxed">
-                {isAr
-                  ? 'يرجى مراجعة الملاحظات المدونة أدناه واستبدال المستندات المطلوبة ثم الضغط على زر "إعادة التقديم للمراجعة".'
-                  : 'Please check the notes below, upload updated replacement documents, and click "Resubmit for Review".'}
+                {t('verification.pleaseCheckTheNotes')}
               </p>
             </div>
           </div>
@@ -176,12 +160,10 @@ export default function VerificationPage() {
             <AlertTriangle size={20} className="text-rose-600 shrink-0 mt-0.5" />
             <div>
               <h4 className="font-bold text-sm mb-1">
-                {isAr ? 'تم رفض طلب التحقق' : 'Verification Request Rejected'}
+                {t('verification.verificationRequestRejected')}
               </h4>
               <p className="text-xs text-rose-700 leading-relaxed">
-                {isAr
-                  ? 'تم رفض طلب التحقق الخاص بشركتكم. يرجى التواصل مع فريق الدعم الفني: support@dealzone.eg'
-                  : 'Your company verification request was rejected. Please reach out to support@dealzone.eg for details.'}
+                {t('verification.yourCompanyVerificationRequest')}
               </p>
             </div>
           </div>
@@ -202,7 +184,7 @@ export default function VerificationPage() {
           {docTypes.map((docType) => {
             // Match against both enum string and human label
             const uploaded = status?.documents?.find(
-              (d) => d.documentType === docType.typeKey || d.documentType === docType.labelEn
+              (d) => d.documentType === docType.typeKey
             )
 
             const isPendingUpload = uploadingDocType === docType.value
@@ -220,7 +202,7 @@ export default function VerificationPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <h4 className="font-bold text-[#06245B] text-sm">
-                          {isAr ? docType.labelAr : docType.labelEn}
+                          {t(docType.labelKey)}
                         </h4>
                         <Badge variant="navy" size="xs">{t('verification.optional')}</Badge>
                         {docType.base && (
@@ -239,19 +221,19 @@ export default function VerificationPage() {
                             <span>{formatDateTime(uploaded.uploadedAtUtc, language)}</span>
                             <span>•</span>
                             <span className="font-semibold text-emerald-600">
-                              {isAr ? 'تم الرفع بنجاح' : 'Uploaded'}
+                              {t('verification.uploaded2')}
                             </span>
                           </div>
                           {uploaded.rejectionReason && (
                             <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2 rounded-lg mt-2">
-                              <strong>{isAr ? 'ملاحظة الإدارة: ' : 'Admin Note: '}</strong>
+                              <strong>{t('verification.adminNote')}</strong>
                               {uploaded.rejectionReason}
                             </p>
                           )}
                         </div>
                       ) : (
                         <p className="text-xs text-slate-400">
-                          {isAr ? 'لم يتم رفع المستند بعد' : 'No document uploaded yet'}
+                          {t('verification.noDocumentUploadedYet')}
                         </p>
                       )}
                     </div>
@@ -263,7 +245,7 @@ export default function VerificationPage() {
                       <>
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
                           <CheckCircle size={14} />
-                          <span>{isAr ? 'مرفوع' : 'Uploaded'}</span>
+                          <span>{t('verification.uploaded')}</span>
                         </div>
                         {canUploadOrEdit && (
                           <Button
@@ -272,7 +254,7 @@ export default function VerificationPage() {
                             icon={<Trash2 size={16} className="text-rose-600" />}
                             onClick={() => deleteMutation.mutate(uploaded.id)}
                             loading={deleteMutation.isPending}
-                            title={isAr ? 'حذف واستبدال' : 'Delete and replace'}
+                            title={t('verification.deleteAndReplace')}
                           />
                         )}
                       </>
@@ -297,7 +279,7 @@ export default function VerificationPage() {
                             loading={isPendingUpload}
                             className="cursor-pointer"
                           >
-                            {isAr ? 'رفع ملف' : 'Upload File'}
+                            {t('verification.uploadFile')}
                           </Button>
                         </label>
                       )
@@ -331,8 +313,8 @@ export default function VerificationPage() {
               className="w-full sm:w-auto font-bold"
             >
               {companyStatus === 'ChangesRequired'
-                ? isAr ? 'إعادة التقديم بعد التعديل' : 'Resubmit After Changes'
-                : isAr ? 'إرسال المستندات للمراجعة' : 'Submit for Admin Review'}
+                ? t('verification.resubmitAfterChanges')
+                : t('verification.submitForAdminReview')}
             </Button>
           </div>
         )}

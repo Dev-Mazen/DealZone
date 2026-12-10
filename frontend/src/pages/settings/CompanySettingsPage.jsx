@@ -110,12 +110,12 @@ export default function CompanySettingsPage() {
   const updateMutation = useMutation({
     mutationFn: (data) => companyService.updateMyCompany(data),
     onSuccess: () => {
-      toast.success(isAr ? 'تم تحديث ملف الشركة بنجاح' : 'Company profile updated successfully')
+      toast.success(t('companySettings.companyProfileUpdatedSuccessfully'))
       setEditMode(false)
       qc.invalidateQueries({ queryKey: ['company', 'me'] })
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || (isAr ? 'فشل تحديث البيانات' : 'Failed to update company profile'))
+      toast.error(err?.problem?.detail || (t('companySettings.failedToUpdateCompany')))
     },
   })
 
@@ -135,15 +135,13 @@ export default function CompanySettingsPage() {
       <div className="max-w-2xl mx-auto py-16 text-center">
         <Building2 size={48} className="text-[#CBD5E1] mx-auto mb-4" />
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'لم يتم تسجيل شركة حتى الآن' : 'No Company Registered Yet'}
+          {t('companySettings.noCompanyRegisteredYet')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
-          {isAr
-            ? 'سجل بيانات شركتك للبدء في طرح طلبات الأسعار وتقديم العروض على المنصة.'
-            : 'Register your company to start publishing RFQs and quoting on DealZone.'}
+          {t('companySettings.registerYourCompanyTo')}
         </p>
         <Button as={Link} to="/onboarding/company" variant="primary" size="md">
-          {isAr ? 'تسجيل شركة جديدة' : 'Register New Company'}
+          {t('companySettings.registerNewCompany')}
         </Button>
       </div>
     )
@@ -161,23 +159,11 @@ export default function CompanySettingsPage() {
               {company?.tradeName || company?.legalName}
             </h1>
             <Badge variant={verificationStatusVariant(status)} dot>
-              {isAr
-                ? status === 'Approved'
-                  ? 'موثّق'
-                  : status === 'UnderReview'
-                  ? 'قيد المراجعة'
-                  : status === 'ChangesRequired'
-                  ? 'مطلوب تعديلات'
-                  : status === 'Rejected'
-                  ? 'مرفوض'
-                  : 'بانتظار التقديم'
-                : status}
+              {t(`verification.status.${status}`)}
             </Badge>
           </div>
           <p className="text-sm text-[#64748B]">
-            {isAr
-              ? 'إدارة بيانات المنشأة الصناعية والعناوين المسجلة والوثائق القانونية'
-              : 'Manage enterprise credentials, registered facilities, and legal documentation'}
+            {t('companySettings.manageEnterpriseCredentialsRegistered')}
           </p>
         </div>
 
@@ -188,7 +174,7 @@ export default function CompanySettingsPage() {
             icon={<Edit2 size={16} />}
             onClick={() => setEditMode(true)}
           >
-            {isAr ? 'تعديل البيانات' : 'Edit Profile'}
+            {t('companySettings.editProfile')}
           </Button>
         )}
       </div>
@@ -204,7 +190,7 @@ export default function CompanySettingsPage() {
           }`}
         >
           <Building2 size={16} />
-          <span>{isAr ? 'بيانات المنشأة والتوثيق' : 'Company Profile & Legal'}</span>
+          <span>{t('companySettings.companyProfileLegal')}</span>
         </button>
         <button
           onClick={() => setSearchParams({ tab: 'members' })}
@@ -215,7 +201,7 @@ export default function CompanySettingsPage() {
           }`}
         >
           <Users size={16} />
-          <span>{isAr ? 'فريق العمل والأعضاء' : 'Team Members'}</span>
+          <span>{t('companySettings.teamMembers')}</span>
         </button>
       </div>
 
@@ -229,17 +215,15 @@ export default function CompanySettingsPage() {
           {/* Card 1: Official Legal Identity (Immutable verified data) */}
           <Card>
             <CardHeader
-              title={isAr ? 'البيانات القانونية' : 'Legal details'}
+              title={t('companySettings.legalDetails')}
               subtitle={
-                isAr
-                  ? 'السجل التجاري والبطاقة الضريبية زي ما سجّلتهم'
-                  : 'Commercial register and tax ID as you entered them'
+                t('companySettings.commercialRegisterAndTax')
               }
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                 <span className="text-xs text-slate-500 block mb-1">
-                  {isAr ? 'الاسم القانوني للكيان (Legal Name)' : 'Legal Registered Name'}
+                  {t('companySettings.legalRegisteredName')}
                 </span>
                 <span className="font-bold text-[#06245B]">
                   {company?.legalName || '—'}
@@ -248,7 +232,7 @@ export default function CompanySettingsPage() {
 
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                 <span className="text-xs text-slate-500 block mb-1">
-                  {isAr ? 'القطاع الصناعي (Sector)' : 'Industry Sector'}
+                  {t('companySettings.industrySector')}
                 </span>
                 <span className="font-bold text-[#06245B]">
                   {sectorLabel(company?.industrySector) || '—'}
@@ -257,7 +241,7 @@ export default function CompanySettingsPage() {
 
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                 <span className="text-xs text-slate-500 block mb-1">
-                  {isAr ? 'رقم السجل التجاري' : 'Commercial Registration No.'}
+                  {t('companySettings.commercialRegistrationNo')}
                 </span>
                 <span className="font-mono font-bold text-[#06245B]">
                   {contactDetails?.commercialRegistrationNumber || '—'}
@@ -266,7 +250,7 @@ export default function CompanySettingsPage() {
 
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                 <span className="text-xs text-slate-500 block mb-1">
-                  {isAr ? 'رقم البطاقة الضريبية' : 'Tax Identification Number'}
+                  {t('companySettings.taxIdentificationNumber')}
                 </span>
                 <span className="font-mono font-bold text-[#06245B]">
                   {contactDetails?.taxIdNumber || '—'}
@@ -278,11 +262,9 @@ export default function CompanySettingsPage() {
           {/* Card 2: Business Profile (Editable) */}
           <Card>
             <CardHeader
-              title={isAr ? 'الملف التجاري والعام' : 'Commercial Profile'}
+              title={t('companySettings.commercialProfile')}
               subtitle={
-                isAr
-                  ? 'الاسم التجاري المعروض للمتعاملين والوصف والروابط'
-                  : 'Public trade name, company description, and digital presence'
+                t('companySettings.publicTradeNameCompany')
               }
             />
 
@@ -290,7 +272,7 @@ export default function CompanySettingsPage() {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label={isAr ? 'الاسم التجاري (Trade Name)' : 'Trade Name'}
+                    label={t('companySettings.tradeName2')}
                     error={errors.tradeName?.message}
                     {...register('tradeName')}
                     required
@@ -298,13 +280,13 @@ export default function CompanySettingsPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isAr ? 'المحافظة' : 'Governorate'} <span className="text-rose-500">*</span>
+                      {t('company.governorate')} <span className="text-rose-500">*</span>
                     </label>
                     <select
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
                       {...register('governorate')}
                     >
-                      <option value="">{isAr ? 'اختر المحافظة...' : 'Select Governorate...'}</option>
+                      <option value="">{t('companyOnboarding.selectGovernorate')}</option>
                       {governorateOptions.map((g) => (
                         <option key={g.key} value={g.value}>
                           {g.label}
@@ -319,14 +301,14 @@ export default function CompanySettingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label={isAr ? 'المدينة / المنطقة الصناعية' : 'City / Industrial Zone'}
+                    label={t('companySettings.cityIndustrialZone')}
                     error={errors.city?.message}
                     {...register('city')}
                     required
                   />
 
                   <Input
-                    label={isAr ? 'الموقع الإلكتروني' : 'Website'}
+                    label={t('company.website')}
                     placeholder="https://example.com"
                     error={errors.website?.message}
                     {...register('website')}
@@ -366,7 +348,7 @@ export default function CompanySettingsPage() {
                 )}
 
                 <Textarea
-                  label={isAr ? 'نبذة عن الشركة والمنتجات' : 'Company Overview & Capabilities'}
+                  label={t('companySettings.companyOverviewCapabilities')}
                   rows={3}
                   error={errors.description?.message}
                   {...register('description')}
@@ -381,7 +363,7 @@ export default function CompanySettingsPage() {
                     onClick={cancelEdit}
                     disabled={updateMutation.isPending}
                   >
-                    {isAr ? 'إلغاء' : 'Cancel'}
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     type="submit"
@@ -390,7 +372,7 @@ export default function CompanySettingsPage() {
                     icon={<Check size={16} />}
                     loading={updateMutation.isPending}
                   >
-                    {isAr ? 'حفظ التغييرات' : 'Save Changes'}
+                    {t('companySettings.saveChanges')}
                   </Button>
                 </div>
               </form>
@@ -399,7 +381,7 @@ export default function CompanySettingsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="text-xs text-slate-500 block mb-1">
-                      {isAr ? 'الاسم التجاري' : 'Trade Name'}
+                      {t('companySettings.tradeName')}
                     </span>
                     <span className="font-semibold text-slate-800">
                       {company?.tradeName || '—'}
@@ -408,7 +390,7 @@ export default function CompanySettingsPage() {
 
                   <div>
                     <span className="text-xs text-slate-500 block mb-1">
-                      {isAr ? 'الموقع الجغرافي' : 'Location'}
+                      {t('companySettings.location')}
                     </span>
                     <span className="font-semibold text-slate-800 flex items-center gap-1.5">
                       <MapPin size={14} className="text-[#1266D6]" />
@@ -419,7 +401,7 @@ export default function CompanySettingsPage() {
 
                 <div>
                   <span className="text-xs text-slate-500 block mb-1">
-                    {isAr ? 'الموقع الإلكتروني' : 'Website'}
+                    {t('company.website')}
                   </span>
                   {company?.website ? (
                     <a
@@ -439,10 +421,10 @@ export default function CompanySettingsPage() {
 
                 <div>
                   <span className="text-xs text-slate-500 block mb-1">
-                    {isAr ? 'نبذة عن الشركة' : 'Overview'}
+                    {t('companySettings.overview')}
                   </span>
                   <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    {company?.description || (isAr ? 'لم تتم إضافة وصف تجاري بعد' : 'No description provided')}
+                    {company?.description || (t('companySettings.noDescriptionProvided'))}
                   </p>
                 </div>
 
@@ -457,13 +439,13 @@ export default function CompanySettingsPage() {
           {/* Contact Details Card */}
           <Card>
             <CardHeader
-              title={isAr ? 'بيانات التواصل والعنوان' : 'Contact & Address'}
+              title={t('companySettings.contactAddress')}
             />
             <div className="space-y-3.5 text-xs">
               <div className="flex items-start gap-2.5">
                 <Mail size={15} className="text-[#1266D6] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-400 block">{isAr ? 'البريد الرسمي' : 'Corporate Email'}</span>
+                  <span className="text-slate-400 block">{t('companySettings.corporateEmail')}</span>
                   <span className="font-semibold text-slate-800">
                     {contactDetails?.corporateEmail || '—'}
                   </span>
@@ -473,7 +455,7 @@ export default function CompanySettingsPage() {
               <div className="flex items-start gap-2.5">
                 <Phone size={15} className="text-[#1266D6] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-400 block">{isAr ? 'هاتف المنشأة' : 'Corporate Phone'}</span>
+                  <span className="text-slate-400 block">{t('companySettings.corporatePhone')}</span>
                   <span className="font-mono font-semibold text-slate-800">
                     {contactDetails?.corporatePhone || '—'}
                   </span>
@@ -483,7 +465,7 @@ export default function CompanySettingsPage() {
               <div className="flex items-start gap-2.5">
                 <MapPin size={15} className="text-[#1266D6] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-400 block">{isAr ? 'العنوان الفعلي المسجل' : 'Registered Address'}</span>
+                  <span className="text-slate-400 block">{t('companySettings.registeredAddress')}</span>
                   <span className="text-slate-800 font-medium">
                     {contactDetails?.addressLine1}
                     {contactDetails?.addressLine2 && `, ${contactDetails.addressLine2}`}
@@ -498,13 +480,13 @@ export default function CompanySettingsPage() {
           <Card>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-[#06245B] text-sm">
-                {isAr ? 'المستندات القانونية' : 'Legal Documents'}
+                {t('companySettings.legalDocuments')}
               </h3>
               <Link
                 to="/onboarding/verification"
                 className="text-xs font-semibold text-[#1266D6] hover:underline"
               >
-                {isAr ? 'إدارة المستندات' : 'Manage Docs'}
+                {t('companySettings.manageDocs')}
               </Link>
             </div>
 
@@ -522,13 +504,13 @@ export default function CompanySettingsPage() {
                       </span>
                     </div>
                     <Badge variant="success" size="xs">
-                      {isAr ? 'مرفوع' : 'Uploaded'}
+                      {t('verification.uploaded')}
                     </Badge>
                   </div>
                 ))
               ) : (
                 <p className="text-slate-400 text-xs py-2">
-                  {isAr ? 'لا توجد مستندات مرفوعة' : 'No documents uploaded yet'}
+                  {t('companySettings.noDocumentsUploadedYet')}
                 </p>
               )}
             </div>
@@ -541,7 +523,7 @@ export default function CompanySettingsPage() {
                 size="sm"
                 fullWidth
               >
-                {isAr ? 'فحص حالة التوثيق' : 'Check Verification Status'}
+                {t('companySettings.checkVerificationStatus')}
               </Button>
             </div>
           </Card>

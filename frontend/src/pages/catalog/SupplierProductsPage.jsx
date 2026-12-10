@@ -90,38 +90,38 @@ function parseServerErrors(err) {
 
 function validate(f, t) {
   const e = {}
-  if (!f.categoryId) e.categoryId = t('اختر القطاع الصناعي', 'Select an industry category')
+  if (!f.categoryId) e.categoryId = t('supplierProducts.selectAnIndustryCategory')
 
   const nameAr = f.nameAr.trim()
-  if (nameAr.length < 3) e.nameAr = t('اسم المنتج بالعربية (3 أحرف على الأقل)', 'Arabic name is required (min 3 characters)')
-  else if (nameAr.length > 200) e.nameAr = t('الاسم طويل جدًا (الحد 200 حرف)', 'Name is too long (max 200)')
-  if (f.nameEn.trim().length > 200) e.nameEn = t('الاسم طويل جدًا (الحد 200 حرف)', 'Name is too long (max 200)')
-  if (f.sku.trim().length > 50) e.sku = t('الكود طويل جدًا (الحد 50 حرف)', 'SKU is too long (max 50)')
+  if (nameAr.length < 3) e.nameAr = t('supplierProducts.arabicNameIsRequired')
+  else if (nameAr.length > 200) e.nameAr = t('supplierProducts.nameIsTooLong')
+  if (f.nameEn.trim().length > 200) e.nameEn = t('supplierProducts.nameIsTooLong')
+  if (f.sku.trim().length > 50) e.sku = t('supplierProducts.skuIsTooLong')
 
-  if (!f.unit) e.unit = t('اختر وحدة القياس', 'Select a unit')
+  if (!f.unit) e.unit = t('supplierProducts.selectAUnit')
 
   if (f.pricingMode === PRICING.FIXED) {
     const p = Number(f.unitPrice)
-    if (f.unitPrice === '' || !(p > 0)) e.unitPrice = t('أدخل سعر وحدة أكبر من صفر', 'Enter a unit price greater than zero')
-    else if (p > 1_000_000_000) e.unitPrice = t('السعر غير منطقي', 'Price is unrealistically high')
+    if (f.unitPrice === '' || !(p > 0)) e.unitPrice = t('supplierProducts.enterAUnitPrice')
+    else if (p > 1_000_000_000) e.unitPrice = t('supplierProducts.priceIsUnrealisticallyHigh')
   }
 
   const moq = Number(f.moq)
-  if (f.moq === '' || !(moq > 0)) e.moq = t('أدخل الحد الأدنى للطلب', 'Enter the minimum order quantity')
+  if (f.moq === '' || !(moq > 0)) e.moq = t('supplierProducts.enterTheMinimumOrder')
 
   if (f.stock !== '') {
     const s = Number(f.stock)
-    if (!(s >= 0)) e.stock = t('المخزون لا يمكن أن يكون سالبًا', 'Stock cannot be negative')
-    else if (f.moq !== '' && moq > s) e.moq = t('الحد الأدنى أكبر من المخزون المتاح', 'Minimum order exceeds available stock')
+    if (!(s >= 0)) e.stock = t('supplierProducts.stockCannotBeNegative')
+    else if (f.moq !== '' && moq > s) e.moq = t('supplierProducts.minimumOrderExceedsAvailable')
   }
 
   const lead = Number(f.leadTime)
   if (f.leadTime === '' || !Number.isInteger(lead) || lead < 1 || lead > 365)
-    e.leadTime = t('مهلة التسليم من 1 إلى 365 يومًا', 'Lead time must be 1 to 365 days')
+    e.leadTime = t('supplierProducts.leadTimeMustBe')
 
-  if (f.specifications.length > 2000) e.specifications = t('المواصفات أطول من 2000 حرف', 'Specifications exceed 2000 characters')
-  if (f.descriptionAr.length > 2000) e.descriptionAr = t('الوصف أطول من 2000 حرف', 'Description exceeds 2000 characters')
-  if (f.descriptionEn.length > 2000) e.descriptionEn = t('الوصف أطول من 2000 حرف', 'Description exceeds 2000 characters')
+  if (f.specifications.length > 2000) e.specifications = t('supplierProducts.specificationsExceed2000Characters')
+  if (f.descriptionAr.length > 2000) e.descriptionAr = t('supplierProducts.descriptionExceeds2000Characters')
+  if (f.descriptionEn.length > 2000) e.descriptionEn = t('supplierProducts.descriptionExceeds2000Characters')
   return e
 }
 
@@ -155,8 +155,8 @@ const fieldCls = 'text-[11px] text-slate-400'
 /* -------------------------------------------------------------------------- */
 
 function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf }) {
+  const { t } = useTranslation()
   const fmt = useFormat()
-  const t = (ar, en) => (isAr ? ar : en)
   const fixed = form.pricingMode === PRICING.FIXED
   const price = Number(form.unitPrice)
   const hasPrice = fixed && price > 0
@@ -171,7 +171,7 @@ function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf
           <span className="h-5 w-20 rounded-full bg-slate-100" />
         )}
         <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${fixed ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
-          {fixed ? t('سعر محدد', 'Fixed price') : t('قابل للتفاوض', 'Negotiable')}
+          {fixed ? t('supplierProducts.fixedPrice2') : t('supplierProducts.negotiable')}
         </span>
       </div>
 
@@ -182,20 +182,20 @@ function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf
       )}
 
       <h3 className={`font-bold text-base leading-snug mb-2 ${name ? 'text-[#06245B]' : 'text-slate-300'}`}>
-        {name || t('اسم المنتج يظهر هنا', 'Product name appears here')}
+        {name || t('supplierProducts.productNameAppearsHere')}
       </h3>
 
       <div className="mb-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-500">{fixed ? t('سعر الوحدة', 'Unit price') : t('التسعير', 'Pricing')}</span>
+        <span className="text-xs text-slate-500">{fixed ? t('quote.compare.unitPrice') : t('supplierProducts.pricing')}</span>
         {hasPrice ? (
           <span className="font-extrabold text-[#06245B] text-base">
             {fmt.currency(price)}
             {unitLabel && <span className="font-normal text-xs text-slate-400"> / {unitLabel}</span>}
           </span>
         ) : fixed ? (
-          <span className="text-xs text-slate-300">{t('السعر يظهر هنا', 'Price appears here')}</span>
+          <span className="text-xs text-slate-300">{t('supplierProducts.priceAppearsHere')}</span>
         ) : (
-          <span className="text-xs font-bold text-amber-700">{t('السعر عند الطلب', 'Price on request')}</span>
+          <span className="text-xs font-bold text-amber-700">{t('supplierProducts.priceOnRequest')}</span>
         )}
       </div>
 
@@ -206,12 +206,12 @@ function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf
       <div className="pt-3 border-t border-slate-100 text-xs text-slate-400 space-y-0.5">
         {Number(form.moq) > 0 && (
           <div>
-            {t('الحد الأدنى: ', 'MOQ: ')}
+            {t('supplierProducts.moq2')}
             <strong className="text-slate-700">{nf.format(Number(form.moq))} {unitLabel}</strong>
           </div>
         )}
         {Number(form.leadTime) > 0 && (
-          <div className="text-[10px]">{t(`مهلة التسليم: ${form.leadTime} يوم`, `Lead time: ${form.leadTime} days`)}</div>
+          <div className="text-[10px]">{t('supplierProducts.leadTimeLeadtimeDays', { leadTime: form.leadTime })}</div>
         )}
       </div>
     </article>
@@ -242,7 +242,7 @@ function Counter({ value, max }) {
 }
 
 function ProductDrawer({ editing, preset, categories, units, isAr, supplierName, onClose, onSaved }) {
-  const t = (ar, en) => (isAr ? ar : en)
+  const { t } = useTranslation()
   const fmt = useFormat()
   const nf = useMemo(() => ({ format: fmt.number }), [fmt])
 
@@ -286,8 +286,8 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
     setServerErrors(fieldErrors)
     setFormError(
       Object.keys(fieldErrors).length
-        ? t('راجع الحقول المحددة', 'Please review the highlighted fields')
-        : e?.problem?.detail || e?.response?.data?.detail || t('تعذّر حفظ المنتج. حاول مرة أخرى.', 'Could not save the product. Please try again.')
+        ? t('supplierProducts.pleaseReviewTheHighlighted')
+        : e?.problem?.detail || e?.response?.data?.detail || t('supplierProducts.couldNotSaveThe')
     )
   }
   const createMutation = useMutation({
@@ -373,7 +373,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const fixed = form.pricingMode === PRICING.FIXED
   const moqValue = Number(form.moq) * Number(form.unitPrice)
   const showMoqValue = fixed && moqValue > 0
-  const title = editing ? t('تعديل المنتج', 'Edit product') : t('منتج جديد', 'New product')
+  const title = editing ? t('supplierProducts.editProduct') : t('supplierProducts.newProduct')
 
   const drawer = (
     <div className="fixed inset-0 z-[1100] flex justify-end" dir={isAr ? 'rtl' : 'ltr'} role="dialog" aria-modal="true" aria-labelledby="pf-title">
@@ -386,8 +386,8 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
             <h2 id="pf-title" className="text-lg font-extrabold text-[#06245B]">{title}</h2>
             <p className="text-xs text-slate-500 truncate">
               {editing
-                ? t('التعديلات تظهر للمشترين فورًا. الصفقات القائمة لا تتأثر.', 'Changes appear to buyers immediately. Existing deals are not affected.')
-                : t('املأ الأقسام الأربعة وراجع المعاينة قبل النشر.', 'Fill in the four sections and check the preview before publishing.')}
+                ? t('supplierProducts.changesAppearToBuyers')
+                : t('supplierProducts.fillInTheFour')}
             </p>
           </div>
           <button
@@ -395,7 +395,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
             onClick={requestClose}
             disabled={isSaving}
             className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors disabled:opacity-50"
-            aria-label={t('إغلاق', 'Close')}
+            aria-label={t('common.close')}
           >
             <X size={18} />
           </button>
@@ -417,36 +417,36 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                 </div>
               )}
 
-              <Section number="1" title={t('المعلومات الأساسية', 'Basic information')}>
+              <Section number="1" title={t('supplierProducts.basicInformation')}>
                 <FormField
                   id="pf-categoryId"
-                  label={t('القطاع الصناعي', 'Industry category')}
+                  label={t('supplierProducts.industryCategory')}
                   required
                   error={err('categoryId')}
-                  helper={editing ? t('لا يمكن تغيير القطاع بعد النشر', 'Category cannot be changed after publishing') : undefined}
+                  helper={editing ? t('supplierProducts.categoryCannotBeChanged') : undefined}
                 >
                   <SelectField
                     {...bind('categoryId')}
                     value={form.categoryId}
                     onChange={(e) => setField('categoryId', e.target.value)}
                     disabled={!!editing || isSaving}
-                    placeholder={t('اختر القطاع...', 'Select category...')}
+                    placeholder={t('supplierProducts.selectCategory')}
                     options={categories.map((c) => ({ value: c.id, label: isAr ? c.nameAr : c.nameEn || c.nameAr }))}
                   />
                 </FormField>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField id="pf-nameAr" label={t('اسم المنتج بالعربية', 'Product name (Arabic)')} required error={err('nameAr')}>
+                  <FormField id="pf-nameAr" label={t('supplierProducts.productNameArabic')} required error={err('nameAr')}>
                     <TextField
                       {...bind('nameAr')}
                       value={form.nameAr}
                       onChange={(e) => setField('nameAr', e.target.value)}
                       maxLength={200}
                       disabled={isSaving}
-                      placeholder={t('مثال: حديد تسليح عالي المقاومة', 'e.g. High-strength rebar')}
+                      placeholder={t('supplierProducts.eGHighStrength')}
                     />
                   </FormField>
-                  <FormField id="pf-nameEn" label={t('اسم المنتج بالإنجليزية', 'Product name (English)')} optional error={err('nameEn')}>
+                  <FormField id="pf-nameEn" label={t('supplierProducts.productNameEnglish')} optional error={err('nameEn')}>
                     <TextField
                       {...bind('nameEn')}
                       dir="ltr"
@@ -454,28 +454,28 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('nameEn', e.target.value)}
                       maxLength={200}
                       disabled={isSaving}
-                      placeholder={t('قماش جيرسيه قطن', 'Cotton jersey fabric')}
+                      placeholder={t('supplierProducts.cottonJerseyFabric')}
                     />
                   </FormField>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField id="pf-unit" label={t('وحدة القياس والبيع', 'Unit of measure')} required error={err('unit')}>
+                  <FormField id="pf-unit" label={t('supplierProducts.unitOfMeasure')} required error={err('unit')}>
                     <SelectField
                       {...bind('unit')}
                       value={form.unit}
                       onChange={(e) => setField('unit', e.target.value)}
                       disabled={isSaving}
-                      placeholder={t('اختر الوحدة...', 'Select unit...')}
+                      placeholder={t('supplierProducts.selectUnit')}
                       options={unitOptions}
                     />
                   </FormField>
                   <FormField
                     id="pf-sku"
-                    label={t('كود الصنف (SKU)', 'SKU')}
+                    label={t('supplierProducts.sku')}
                     optional
                     error={err('sku')}
-                    helper={editing ? t('لا يمكن تغييره بعد النشر', 'Cannot be changed after publishing') : t('كودك الداخلي لتتبع المنتج', 'Your internal product code')}
+                    helper={editing ? t('supplierProducts.cannotBeChangedAfter') : t('supplierProducts.yourInternalProductCode')}
                   >
                     <TextField
                       {...bind('sku')}
@@ -490,11 +490,11 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                 </div>
               </Section>
 
-              <Section number="2" title={t('التسعير', 'Pricing')} subtitle={t('اختر كيف يشتري المشترون هذا المنتج', 'Choose how buyers purchase this product')}>
-                <div role="radiogroup" aria-label={t('طريقة التسعير', 'Pricing mode')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Section number="2" title={t('supplierProducts.pricing')} subtitle={t('supplierProducts.chooseHowBuyersPurchase')}>
+                <div role="radiogroup" aria-label={t('supplierProducts.pricingMode2')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    [PRICING.FIXED, t('سعر ثابت', 'Fixed price'), t('شراء فوري أو تفاوض', 'Buy now or negotiate'), 'border-[#1266D6] bg-blue-50 text-[#06245B] ring-1 ring-[#1266D6]/30'],
-                    [PRICING.NEGOTIABLE, t('قابل للتفاوض', 'Negotiable'), t('عروض أسعار فقط، بدون شراء فوري', 'Offers only, no instant purchase'), 'border-amber-500 bg-amber-50 text-amber-900 ring-1 ring-amber-300'],
+                    [PRICING.FIXED, t('supplierProducts.fixedPrice'), t('supplierProducts.buyNowOrNegotiate'), 'border-[#1266D6] bg-blue-50 text-[#06245B] ring-1 ring-[#1266D6]/30'],
+                    [PRICING.NEGOTIABLE, t('supplierProducts.negotiable'), t('supplierProducts.offersOnlyNoInstant'), 'border-amber-500 bg-amber-50 text-amber-900 ring-1 ring-amber-300'],
                   ].map(([val, label, sub, activeCls]) => (
                     <button
                       key={val}
@@ -514,10 +514,10 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                 {fixed && (
                   <FormField
                     id="pf-unitPrice"
-                    label={t('سعر الوحدة', 'Unit price')}
+                    label={t('quote.compare.unitPrice')}
                     required
                     error={err('unitPrice')}
-                    helper={t('السعر قبل ضريبة القيمة المضافة؛ تُضاف تلقائيًا عند الشراء', 'Price before VAT; VAT is added automatically at purchase')}
+                    helper={t('supplierProducts.priceBeforeVatVat')}
                   >
                     <NumberField
                       {...bind('unitPrice')}
@@ -534,28 +534,28 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                 )}
               </Section>
 
-              <Section number="3" title={t('الكميات والتسليم', 'Quantities & delivery')}>
+              <Section number="3" title={t('supplierProducts.quantitiesDelivery')}>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <FormField id="pf-moq" label={t('الحد الأدنى للطلب', 'Minimum order')} required error={err('moq')}>
+                  <FormField id="pf-moq" label={t('supplierProducts.minimumOrder')} required error={err('moq')}>
                     <NumberField {...bind('moq')} value={form.moq} onChange={(v) => setField('moq', v)} min={0.01} step={1} decimals={2} suffix={unitLabel || undefined} disabled={isSaving} />
                   </FormField>
-                  <FormField id="pf-stock" label={t('المخزون المتاح', 'Available stock')} optional error={err('stock')} helper={t('اتركه فارغًا لو غير محدد', 'Leave empty if not tracked')}>
+                  <FormField id="pf-stock" label={t('supplierProducts.availableStock')} optional error={err('stock')} helper={t('supplierProducts.leaveEmptyIfNot')}>
                     <NumberField {...bind('stock')} value={form.stock} onChange={(v) => setField('stock', v)} min={0} step={1} decimals={2} suffix={unitLabel || undefined} disabled={isSaving} />
                   </FormField>
-                  <FormField id="pf-leadTime" label={t('مهلة التسليم', 'Lead time')} required error={err('leadTime')}>
-                    <NumberField {...bind('leadTime')} value={form.leadTime} onChange={(v) => setField('leadTime', v)} min={1} max={365} step={1} decimals={0} suffix={t('يوم', 'days')} disabled={isSaving} />
+                  <FormField id="pf-leadTime" label={t('supplierProducts.leadTime2')} required error={err('leadTime')}>
+                    <NumberField {...bind('leadTime')} value={form.leadTime} onChange={(v) => setField('leadTime', v)} min={1} max={365} step={1} decimals={0} suffix={t('myOffers.days')} disabled={isSaving} />
                   </FormField>
                 </div>
                 {showMoqValue && (
                   <p className="flex items-center gap-1.5 text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
                     <Info size={13} className="text-[#1266D6] shrink-0" />
-                    {t(`قيمة أقل طلب ممكن: ${fmt.currency(moqValue)} (قبل الضريبة)`, `Smallest possible order: ${fmt.currency(moqValue)} (before VAT)`)}
+                    {t('supplierProducts.smallestPossibleOrderMoqvalue', { moqValue: fmt.currency(moqValue) })}
                   </p>
                 )}
               </Section>
 
-              <Section number="4" title={t('التفاصيل', 'Details')} subtitle={t('كل ما يساعد المشتري على قرار الشراء', 'Anything that helps the buyer decide')}>
-                <FormField id="pf-specifications" label={t('المواصفات الفنية والشهادات', 'Technical specifications')} optional error={err('specifications')}>
+              <Section number="4" title={t('myOffers.details')} subtitle={t('supplierProducts.anythingThatHelpsThe')}>
+                <FormField id="pf-specifications" label={t('supplierProducts.technicalSpecifications')} optional error={err('specifications')}>
                   <TextArea
                     {...bind('specifications')}
                     rows={4}
@@ -563,7 +563,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                     onChange={(e) => setField('specifications', e.target.value)}
                     maxLength={2000}
                     disabled={isSaving}
-                    placeholder={t('الدرجة، المقاسات، النقاء، شهادات المطابقة (ASTM/ISO)...', 'Grade, dimensions, purity, conformity certificates (ASTM/ISO)...')}
+                    placeholder={t('supplierProducts.gradeDimensionsPurityConformity')}
                   />
                   <Counter value={form.specifications} max={2000} />
                 </FormField>
@@ -575,16 +575,16 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                   className="flex items-center gap-1.5 text-xs font-bold text-[#1266D6] hover:text-[#06245B]"
                 >
                   <ChevronDown size={14} className={`transition-transform ${descOpen ? 'rotate-180' : ''}`} />
-                  {descOpen ? t('إخفاء الوصف التفصيلي', 'Hide detailed description') : t('إضافة وصف تفصيلي (اختياري)', 'Add a detailed description (optional)')}
+                  {descOpen ? t('supplierProducts.hideDetailedDescription') : t('supplierProducts.addADetailedDescription')}
                 </button>
 
                 {descOpen && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField id="pf-descriptionAr" label={t('الوصف بالعربية', 'Description (Arabic)')} optional error={err('descriptionAr')}>
+                    <FormField id="pf-descriptionAr" label={t('supplierProducts.descriptionArabic')} optional error={err('descriptionAr')}>
                       <TextArea {...bind('descriptionAr')} rows={4} value={form.descriptionAr} onChange={(e) => setField('descriptionAr', e.target.value)} maxLength={2000} disabled={isSaving} />
                       <Counter value={form.descriptionAr} max={2000} />
                     </FormField>
-                    <FormField id="pf-descriptionEn" label={t('الوصف بالإنجليزية', 'Description (English)')} optional error={err('descriptionEn')}>
+                    <FormField id="pf-descriptionEn" label={t('supplierProducts.descriptionEnglish')} optional error={err('descriptionEn')}>
                       <TextArea {...bind('descriptionEn')} dir="ltr" rows={4} value={form.descriptionEn} onChange={(e) => setField('descriptionEn', e.target.value)} maxLength={2000} disabled={isSaving} />
                       <Counter value={form.descriptionEn} max={2000} />
                     </FormField>
@@ -598,11 +598,11 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
               <div className="sticky top-0 space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
                   <Eye size={14} />
-                  {t('معاينة: كده هيظهر للمشتري', 'Preview: how buyers will see it')}
+                  {t('supplierProducts.previewHowBuyersWill')}
                 </div>
                 <ProductPreview form={form} categoryLabel={categoryLabel} unitLabel={unitLabel} supplierName={supplierName} isAr={isAr} nf={nf} />
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  {t('المعاينة تقريبية لشكل بطاقة المنتج في السوق.', "The preview approximates the product card in the marketplace.")}
+                  {t('supplierProducts.thePreviewApproximatesThe')}
                 </p>
               </div>
             </aside>
@@ -612,19 +612,19 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
         {/* Sticky footer */}
         <div className="px-5 sm:px-6 py-3.5 bg-white border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
           <span className="text-xs text-slate-400 hidden sm:block">
-            {dirty ? t('لديك تغييرات غير محفوظة', 'You have unsaved changes') : ''}
+            {dirty ? t('supplierProducts.youHaveUnsavedChanges') : ''}
           </span>
           <div className="flex flex-col-reverse sm:flex-row gap-2">
             <Button type="button" variant="ghost" size="md" onClick={requestClose} disabled={isSaving}>
-              {t('إلغاء', 'Cancel')}
+              {t('common.cancel')}
             </Button>
             {!editing && (
               <Button type="button" variant="outline" size="md" onClick={() => submit(true)} disabled={isSaving}>
-                {t('نشر وإضافة منتج آخر', 'Publish & add another')}
+                {t('supplierProducts.publishAddAnother')}
               </Button>
             )}
             <Button type="button" variant="primary" size="md" loading={isSaving} onClick={() => submit(false)}>
-              {editing ? t('حفظ التعديلات', 'Save changes') : t('نشر المنتج', 'Publish product')}
+              {editing ? t('supplierProducts.saveChanges') : t('supplierProducts.publishProduct')}
             </Button>
           </div>
         </div>
@@ -635,12 +635,12 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
             <div role="alertdialog" aria-modal="true" aria-labelledby="pf-discard" className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl space-y-4" onMouseDown={(e) => e.stopPropagation()}>
               <h3 id="pf-discard" className="font-extrabold text-[#06245B] flex items-center gap-2">
                 <AlertTriangle size={18} className="text-amber-500" />
-                {t('تجاهل التغييرات؟', 'Discard changes?')}
+                {t('supplierProducts.discardChanges')}
               </h3>
-              <p className="text-sm text-slate-500">{t('لم تحفظ ما كتبته. لو أغلقت الآن سيضيع.', 'You have not saved what you entered. It will be lost if you close now.')}</p>
+              <p className="text-sm text-slate-500">{t('supplierProducts.youHaveNotSaved')}</p>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={() => setDiscardOpen(false)}>{t('متابعة التعديل', 'Keep editing')}</Button>
-                <Button variant="danger" size="sm" onClick={onClose}>{t('تجاهل وإغلاق', 'Discard')}</Button>
+                <Button variant="outline" size="sm" onClick={() => setDiscardOpen(false)}>{t('supplierProducts.keepEditing')}</Button>
+                <Button variant="danger" size="sm" onClick={onClose}>{t('supplierProducts.discard')}</Button>
               </div>
             </div>
           </div>
@@ -669,9 +669,8 @@ function ProductCardSkeleton() {
 
 export default function SupplierProductsPage() {
   const unitLabel = useUnitLabel()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const t = (ar, en) => (isAr ? ar : en)
   const toast = useToast()
   const queryClient = useQueryClient()
   const { isSupplier, isVerified } = usePermissions()
@@ -739,11 +738,11 @@ export default function SupplierProductsPage() {
   const archiveMutation = useMutation({
     mutationFn: (id) => catalogService.deleteProduct(id),
     onSuccess: () => {
-      toast.info(t('تمت أرشفة المنتج وإزالته من السوق', 'Product archived and unlisted'))
+      toast.info(t('supplierProducts.productArchivedAndUnlisted'))
       setArchiveTarget(null)
       queryClient.invalidateQueries({ queryKey: ['catalog'] })
     },
-    onError: (e) => toast.error(e?.problem?.detail || t('تعذّرت الأرشفة', 'Could not archive the product')),
+    onError: (e) => toast.error(e?.problem?.detail || t('supplierProducts.couldNotArchiveThe')),
   })
 
   const openCreate = (preset = null) => setDrawer((d) => ({ open: true, key: d.key + 1, editing: null, preset }))
@@ -763,7 +762,7 @@ export default function SupplierProductsPage() {
   const closeDrawer = () => setDrawer((d) => ({ ...d, open: false }))
 
   const handleSaved = ({ editing, addAnother, form }) => {
-    toast.success(editing ? t('تم تحديث المنتج', 'Product updated') : t('تم نشر المنتج في السوق', 'Product published to the marketplace'))
+    toast.success(editing ? t('supplierProducts.productUpdated') : t('supplierProducts.productPublishedToThe'))
     if (addAnother) {
       // نحتفظ بالقطاع والوحدة وطريقة التسعير ومهلة التسليم لتسريع إدخال منتجات متشابهة
       openCreate({ categoryId: form.categoryId, unit: form.unit, pricingMode: form.pricingMode, leadTime: form.leadTime })
@@ -781,9 +780,9 @@ export default function SupplierProductsPage() {
   const BackIcon = isAr ? ArrowRight : ArrowLeft
   const truncated = productsData?.totalCount != null && productsData.totalCount > products.length
   const statusTabs = [
-    ['active', t('نشطة', 'Active'), counts.active],
-    ['archived', t('مؤرشفة', 'Archived'), counts.archived],
-    ['all', t('الكل', 'All'), counts.all],
+    ['active', t('supplierProducts.active'), counts.active],
+    ['archived', t('supplierProducts.archived2'), counts.archived],
+    ['all', t('common.all'), counts.all],
   ]
 
   return (
@@ -794,22 +793,19 @@ export default function SupplierProductsPage() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1266D6] text-xs font-bold mb-2">
               <Layers size={14} />
-              <span>{t('إدارة منتجات المورد', 'Supplier products')}</span>
+              <span>{t('supplierProducts.supplierProducts')}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">{t('منتجاتي في السوق', 'My marketplace products')}</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">{t('supplierProducts.myMarketplaceProducts')}</h1>
             <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-              {t(
-                'ما تنشره هنا يظهر للمشترين الموثقين، وهم من يشترون ويفاوضون. حسابك كمورد يعرض ويرد فقط.',
-                'What you publish here is visible to verified buyers, who purchase and negotiate. Your supplier account lists and responds.'
-              )}
+              {t('supplierProducts.whatYouPublishHere')}
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <Button as={Link} to="/marketplace" variant="outline" size="md" icon={<BackIcon size={16} />}>
-              {t('عرض السوق', 'View marketplace')}
+              {t('supplierProducts.viewMarketplace')}
             </Button>
             <Button variant="primary" size="md" icon={<Plus size={18} />} onClick={() => openCreate()} disabled={!isVerified}>
-              {t('منتج جديد', 'New product')}
+              {t('supplierProducts.newProduct')}
             </Button>
           </div>
         </div>
@@ -819,8 +815,8 @@ export default function SupplierProductsPage() {
         <div role="status" className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
           <p>
-            {t('نشر المنتجات متاح بعد توثيق شركتك. ', 'Publishing products is available after your company is verified. ')}
-            <Link to="/onboarding/verification" className="font-bold underline">{t('أكمل التوثيق', 'Complete verification')}</Link>
+            {t('supplierProducts.publishingProductsIsAvailable')}
+            <Link to="/onboarding/verification" className="font-bold underline">{t('supplierProducts.completeVerification')}</Link>
           </p>
         </div>
       )}
@@ -835,18 +831,18 @@ export default function SupplierProductsPage() {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={t('ابحث بالاسم أو كود الصنف...', 'Search by name or SKU...')}
-                aria-label={t('بحث في منتجاتي', 'Search my products')}
+                placeholder={t('supplierProducts.searchByNameOr')}
+                aria-label={t('supplierProducts.searchMyProducts')}
                 className="w-full h-10 ps-9 pe-9 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15"
               />
               {q && (
-                <button type="button" onClick={() => setQ('')} aria-label={t('مسح البحث', 'Clear search')} className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-600">
+                <button type="button" onClick={() => setQ('')} aria-label={t('supplierProducts.clearSearch')} className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-600">
                   <X size={14} />
                 </button>
               )}
             </div>
 
-            <div role="tablist" aria-label={t('حالة المنتج', 'Product status')} className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold shrink-0">
+            <div role="tablist" aria-label={t('supplierProducts.productStatus')} className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold shrink-0">
               {statusTabs.map(([key, label, count]) => (
                 <button
                   key={key}
@@ -862,21 +858,21 @@ export default function SupplierProductsPage() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <select value={pricing} onChange={(e) => setPricing(e.target.value)} aria-label={t('نمط التسعير', 'Pricing mode')} className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none focus:border-[#1266D6]">
-                <option value="all">{t('كل أنماط التسعير', 'All pricing')}</option>
-                <option value="fixed">{t('سعر ثابت', 'Fixed price')}</option>
-                <option value="negotiable">{t('قابل للتفاوض', 'Negotiable')}</option>
+              <select value={pricing} onChange={(e) => setPricing(e.target.value)} aria-label={t('supplierProducts.pricingMode')} className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none focus:border-[#1266D6]">
+                <option value="all">{t('supplierProducts.allPricing')}</option>
+                <option value="fixed">{t('supplierProducts.fixedPrice')}</option>
+                <option value="negotiable">{t('supplierProducts.negotiable')}</option>
               </select>
-              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('الترتيب', 'Sort')} className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none focus:border-[#1266D6]">
-                <option value="newest">{t('الأحدث', 'Newest')}</option>
-                <option value="name">{t('الاسم', 'Name')}</option>
-                <option value="priceAsc">{t('السعر: الأقل أولًا', 'Price: low to high')}</option>
-                <option value="priceDesc">{t('السعر: الأعلى أولًا', 'Price: high to low')}</option>
+              <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('supplierProducts.sort')} className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white outline-none focus:border-[#1266D6]">
+                <option value="newest">{t('supplierProducts.newest')}</option>
+                <option value="name">{t('supplierProducts.name')}</option>
+                <option value="priceAsc">{t('supplierProducts.priceLowToHigh')}</option>
+                <option value="priceDesc">{t('supplierProducts.priceHighToLow')}</option>
               </select>
             </div>
           </div>
           <p className="text-xs text-slate-400" aria-live="polite">
-            {t(`${nf.format(visible.length)} منتج`, `${nf.format(visible.length)} products`)}
+            {t('supplierProducts.countProducts', { count: nf.format(visible.length) })}
           </p>
         </div>
       )}
@@ -889,25 +885,25 @@ export default function SupplierProductsPage() {
       ) : isError ? (
         <div className="bg-white rounded-3xl p-12 border border-red-200 text-center space-y-4">
           <AlertCircle size={36} className="mx-auto text-red-500" />
-          <p className="text-sm text-slate-600">{t('تعذّر تحميل منتجاتك.', 'Could not load your products.')}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>{t('إعادة المحاولة', 'Retry')}</Button>
+          <p className="text-sm text-slate-600">{t('supplierProducts.couldNotLoadYour')}</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>{t('myOffers.retry')}</Button>
         </div>
       ) : products.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 border border-slate-200/80 text-center">
           <EmptyState
             icon={Package}
-            title={t('لم تنشر أي منتجات بعد', 'No products listed yet')}
-            description={t('انشر أول منتج ليظهر للمشترين في السوق الصناعي.', 'Publish your first product so buyers can find it in the marketplace.')}
-            action={isVerified && <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => openCreate()}>{t('نشر أول منتج', 'Publish your first product')}</Button>}
+            title={t('supplierProducts.noProductsListedYet')}
+            description={t('supplierProducts.publishYourFirstProduct2')}
+            action={isVerified && <Button variant="primary" size="sm" icon={<Plus size={16} />} onClick={() => openCreate()}>{t('supplierProducts.publishYourFirstProduct')}</Button>}
           />
         </div>
       ) : visible.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 border border-slate-200/80 text-center">
           <EmptyState
             icon={Search}
-            title={t('لا توجد نتائج', 'No results')}
-            description={t('جرّب تعديل البحث أو الفلاتر.', 'Try adjusting your search or filters.')}
-            action={hasFilters ? <Button variant="outline" size="sm" onClick={resetFilters}>{t('عرض كل المنتجات', 'Show all products')}</Button> : null}
+            title={t('supplierProducts.noResults')}
+            description={t('supplierProducts.tryAdjustingYourSearch')}
+            action={hasFilters ? <Button variant="outline" size="sm" onClick={resetFilters}>{t('supplierProducts.showAllProducts')}</Button> : null}
           />
         </div>
       ) : (
@@ -930,8 +926,8 @@ export default function SupplierProductsPage() {
                       <span className="text-xs font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 truncate">{category}</span>
                     ) : <span />}
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {!active && <Badge variant="navy">{t('مؤرشف', 'Archived')}</Badge>}
-                      <Badge variant={fixed ? 'success' : 'warning'}>{fixed ? t('سعر ثابت', 'Fixed price') : t('قابل للتفاوض', 'Negotiable')}</Badge>
+                      {!active && <Badge variant="navy">{t('supplierProducts.archived')}</Badge>}
+                      <Badge variant={fixed ? 'success' : 'warning'}>{fixed ? t('supplierProducts.fixedPrice') : t('supplierProducts.negotiable')}</Badge>
                     </div>
                   </div>
 
@@ -939,22 +935,22 @@ export default function SupplierProductsPage() {
                   {p.sku && <p className="text-xs font-mono text-slate-400 mt-0.5">SKU: {p.sku}</p>}
 
                   <div className="mt-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500">{fixed ? t('سعر الوحدة', 'Unit price') : t('التسعير', 'Pricing')}</span>
+                    <span className="text-xs text-slate-500">{fixed ? t('quote.compare.unitPrice') : t('supplierProducts.pricing')}</span>
                     {fixed && p.unitPrice != null ? (
                       <span className="font-extrabold text-[#06245B] text-base text-end">
                         {fmt.currency(p.unitPrice, p.currency)}
                         {p.unit && <span className="font-normal text-xs text-slate-400"> / {unitLabel(p.unit)}</span>}
                       </span>
                     ) : (
-                      <span className="text-xs font-bold text-amber-700">{t('السعر عند الطلب', 'Price on request')}</span>
+                      <span className="text-xs font-bold text-amber-700">{t('supplierProducts.priceOnRequest')}</span>
                     )}
                   </div>
 
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[
-                      [t('الحد الأدنى', 'MOQ'), `${nf.format(p.minimumOrderQuantity)} ${unitLabel(p.unit)}`],
-                      [t('المخزون', 'Stock'), p.availableQuantity != null ? `${nf.format(p.availableQuantity)} ${unitLabel(p.unit)}` : '—'],
-                      [t('التسليم', 'Lead time'), p.deliveryLeadTimeDays > 0 ? t(`${p.deliveryLeadTimeDays} يوم`, `${p.deliveryLeadTimeDays} d`) : '—'],
+                      [t('supplierProducts.moq'), `${nf.format(p.minimumOrderQuantity)} ${unitLabel(p.unit)}`],
+                      [t('supplierProducts.stock'), p.availableQuantity != null ? `${nf.format(p.availableQuantity)} ${unitLabel(p.unit)}` : '—'],
+                      [t('supplierProducts.leadTime'), p.deliveryLeadTimeDays > 0 ? t('supplierProducts.deliveryleadtimedaysD', { deliveryLeadTimeDays: p.deliveryLeadTimeDays }) : '—'],
                     ].map(([label, value]) => (
                       <div key={label} className="rounded-xl bg-slate-50 border border-slate-100 py-2 px-1">
                         <dd className="text-xs font-bold text-slate-700 truncate">{value}</dd>
@@ -966,7 +962,7 @@ export default function SupplierProductsPage() {
                   {(noStock || lowStock) && active && (
                     <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                       <AlertTriangle size={13} className="shrink-0" />
-                      {noStock ? t('نفد المخزون', 'Out of stock') : t('المخزون أقل من الحد الأدنى للطلب', 'Stock is below the minimum order')}
+                      {noStock ? t('supplierProducts.outOfStock') : t('supplierProducts.stockIsBelowThe')}
                     </p>
                   )}
 
@@ -975,11 +971,11 @@ export default function SupplierProductsPage() {
 
                 <div className="pt-4 mt-4 border-t border-slate-100 flex items-center gap-2">
                   <Button variant="outline" size="xs" icon={<Edit2 size={13} />} onClick={() => openEdit(p)} className="flex-1">
-                    {t('تعديل', 'Edit')}
+                    {t('common.edit')}
                   </Button>
-                  <Button variant="ghost" size="xs" icon={<Copy size={13} />} onClick={() => duplicate(p)} disabled={!isVerified} aria-label={t('نسخ كمنتج جديد', 'Duplicate as new')} title={t('نسخ كمنتج جديد', 'Duplicate as new')} />
+                  <Button variant="ghost" size="xs" icon={<Copy size={13} />} onClick={() => duplicate(p)} disabled={!isVerified} aria-label={t('supplierProducts.duplicateAsNew')} title={t('supplierProducts.duplicateAsNew')} />
                   {active && (
-                    <Button variant="ghost" size="xs" icon={<Archive size={13} />} onClick={() => setArchiveTarget(p)} aria-label={t('أرشفة', 'Archive')} title={t('أرشفة', 'Archive')} className="text-red-600 hover:bg-red-50" />
+                    <Button variant="ghost" size="xs" icon={<Archive size={13} />} onClick={() => setArchiveTarget(p)} aria-label={t('supplierProducts.archive')} title={t('supplierProducts.archive')} className="text-red-600 hover:bg-red-50" />
                   )}
                 </div>
               </article>
@@ -990,7 +986,7 @@ export default function SupplierProductsPage() {
 
       {truncated && (
         <p className="text-center text-xs text-slate-400">
-          {t(`يتم عرض أحدث ${products.length} منتج.`, `Showing your latest ${products.length} products.`)}
+          {t('supplierProducts.showingYourLatestCount', { count: products.length })}
         </p>
       )}
 
@@ -1013,11 +1009,8 @@ export default function SupplierProductsPage() {
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => archiveMutation.mutate(archiveTarget.id)}
         loading={archiveMutation.isPending}
-        title={t('تأكيد أرشفة المنتج', 'Confirm archive')}
-        message={t(
-          `هل تريد أرشفة "${archiveTarget?.nameAr}"؟ لن يظهر للمشترين في السوق، ولن تتأثر الصفقات الحالية.`,
-          `Archive "${archiveTarget?.nameEn || archiveTarget?.nameAr}"? It will no longer appear to buyers; existing deals are not affected.`
-        )}
+        title={t('supplierProducts.confirmArchive')}
+        message={t('supplierProducts.confirmArchiveMessage', { name: isAr ? archiveTarget?.nameAr : (archiveTarget?.nameEn || archiveTarget?.nameAr) })}
       />
     </div>
   )

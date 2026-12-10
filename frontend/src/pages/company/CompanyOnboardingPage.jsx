@@ -31,24 +31,24 @@ const getCompanySchema = (isAr, t) =>
     legalName: z
       .string()
       .trim()
-      .min(1, isAr ? 'الاسم القانوني مطلوب' : 'Legal name is required')
-      .min(3, isAr ? 'الاسم القانوني يجب ألا يقل عن 3 أحرف' : 'Legal name must be at least 3 characters'),
+      .min(1, t('companyOnboarding.legalNameIsRequired'))
+      .min(3, t('companyOnboarding.legalNameMustBe')),
     tradeName: z
       .string()
       .trim()
-      .min(1, isAr ? 'الاسم التجاري مطلوب' : 'Trade name is required')
-      .min(2, isAr ? 'الاسم التجاري يجب ألا يقل عن حرفين' : 'Trade name must be at least 2 characters'),
+      .min(1, t('companyOnboarding.tradeNameIsRequired'))
+      .min(2, t('companyOnboarding.tradeNameMustBe')),
     industrySector: z
       .string()
       .trim()
-      .min(1, isAr ? 'القطاع الصناعي مطلوب' : 'Industry sector is required'),
-    city: z.string().trim().min(1, isAr ? 'المدينة مطلوبة' : 'City is required'),
-    governorate: z.string().trim().min(1, isAr ? 'المحافظة مطلوبة' : 'Governorate is required'),
+      .min(1, t('companyOnboarding.industrySectorIsRequired')),
+    city: z.string().trim().min(1, t('companyOnboarding.cityIsRequired')),
+    governorate: z.string().trim().min(1, t('companyOnboarding.governorateIsRequired')),
     description: z.string().optional(),
     website: z
       .string()
       .trim()
-      .url(isAr ? 'يجب إدخال رابط صالح (يبدأ بـ https://)' : 'Must be a valid URL (starting with https://)')
+      .url(t('companyOnboarding.mustBeAValid2'))
       .optional()
       .or(z.literal('')),
     // P2 A-11: optional like the commercial register; the format is checked only when a value is entered.
@@ -57,9 +57,7 @@ const getCompanySchema = (isAr, t) =>
       .trim()
       .regex(
         /^(?:\d{3}-\d{3}-\d{3}|\d{9})$/,
-        isAr
-          ? 'الرقم الضريبي المصري يتكون من 9 أرقام (مثال: 123-456-789 أو 123456789)'
-          : 'Egyptian Tax ID must be 9 digits (e.g. 123-456-789 or 123456789)'
+        t('companyOnboarding.egyptianTaxIdMust')
       )
       .or(z.literal(''))
       .optional(),
@@ -73,34 +71,32 @@ const getCompanySchema = (isAr, t) =>
     corporateEmail: z
       .string()
       .trim()
-      .min(1, isAr ? 'البريد الرسمي مطلوب' : 'Corporate email is required')
-      .email(isAr ? 'صيغة البريد الإلكتروني غير صحيحة' : 'Invalid corporate email address'),
+      .min(1, t('companyOnboarding.corporateEmailIsRequired'))
+      .email(t('companyOnboarding.invalidCorporateEmailAddress')),
     corporatePhone: z
       .string()
       .trim()
-      .min(1, isAr ? 'رقم الهاتف مطلوب' : 'Corporate phone is required')
+      .min(1, t('companyOnboarding.corporatePhoneIsRequired'))
       .refine(
         (val) => EGYPT_PHONE_REGEX.test(val.replace(/\s+/g, '')),
-        isAr
-          ? 'رقم الهاتف يجب أن يكون رقم مصري صالح (مثال: 01012345678 أو +201012345678)'
-          : 'Must be a valid Egyptian mobile number (e.g. 01012345678 or +201012345678)'
+        t('companyOnboarding.mustBeAValid')
       ),
     addressLine1: z
       .string()
       .trim()
-      .min(1, isAr ? 'العنوان مطلوب' : 'Address is required')
-      .min(5, isAr ? 'العنوان يجب ألا يقل عن 5 أحرف' : 'Address line 1 must be at least 5 characters'),
+      .min(1, t('companyOnboarding.addressIsRequired'))
+      .min(5, t('companyOnboarding.addressLine1Must')),
     addressLine2: z.string().optional(),
     postalCode: z.string().optional(),
   })
 
 const commonSectors = [
-  { ar: 'حديد وصلب ومعادن', en: 'Steel & Metallurgy' },
-  { ar: 'كيماويات وبتروكيماويات', en: 'Industrial Chemicals' },
-  { ar: 'بوليمرات ولدائن', en: 'Polymers & Plastics' },
-  { ar: 'تعبئة وتغليف وورق', en: 'Packaging & Paper' },
-  { ar: 'غزل ونسيج وألياف', en: 'Textiles & Fibers' },
-  { ar: 'تعدين ومواد بناء', en: 'Mining & Construction' },
+  { key: 'companyOnboarding.sector.steel' },
+  { key: 'companyOnboarding.sector.chemicals' },
+  { key: 'companyOnboarding.sector.polymers' },
+  { key: 'companyOnboarding.sector.packaging' },
+  { key: 'companyOnboarding.sector.textiles' },
+  { key: 'companyOnboarding.sector.mining' },
 ]
 
 export default function CompanyOnboardingPage() {
@@ -155,13 +151,11 @@ export default function CompanyOnboardingPage() {
       const user = await authService.me()
       setUser(user)
       toast.success(
-        isAr
-          ? 'تم تسجيل بيانات الشركة بنجاح! يرجى رفع المستندات الرسمية للاعتماد.'
-          : 'Company registered successfully! Please upload verification documents.',
+        t('companyOnboarding.companyRegisteredSuccessfullyPlease'),
       )
       navigate('/onboarding/verification')
     } catch (err) {
-      toast.error(err?.problem?.detail || (isAr ? 'فشل تسجيل الشركة. يرجى مراجعة البيانات.' : 'Failed to register company.'))
+      toast.error(err?.problem?.detail || (t('companyOnboarding.failedToRegisterCompany')))
     } finally {
       setIsLoading(false)
     }
@@ -182,7 +176,7 @@ export default function CompanyOnboardingPage() {
               <CheckCircle2 size={18} />
             </div>
             <span className="text-[11px] font-bold text-emerald-700">
-              {isAr ? 'الحساب الشخصي' : 'Account'}
+              {t('companyOnboarding.account')}
             </span>
           </div>
 
@@ -192,7 +186,7 @@ export default function CompanyOnboardingPage() {
               2
             </div>
             <span className="text-[11px] font-extrabold text-[#06245B]">
-              {isAr ? 'بيانات الشركة' : 'Company Profile'}
+              {t('companyOnboarding.companyProfile')}
             </span>
           </div>
 
@@ -202,7 +196,7 @@ export default function CompanyOnboardingPage() {
               3
             </div>
             <span className="text-[11px] font-medium text-slate-400">
-              {isAr ? 'التدقيق القانوني' : 'Verification'}
+              {t('companyOnboarding.verification')}
             </span>
           </div>
         </div>
@@ -226,41 +220,39 @@ export default function CompanyOnboardingPage() {
             <Sparkles size={13} />
             <span>
               {userIntent === 'buyer'
-                ? isAr ? 'إعداد ملف المصنع / المشتري' : 'Factory / Buyer Profile Setup'
+                ? t('companyOnboarding.factoryBuyerProfileSetup')
                 : userIntent === 'supplier'
-                ? isAr ? 'إعداد ملف المورد / الموزع' : 'Supplier / Distributor Profile Setup'
-                : isAr ? 'إعداد ملف المنشأة الصناعية المزدوجة' : 'Dual Enterprise Profile Setup'}
+                ? t('companyOnboarding.supplierDistributorProfileSetup')
+                : t('companyOnboarding.dualEnterpriseProfileSetup')}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             {[
-              { id: 'buyer', labelAr: 'مشتري / مصنع', labelEn: 'Buyer / Factory' },
-              { id: 'supplier', labelAr: 'مورّد خامات', labelEn: 'Supplier' },
-            ].map((t) => (
+              { id: 'buyer', labelKey: 'companyOnboarding.intent.buyer' },
+              { id: 'supplier', labelKey: 'companyOnboarding.intent.supplier' },
+            ].map((intent) => (
               <button
-                key={t.id}
+                key={intent.id}
                 type="button"
                 onClick={() => {
-                  setUserIntent(t.id)
-                  localStorage.setItem('dz_user_intent', t.id)
+                  setUserIntent(intent.id)
+                  localStorage.setItem('dz_user_intent', intent.id)
                 }}
                 className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${
-                  userIntent === t.id
+                  userIntent === intent.id
                     ? 'bg-[#00D9F5] text-[#06245B] shadow-sm font-extrabold'
                     : 'bg-white/10 hover:bg-white/20 text-white'
                 }`}
               >
-                {isAr ? t.labelAr : t.labelEn}
+                {t(intent.labelKey)}
               </button>
             ))}
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold">
-            {isAr ? 'سجّل بيانات شركتك' : 'Register your company'}
+            {t('companyOnboarding.registerYourCompany')}
           </h1>
           <p className="text-xs text-slate-200 mt-1">
-            {isAr
-              ? 'بيانات السجل والبطاقة الضريبية بتفضل سرية، ومش بتظهر للطرف التاني.'
-              : 'Your register and tax details stay private and are not shown to the other party.'}
+            {t('companyOnboarding.yourRegisterAndTax')}
           </p>
         </div>
       </div>
@@ -275,7 +267,7 @@ export default function CompanyOnboardingPage() {
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
               <Building2 size={18} className="text-[#1266D6]" />
               <h2 className="text-base font-extrabold text-[#06245B]">
-                {isAr ? '1. الهوية التجارية للشركة' : '1. Corporate Identity'}
+                {t('companyOnboarding.1CorporateIdentity')}
               </h2>
             </div>
 
@@ -283,14 +275,14 @@ export default function CompanyOnboardingPage() {
               <Input
                 {...register('legalName')}
                 label={t('company.legalName')}
-                placeholder={isAr ? 'شركة الأهرام للصناعات الكيماوية ش.م.م' : 'Al-Ahram Industrial Chemicals S.A.E'}
+                placeholder={t('companyOnboarding.alAhramIndustrialChemicals')}
                 error={errors.legalName?.message}
                 required
               />
               <Input
                 {...register('tradeName')}
                 label={t('company.tradeName')}
-                placeholder={isAr ? 'الأهرام كيم' : 'Ahram Chem'}
+                placeholder={t('companyOnboarding.ahramChem')}
                 error={errors.tradeName?.message}
                 required
               />
@@ -301,17 +293,17 @@ export default function CompanyOnboardingPage() {
               <Input
                 {...register('industrySector')}
                 label={t('company.sector')}
-                placeholder={isAr ? 'حدد القطاع الصناعي (مثال: كيماويات)' : 'Select or type sector (e.g. Metallurgy)'}
+                placeholder={t('companyOnboarding.selectOrTypeSector')}
                 error={errors.industrySector?.message}
                 required
               />
 
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] text-slate-400 me-1">
-                  {isAr ? 'اقتراحات شائعة:' : 'Quick Select:'}
+                  {t('companyOnboarding.quickSelect')}
                 </span>
                 {commonSectors.map((sec, i) => {
-                  const val = isAr ? sec.ar : sec.en
+                  const val = t(sec.key)
                   const isSelected = currentSector === val
 
                   return (
@@ -338,7 +330,7 @@ export default function CompanyOnboardingPage() {
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
               <FileText size={18} className="text-[#1266D6]" />
               <h2 className="text-base font-extrabold text-[#06245B]">
-                {isAr ? '2. بيانات السجل التجاري والبطاقة الضريبية' : '2. Legal Tax & Commercial Identifiers'}
+                {t('companyOnboarding.2LegalTaxCommercial')}
               </h2>
             </div>
 
@@ -365,7 +357,7 @@ export default function CompanyOnboardingPage() {
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
               <MapPin size={18} className="text-[#1266D6]" />
               <h2 className="text-base font-extrabold text-[#06245B]">
-                {isAr ? '3. المقر الرئيسي والعنوان الصناعي' : '3. Industrial Address & Location'}
+                {t('companyOnboarding.3IndustrialAddressLocation')}
               </h2>
             </div>
 
@@ -379,7 +371,7 @@ export default function CompanyOnboardingPage() {
                   {...register('governorate')}
                   className={`h-11 px-3 rounded-xl border text-sm bg-white ${errors.governorate ? 'border-red-400 ring-1 ring-red-300' : 'border-slate-300'}`}
                 >
-                  <option value="">{isAr ? 'اختر المحافظة...' : 'Select Governorate...'}</option>
+                  <option value="">{t('companyOnboarding.selectGovernorate')}</option>
                   {governorateOptions.map((g) => (
                     <option key={g.key} value={g.value}>
                       {g.label}
@@ -393,7 +385,7 @@ export default function CompanyOnboardingPage() {
               <Input
                 {...register('city')}
                 label={t('company.city')}
-                placeholder={isAr ? 'العاشر من رمضان' : '10th of Ramadan'}
+                placeholder={t('companyOnboarding.10thOfRamadan')}
                 error={errors.city?.message}
                 required
               />
@@ -402,7 +394,7 @@ export default function CompanyOnboardingPage() {
             <Input
               {...register('addressLine1')}
               label={t('company.address')}
-              placeholder={isAr ? 'المنطقة الصناعية الثالثة، مجمع المصانع، مصنع رقم 14' : 'Industrial Zone B3, Block 14'}
+              placeholder={t('companyOnboarding.industrialZoneB3Block')}
               error={errors.addressLine1?.message}
               required
             />
@@ -413,7 +405,7 @@ export default function CompanyOnboardingPage() {
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
               <Mail size={18} className="text-[#1266D6]" />
               <h2 className="text-base font-extrabold text-[#06245B]">
-                {isAr ? '4. قنوات الاتصال الرسمية للشركة' : '4. Corporate Communications'}
+                {t('companyOnboarding.4CorporateCommunications')}
               </h2>
             </div>
 
@@ -451,7 +443,7 @@ export default function CompanyOnboardingPage() {
               <Textarea
                 {...register('description')}
                 label={t('company.description')}
-                placeholder={isAr ? 'نبذة عن الطاقة الإنتاجية أو مجالات التوريد والتوزيع...' : 'Overview of manufacturing capacity or distribution specialties...'}
+                placeholder={t('companyOnboarding.overviewOfManufacturingCapacity')}
                 rows={3}
               />
             </div>
@@ -466,7 +458,7 @@ export default function CompanyOnboardingPage() {
               loading={isLoading}
               className="w-full sm:w-auto font-bold shadow-lg shadow-cyan-500/25 px-8"
             >
-              {isAr ? 'حفظ ومتابعة رفع المستندات' : 'Save & Proceed to Documents'}
+              {t('companyOnboarding.saveProceedToDocuments')}
             </Button>
           </div>
         </form>

@@ -73,10 +73,10 @@ export default function SupplierDirectoryPage() {
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold mb-3">
             <ShieldCheck size={14} className="text-emerald-400" />
-            <span>{isAr ? 'موردين موثّقين' : 'Verified suppliers'}</span>
+            <span>{tx('supplierDirectory.verifiedSuppliers')}</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-            {isAr ? 'دليل الموردين' : 'Supplier directory'}
+            {tx('supplierDirectory.supplierDirectory')}
           </h1>
           <p className="text-sm md:text-base text-blue-100/90 mt-2 leading-relaxed">
             {tx('suppliers.directory.subtitle')}
@@ -100,9 +100,7 @@ export default function SupplierDirectoryPage() {
               setPageNumber(1)
             }}
             placeholder={
-              isAr
-                ? 'بحث باسم المصنع، الخامة، النشاط...'
-                : 'Search by company, material, activity...'
+              tx('supplierDirectory.searchByCompanyMaterial')
             }
             className="w-full ps-10 pe-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1266D6] focus:bg-white transition-all"
           />
@@ -121,7 +119,7 @@ export default function SupplierDirectoryPage() {
               }}
               className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
             >
-              <option value="">{isAr ? 'جميع القطاعات الصناعية' : 'All Industries'}</option>
+              <option value="">{tx('supplierDirectory.allIndustries')}</option>
               {sectors.map((sec) => (
                 <option key={sec.code} value={sec.code}>
                   {sec.name}{sec.isOpen ? '' : ` (${tx('sector.comingSoon')})`}
@@ -141,7 +139,7 @@ export default function SupplierDirectoryPage() {
               }}
               className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
             >
-              <option value="">{isAr ? 'جميع المحافظات' : 'All Governorates'}</option>
+              <option value="">{tx('supplierDirectory.allGovernorates')}</option>
               {governorates.map((gov) => (
                 <option key={gov.value} value={gov.value}>
                   {gov.label}
@@ -151,7 +149,7 @@ export default function SupplierDirectoryPage() {
           </div>
 
           <span className="text-xs text-slate-400 font-mono">
-            {data?.totalCount ?? suppliers.length} {isAr ? 'مورد' : 'suppliers'}
+            {data?.totalCount ?? suppliers.length} {tx('supplierDirectory.suppliers')}
           </span>
         </div>
       </div>
@@ -165,7 +163,7 @@ export default function SupplierDirectoryPage() {
             <AlertCircle className="text-red-500 shrink-0" size={20} />
             <div>
               <p className="text-xs font-bold text-red-900">
-                {isAr ? 'تعذر تحميل دليل الموردين' : 'Failed to load supplier directory'}
+                {tx('supplierDirectory.failedToLoadSupplier')}
               </p>
               <p className="text-[11px] text-red-700 mt-0.5">
                 {error?.problem?.detail || error?.message}
@@ -173,7 +171,7 @@ export default function SupplierDirectoryPage() {
             </div>
           </div>
           <Button size="xs" variant="outline" onClick={() => refetch()}>
-            {isAr ? 'إعادة المحاولة' : 'Retry'}
+            {tx('myOffers.retry')}
           </Button>
         </div>
       )}
@@ -185,11 +183,9 @@ export default function SupplierDirectoryPage() {
       {!sectorClosed && !isLoading && !error && suppliers.length === 0 && (
         <EmptyState
           icon={Building2}
-          title={isAr ? 'لا يوجد موردون يطابقون معايير البحث' : 'No Suppliers Found'}
+          title={tx('supplierDirectory.noSuppliersFound')}
           description={
-            isAr
-              ? 'جرّب تعديل مصطلحات البحث أو اختيار قطاع صناعي أو محافظة مختلفة.'
-              : 'Try adjusting your search criteria or resetting the industry and governorate filters.'
+            tx('supplierDirectory.tryAdjustingYourSearch')
           }
           action={
             <Button
@@ -202,7 +198,7 @@ export default function SupplierDirectoryPage() {
                 setPageNumber(1)
               }}
             >
-              {isAr ? 'إعادة ضبط الفلاتر' : 'Reset Filters'}
+              {tx('supplierDirectory.resetFilters')}
             </Button>
           }
         />
@@ -274,19 +270,19 @@ export default function SupplierDirectoryPage() {
                           <span>{supplier.averageRating}</span>
                         </span>
                         <span className="text-slate-400 text-[11px]">
-                          ({supplier.reviewCount} {isAr ? 'تقييم' : 'reviews'})
+                          ({supplier.reviewCount} {tx('supplierDirectory.reviews')})
                         </span>
                       </>
                     ) : (
                       <span className="text-slate-400 text-[11px] font-medium">
-                        {isAr ? 'اتوثّق حديثاً' : 'Recently verified'}
+                        {tx('companyProfile.recentlyVerified')}
                       </span>
                     )}
                   </div>
 
                   {/* View Profile Action */}
                   <span className="text-xs font-semibold text-[#1266D6] flex items-center gap-1 group-hover:underline">
-                    <span>{isAr ? 'الملف التجاري' : 'Profile'}</span>
+                    <span>{tx('supplierDirectory.profile')}</span>
                     {isAr ? <ArrowLeft size={13} /> : <ArrowRight size={13} />}
                   </span>
                 </div>
@@ -304,10 +300,10 @@ export default function SupplierDirectoryPage() {
                 disabled={pageNumber <= 1}
                 onClick={() => setPageNumber((p) => p - 1)}
               >
-                {isAr ? 'السابق' : 'Previous'}
+                {tx('common.previous')}
               </Button>
               <span className="text-xs text-slate-500 font-mono">
-                {isAr ? `${pageNumber} من ${data.totalPages}` : `${pageNumber} / ${data.totalPages}`}
+                {tx('myOffers.pagenumberTotalpages', { pageNumber, totalPages: data.totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -316,7 +312,7 @@ export default function SupplierDirectoryPage() {
                 disabled={pageNumber >= data.totalPages}
                 onClick={() => setPageNumber((p) => p + 1)}
               >
-                {isAr ? 'التالي' : 'Next'}
+                {tx('common.next')}
               </Button>
             </div>
           )}

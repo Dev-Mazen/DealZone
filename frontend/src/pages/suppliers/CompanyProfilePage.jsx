@@ -91,15 +91,13 @@ export default function CompanyProfilePage() {
           <AlertCircle size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'الملف التجاري غير متاح' : 'Company Profile Not Available'}
+          {t('companyProfile.companyProfileNotAvailable')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6">
-          {isAr
-            ? 'الشركة دي مش موثّقة أو مش متاحة للعرض دلوقتي.'
-            : 'This company is not verified or is not available to view right now.'}
+          {t('companyProfile.thisCompanyIsNot')}
         </p>
         <Button as={Link} to="/suppliers" variant="primary" size="md">
-          {isAr ? 'العودة لدليل الموردين' : 'Back to Supplier Directory'}
+          {t('companyProfile.backToSupplierDirectory')}
         </Button>
       </div>
     )
@@ -118,7 +116,7 @@ export default function CompanyProfilePage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1266D6] hover:underline"
         >
           {isAr ? <ArrowRight size={14} /> : <ArrowLeft size={14} />}
-          <span>{isBuyerEntity ? (isAr ? 'العودة لطلبات التوريد' : 'Back to RFQs') : (isAr ? 'العودة لدليل الموردين' : 'Back to suppliers')}</span>
+          <span>{isBuyerEntity ? (t('companyProfile.backToRfqs')) : (t('companyProfile.backToSuppliers'))}</span>
         </Link>
       </div>
 
@@ -158,7 +156,7 @@ export default function CompanyProfilePage() {
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">
                   <Calendar size={12} />
-                  <span>{isAr ? 'عضو منذ: ' : 'Member since: '} {formatDate(profile.memberSinceUtc)}</span>
+                  <span>{t('companyProfile.memberSince')} {formatDate(profile.memberSinceUtc)}</span>
                 </span>
               </div>
             </div>
@@ -174,7 +172,7 @@ export default function CompanyProfilePage() {
                 size="md"
                 icon={<FileText size={16} />}
               >
-                {isAr ? 'طلب عرض سعر من هذا المورّد' : 'Request Quote from Supplier'}
+                {t('companyProfile.requestQuoteFromSupplier')}
               </Button>
             </div>
           )}
@@ -188,11 +186,9 @@ export default function CompanyProfilePage() {
           {/* Card 1: Business Overview */}
           <Card>
             <CardHeader
-              title={isAr ? 'نبذة عن المنشأة والنشاط' : 'Enterprise Overview'}
+              title={t('companyProfile.enterpriseOverview')}
               subtitle={
-                isAr
-                  ? 'مجال العمل والتخصص والقدرات'
-                  : 'Core capabilities, manufacturing focus, and supply scope'
+                t('companyProfile.coreCapabilitiesManufacturingFocus')
               }
             />
 
@@ -200,7 +196,7 @@ export default function CompanyProfilePage() {
               <p>
                 {profile.description || (
                   <span className="text-slate-400 italic">
-                    {isAr ? 'لا يوجد وصف مضاف حتى الآن.' : 'No description provided.'}
+                    {t('companyProfile.noDescriptionProvided')}
                   </span>
                 )}
               </p>
@@ -208,7 +204,7 @@ export default function CompanyProfilePage() {
               {profile.website && (
                 <div className="pt-3 border-t border-slate-100 flex items-center gap-2 text-xs">
                   <Globe size={14} className="text-slate-400" />
-                  <span className="text-slate-500">{isAr ? 'الموقع الإلكتروني الرسمي:' : 'Website:'}</span>
+                  <span className="text-slate-500">{t('companyProfile.website')}</span>
                   <a
                     href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`}
                     target="_blank"
@@ -227,11 +223,9 @@ export default function CompanyProfilePage() {
           {isSupplierEntity && showCatalog && (
             <Card>
               <CardHeader
-                title={isAr ? 'المنتجات المعروضة في السوق' : 'Active Listed Products'}
+                title={t('companyProfile.activeListedProducts')}
                 subtitle={
-                  isAr
-                    ? 'الخامات والمنتجات الصناعية المتوفرة للتوريد المباشر أو التفاوض'
-                    : 'Real-time available catalog products from this verified supplier'
+                  t('companyProfile.realTimeAvailableCatalog')
                 }
               />
 
@@ -241,12 +235,10 @@ export default function CompanyProfilePage() {
                 <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-100 p-6">
                   <Package size={32} className="text-slate-300 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-[#06245B]">
-                    {isAr ? 'لا توجد منتجات معروضة حالياً' : 'No Listed Products Currently'}
+                    {t('companyProfile.noListedProductsCurrently')}
                   </p>
                   <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                    {isAr
-                      ? 'لم يقم هذا المورد بإضافة منتجات متاحة للشراء المباشر حالياً، يمكنك طلب عرض سعر مخصص عبر زر طلب السعر أعلاه.'
-                      : 'This supplier currently has no fixed-price inventory listed. You can request a custom quote via Request Quote.'}
+                    {t('companyProfile.thisSupplierCurrentlyHas')}
                   </p>
                 </div>
               ) : (
@@ -277,10 +269,10 @@ export default function CompanyProfilePage() {
 
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                         <div>
-                          <span className="text-xs text-slate-400 block">{isAr ? 'السعر:' : 'Price:'}</span>
+                          <span className="text-xs text-slate-400 block">{t('companyProfile.price')}</span>
                           <span className="text-sm font-extrabold text-[#06245B]">
                             {p.pricingMode === 2
-                              ? (isAr ? 'قابل للتفاوض' : 'Negotiable')
+                              ? (t('supplierProducts.negotiable'))
                               : `${formatCurrency(p.unitPrice, isAr ? 'ar' : 'en', undefined, p.currency)} / ${unitLabel(p.unit)}`}
                           </span>
                         </div>
@@ -291,7 +283,7 @@ export default function CompanyProfilePage() {
                           size="sm"
                           className="text-xs"
                         >
-                          {isAr ? 'عرض بالسوق' : 'View'}
+                          {t('companyProfile.view')}
                         </Button>
                       </div>
                     </div>
@@ -305,11 +297,9 @@ export default function CompanyProfilePage() {
           {isBuyerEntity && (
             <Card>
               <CardHeader
-                title={isAr ? 'طلبات التوريد المفتوحة' : 'Open Public RFQs'}
+                title={t('companyProfile.openPublicRfqs')}
                 subtitle={
-                  isAr
-                    ? 'طلبات عروض الأسعار العامة المتاحة حالياً للموردين لتقديم عروضهم'
-                    : 'Public requests for quotation currently open for supplier offers'
+                  t('companyProfile.publicRequestsForQuotation')
                 }
               />
 
@@ -317,7 +307,7 @@ export default function CompanyProfilePage() {
                 <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-100 p-6">
                   <FileText size={32} className="text-slate-300 mx-auto mb-2" />
                   <p className="text-sm font-semibold text-[#06245B]">
-                    {isAr ? 'لا توجد طلبات توريد عامة مفتوحة حالياً' : 'No Open Public RFQs Currently'}
+                    {t('companyProfile.noOpenPublicRfqs')}
                   </p>
                 </div>
               ) : (
@@ -338,12 +328,12 @@ export default function CompanyProfilePage() {
                             </span>
                           )}
                           <span className="text-[10px] text-slate-400">
-                            {isAr ? `${rfq.itemCount} بنود` : `${rfq.itemCount} items`}
+                            {t('companyProfile.itemcountItems', { itemCount: rfq.itemCount })}
                           </span>
                         </div>
                         <h4 className="font-bold text-sm text-[#06245B]">{rfq.title}</h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {isAr ? `ينتهي في: ${formatDate(rfq.closingDateUtc)}` : `Closes: ${formatDate(rfq.closingDateUtc)}`}
+                          {t('companyProfile.closesClosingdateutc', { closingDateUtc: formatDate(rfq.closingDateUtc) })}
                         </p>
                       </div>
                       <Button
@@ -352,7 +342,7 @@ export default function CompanyProfilePage() {
                         variant="outline"
                         size="sm"
                       >
-                        {isAr ? 'عرض الطلب' : 'View RFQ'}
+                        {t('companyProfile.viewRfq')}
                       </Button>
                     </div>
                   ))}
@@ -364,11 +354,9 @@ export default function CompanyProfilePage() {
           {/* Card 3: Commercial Reviews */}
           <Card>
             <CardHeader
-              title={isAr ? 'تقييمات الصفقات المبرمة' : 'Commercial Deal Reviews'}
+              title={t('companyProfile.commercialDealReviews')}
               subtitle={
-                isAr
-                  ? 'تقييمات فعلية من المصانع والشركات المتعاقدة بعد إتمام عمليات الاستلام والشحن'
-                  : 'Authentic reviews from counterparties following completed deal execution'
+                t('companyProfile.authenticReviewsFromCounterparties')
               }
             />
 
@@ -378,12 +366,10 @@ export default function CompanyProfilePage() {
               <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-100 p-6">
                 <Star size={32} className="text-slate-300 mx-auto mb-2" />
                 <p className="text-sm font-semibold text-[#06245B]">
-                  {isAr ? 'لا توجد تقييمات مسجلة حتى الآن' : 'No Commercial Reviews Yet'}
+                  {t('companyProfile.noCommercialReviewsYet')}
                 </p>
                 <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                  {isAr
-                    ? 'يتم إصدار التقييمات حصرياً عبر المنصة بعد تأكيد إتمام الصفقات واستلام الشحنات المطابقة للمواصفات.'
-                    : 'Reviews can only be submitted after atomic completion of agreed deals and delivery verification.'}
+                  {t('companyProfile.reviewsCanOnlyBe')}
                 </p>
               </div>
             ) : (
@@ -437,7 +423,7 @@ export default function CompanyProfilePage() {
         <div className="space-y-6">
           {/* Reputation Summary Card */}
           <Card>
-            <CardHeader title={isAr ? 'مؤشر السمعة والتقييم' : 'Reputation Score'} />
+            <CardHeader title={t('companyProfile.reputationScore')} />
 
             <div className="text-center py-4">
               {profile.reviewCount > 0 ? (
@@ -459,9 +445,7 @@ export default function CompanyProfilePage() {
                     ))}
                   </div>
                   <p className="text-xs text-slate-500">
-                    {isAr
-                      ? `بناءً على ${profile.reviewCount} تقييم من صفقات مكتملة`
-                      : `Based on ${profile.reviewCount} verified deal reviews`}
+                    {t('companyProfile.basedOnReviewcountVerified', { reviewCount: profile.reviewCount })}
                   </p>
                 </>
               ) : (
@@ -470,12 +454,10 @@ export default function CompanyProfilePage() {
                     <ShieldCheck size={24} />
                   </div>
                   <p className="text-sm font-bold text-[#06245B]">
-                    {isAr ? 'اتوثّق حديثاً' : 'Recently verified'}
+                    {t('companyProfile.recentlyVerified')}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {isAr
-                      ? 'تم التحقق من الوثائق القانونية وجاهز للتعاقد'
-                      : 'Legal credentials verified and ready for contract execution'}
+                    {t('companyProfile.legalCredentialsVerifiedAnd')}
                   </p>
                 </div>
               )}
@@ -505,26 +487,26 @@ export default function CompanyProfilePage() {
 
           {/* Commercial Capability Card */}
           <Card>
-            <CardHeader title={isAr ? 'النشاط التجاري' : 'Trading Scope'} />
+            <CardHeader title={t('companyProfile.tradingScope')} />
             <div className="space-y-3 text-xs">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
-                <span className="text-slate-500">{isAr ? 'نوع المنشأة:' : 'Entity Type:'}</span>
+                <span className="text-slate-500">{t('companyProfile.entityType')}</span>
                 <strong className="text-[#06245B]">
                   {profile.companyType === 'Supplier'
-                    ? isAr ? 'مورد خامات صناعية' : 'Raw Materials Supplier'
-                    : isAr ? 'مصنع مشتري' : 'Buyer Manufacturer'}
+                    ? t('companyProfile.rawMaterialsSupplier')
+                    : t('companyProfile.buyerManufacturer')}
                 </strong>
               </div>
 
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
-                <span className="text-slate-500">{isAr ? 'القطاع الأساسي:' : 'Primary Sector:'}</span>
+                <span className="text-slate-500">{t('companyProfile.primarySector')}</span>
                 <strong className="text-[#06245B] truncate max-w-[150px]">
                   {sectorLabel(profile.industrySector)}
                 </strong>
               </div>
 
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
-                <span className="text-slate-500">{isAr ? 'المقر المسجل:' : 'Location:'}</span>
+                <span className="text-slate-500">{t('companyProfile.location')}</span>
                 <strong className="text-[#06245B] truncate max-w-[150px]">
                   {profile.city}, {govLabel(profile.governorate)}
                 </strong>
@@ -532,7 +514,7 @@ export default function CompanyProfilePage() {
 
               {profile.sectorsSourced && profile.sectorsSourced.length > 0 && (
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1.5">
-                  <span className="text-slate-500 block text-[11px]">{isAr ? 'القطاعات المطلوبة:' : 'Sectors Sourced:'}</span>
+                  <span className="text-slate-500 block text-[11px]">{t('companyProfile.sectorsSourced')}</span>
                   <div className="flex flex-wrap gap-1">
                     {profile.sectorsSourced.map((s, idx) => (
                       <span key={idx} className="bg-blue-50 text-[#1266D6] text-[10px] font-semibold px-2 py-0.5 rounded">
@@ -545,7 +527,7 @@ export default function CompanyProfilePage() {
 
               {profile.publishedRfqCount > 0 && (
                 <div className="bg-blue-50/60 p-3 rounded-xl border border-blue-100 flex justify-between items-center">
-                  <span className="text-slate-600">{isAr ? 'طلبات التوريد المنشورة:' : 'Active RFQs:'}</span>
+                  <span className="text-slate-600">{t('companyProfile.activeRfqs')}</span>
                   <strong className="text-[#1266D6] font-bold">
                     {profile.publishedRfqCount}
                   </strong>
@@ -564,7 +546,7 @@ export default function CompanyProfilePage() {
 
               {profile.completedDealCount > 0 && (
                 <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 flex justify-between items-center">
-                  <span className="text-slate-600">{isAr ? 'الصفقات التجارية المنجزة:' : 'Completed Deals:'}</span>
+                  <span className="text-slate-600">{t('companyProfile.completedDeals')}</span>
                   <strong className="text-emerald-700 font-bold">
                     {profile.completedDealCount}
                   </strong>

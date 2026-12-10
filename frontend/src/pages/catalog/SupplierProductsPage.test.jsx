@@ -5,8 +5,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { catalogService } from '../../shared/api/services/catalogService'
 import SupplierProductsPage from './SupplierProductsPage'
 
-const locale = vi.hoisted(() => ({ language: 'en', t: (k) => k }))
-vi.mock('../../hooks/useTranslation', async (importOriginal) => ({ ...(await importOriginal()), useTranslation: () => locale }))
+const locale = vi.hoisted(() => ({ language: 'en' }))
+vi.mock('../../hooks/useTranslation', async (importOriginal) => {
+  const actual = await importOriginal()
+  // Real translations, language switched by the test (the page now reads every text from the i18n file).
+  const t = (key, params) => {
+    let text = actual.getTranslation(key, locale.language)
+    Object.entries(params || {}).forEach(([k, v]) => { text = text.replace(new RegExp(`\{${k}\}`, 'g'), String(v)) })
+    return text
+  }
+  return { ...actual, useTranslation: () => ({ language: locale.language, isRtl: locale.language === 'ar', t }) }
+})
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => ({ isSupplier: true, isVerified: true }) }))
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('../../store/authStore', () => ({ useAuthStore: selector => selector({

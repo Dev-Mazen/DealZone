@@ -32,38 +32,18 @@ import { formatDate } from '../../utils/format'
 const ROLE_OPTIONS = [
   {
     value: 'Owner',
-    labelEn: 'Owner',
-    labelAr: 'مالك المنشأة',
-    descEn: 'Full control over the company, its orders and its team.',
-    descAr: 'صلاحيات كاملة على الشركة وطلباتها وفريق العمل.',
   },
   {
     value: 'Admin',
-    labelEn: 'Admin',
-    labelAr: 'مسؤول إداري',
-    descEn: 'Can manage team members, update company details, and supervise commercial deals.',
-    descAr: 'إدارة أعضاء الفريق وتحديث بيانات الشركة والموافقة على العمليات التجارية.',
   },
   {
     value: 'ProcurementManager',
-    labelEn: 'Procurement Manager',
-    labelAr: 'مدير المشتريات',
-    descEn: 'Authorized to publish RFQs, review incoming proposals, and accept supplier quotes.',
-    descAr: 'إصدار ونشر طلبات عروض الأسعار، مراجعة عروض الموردين وقبولها.',
   },
   {
     value: 'SalesManager',
-    labelEn: 'Sales Manager',
-    labelAr: 'مدير المبيعات',
-    descEn: 'Authorized to submit quotations on open RFQs and manage dispatch milestones.',
-    descAr: 'تقديم عروض الأسعار في طلبات السوق المفتوحة ومتابعة مواعيد التوريد والشحن.',
   },
   {
     value: 'Member',
-    labelEn: 'Member',
-    labelAr: 'عضو فريق',
-    descEn: 'Read-only visibility into company deals, catalog items, and shipment tracking.',
-    descAr: 'اطلاع عام على الصفقات والشحنات وبيانات المنشأة دون صلاحيات تعاقدية.',
   },
 ]
 
@@ -76,7 +56,7 @@ const roleBadgeVariant = {
 }
 
 export default function CompanyMembersTab() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const qc = useQueryClient()
@@ -103,7 +83,7 @@ export default function CompanyMembersTab() {
   const addMutation = useMutation({
     mutationFn: (data) => companyService.addMember(data),
     onSuccess: () => {
-      toast.success(isAr ? 'تمت إضافة عضو الفريق بنجاح' : 'Team member added successfully')
+      toast.success(t('companyMembers.teamMemberAddedSuccessfully'))
       setIsAddModalOpen(false)
       setAddEmail('')
       setAddRole('Member')
@@ -111,7 +91,7 @@ export default function CompanyMembersTab() {
       qc.invalidateQueries({ queryKey: ['company', 'members'] })
     },
     onError: (err) => {
-      const msg = err?.problem?.detail || err?.message || (isAr ? 'فشلت إضافة العضو' : 'Failed to add member')
+      const msg = err?.problem?.detail || err?.message || (t('companyMembers.failedToAddMember'))
       setAddError(msg)
       toast.error(msg)
     },
@@ -121,12 +101,12 @@ export default function CompanyMembersTab() {
   const updateRoleMutation = useMutation({
     mutationFn: ({ userId, role }) => companyService.updateMemberRole(userId, { role }),
     onSuccess: () => {
-      toast.success(isAr ? 'تم تحديث صلاحية العضو' : 'Member role updated successfully')
+      toast.success(t('companyMembers.memberRoleUpdatedSuccessfully'))
       setRoleModalMember(null)
       qc.invalidateQueries({ queryKey: ['company', 'members'] })
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || err?.message || (isAr ? 'فشل تحديث الصلاحية' : 'Failed to update role'))
+      toast.error(err?.problem?.detail || err?.message || (t('companyMembers.failedToUpdateRole')))
     },
   })
 
@@ -134,12 +114,12 @@ export default function CompanyMembersTab() {
   const removeMutation = useMutation({
     mutationFn: (userId) => companyService.removeMember(userId),
     onSuccess: () => {
-      toast.success(isAr ? 'تمت إزالة العضو من الشركة' : 'Member removed from company')
+      toast.success(t('companyMembers.memberRemovedFromCompany'))
       setDeleteMember(null)
       qc.invalidateQueries({ queryKey: ['company', 'members'] })
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || err?.message || (isAr ? 'فشلت إزالة العضو' : 'Failed to remove member'))
+      toast.error(err?.problem?.detail || err?.message || (t('companyMembers.failedToRemoveMember')))
     },
   })
 
@@ -147,7 +127,7 @@ export default function CompanyMembersTab() {
     e.preventDefault()
     setAddError('')
     if (!addEmail.trim()) {
-      setAddError(isAr ? 'البريد الإلكتروني مطلوب' : 'Email is required')
+      setAddError(t('companyMembers.emailIsRequired'))
       return
     }
     addMutation.mutate({
@@ -183,13 +163,13 @@ export default function CompanyMembersTab() {
       <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
         <AlertCircle size={32} className="text-red-500 mx-auto mb-2" />
         <h3 className="text-base font-bold text-red-900">
-          {isAr ? 'تعذر تحميل أعضاء الفريق' : 'Failed to load team members'}
+          {t('companyMembers.failedToLoadTeam')}
         </h3>
         <p className="text-xs text-red-700 mt-1 mb-4">
           {error?.problem?.detail || error?.message}
         </p>
         <Button variant="outline" size="sm" onClick={() => refetch()}>
-          {isAr ? 'إعادة المحاولة' : 'Retry'}
+          {t('myOffers.retry')}
         </Button>
       </div>
     )
@@ -204,16 +184,14 @@ export default function CompanyMembersTab() {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-bold text-[#06245B]">
-              {isAr ? 'فريق عمل الشركة' : 'Company Team & Members'}
+              {t('companyMembers.companyTeamMembers')}
             </h2>
             <Badge variant="cyan">
-              {memberList.length} {isAr ? 'أعضاء' : 'members'}
+              {memberList.length} {t('companyMembers.members')}
             </Badge>
           </div>
           <p className="text-xs text-[#64748B] mt-1">
-            {isAr
-              ? 'إدارة صلاحيات الموظفين ومسؤولي التوريد والمشتريات المخولين بالتعاقد نيابة عن الشركة'
-              : 'Manage employee authorizations, procurement managers, and sales representatives'}
+            {t('companyMembers.manageEmployeeAuthorizationsProcurement')}
           </p>
         </div>
 
@@ -229,7 +207,7 @@ export default function CompanyMembersTab() {
               setIsAddModalOpen(true)
             }}
           >
-            {isAr ? 'إضافة عضو جديد' : 'Invite Team Member'}
+            {t('companyMembers.inviteTeamMember2')}
           </Button>
         )}
       </div>
@@ -238,11 +216,9 @@ export default function CompanyMembersTab() {
       {memberList.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={isAr ? 'لا يوجد أعضاء مضافون' : 'No Team Members Yet'}
+          title={t('companyMembers.noTeamMembersYet')}
           description={
-            isAr
-              ? 'أضف زملاء العمل في منشأتك لإدارة طلبات وعروض الأسعار معاً.'
-              : 'Add your team members to collaborate on industrial procurement and sales.'
+            t('companyMembers.addYourTeamMembers')
           }
         />
       ) : (
@@ -270,7 +246,7 @@ export default function CompanyMembersTab() {
                           </h3>
                           {member.isPrimary && (
                             <span
-                              title={isAr ? 'جهة الاتصال الرئيسية' : 'Primary Contact'}
+                              title={t('companyMembers.primaryContact')}
                               className="text-amber-500"
                             >
                               <Crown size={14} />
@@ -278,17 +254,7 @@ export default function CompanyMembersTab() {
                           )}
                         </div>
                         <Badge variant={roleBadgeVariant[member.role] || 'navy'} className="mt-1">
-                          {isAr
-                            ? member.role === 'Owner'
-                              ? 'مالك المنشأة'
-                              : member.role === 'Admin'
-                              ? 'مسؤول إداري'
-                              : member.role === 'ProcurementManager'
-                              ? 'مدير المشتريات'
-                              : member.role === 'SalesManager'
-                              ? 'مدير المبيعات'
-                              : 'عضو فريق'
-                            : member.role.replace(/([A-Z])/g, ' $1').trim()}
+                          {t(`companyMembers.role.${member.role}`)}
                         </Badge>
                       </div>
                     </div>
@@ -309,7 +275,7 @@ export default function CompanyMembersTab() {
                     <div className="flex items-center gap-2 text-slate-400">
                       <Clock size={13} className="shrink-0" />
                       <span>
-                        {isAr ? 'انضم بتاريخ: ' : 'Joined: '}
+                        {t('companyMembers.joined')}
                         {formatDate(member.joinedAtUtc)}
                       </span>
                     </div>
@@ -330,13 +296,11 @@ export default function CompanyMembersTab() {
                       disabled={isTargetOnlyOwner}
                       title={
                         isTargetOnlyOwner
-                          ? isAr
-                            ? 'لا يمكن تغيير دور المالك الوحيد'
-                            : 'Cannot change role of sole owner'
+                          ? t('companyMembers.cannotChangeRoleOf')
                           : undefined
                       }
                     >
-                      {isAr ? 'تعديل الصلاحية' : 'Change Role'}
+                      {t('companyMembers.changeRole')}
                     </Button>
 
                     <Button
@@ -348,13 +312,11 @@ export default function CompanyMembersTab() {
                       disabled={isTargetOnlyOwner}
                       title={
                         isTargetOnlyOwner
-                          ? isAr
-                            ? 'لا يمكن إزالة المالك الوحيد'
-                            : 'Cannot remove sole owner'
+                          ? t('companyMembers.cannotRemoveSoleOwner')
                           : undefined
                       }
                     >
-                      {isAr ? 'إزالة' : 'Remove'}
+                      {t('companyMembers.remove')}
                     </Button>
                   </div>
                 )}
@@ -369,18 +331,16 @@ export default function CompanyMembersTab() {
         <Modal
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
-          title={isAr ? 'إضافة عضو جديد لفريق الشركة' : 'Invite Team Member'}
+          title={t('companyMembers.inviteTeamMember')}
           size="md"
         >
           <form onSubmit={handleAddSubmit} className="space-y-4">
             <p className="text-xs text-slate-500">
-              {isAr
-                ? 'يجب أن يكون العضو مسجلاً مسبقاً بحساب في المنصة. أدخل البريد الإلكتروني الخاص به لتفويضه ضمن شركتك.'
-                : 'The user must already have a registered DealZone account. Enter their email to grant them company access.'}
+              {t('companyMembers.theUserMustAlready')}
             </p>
 
             <Input
-              label={isAr ? 'البريد الإلكتروني للعضو' : 'Member Email Address'}
+              label={t('companyMembers.memberEmailAddress')}
               type="email"
               placeholder="user@example.com"
               value={addEmail}
@@ -391,7 +351,7 @@ export default function CompanyMembersTab() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                {isAr ? 'صلاحية العضو في الشركة' : 'Company Role'}
+                {t('companyMembers.companyRole')}
               </label>
               <select
                 value={addRole}
@@ -400,14 +360,12 @@ export default function CompanyMembersTab() {
               >
                 {availableRoles.map((r) => (
                   <option key={r.value} value={r.value}>
-                    {isAr ? r.labelAr : r.labelEn}
+                    {t(`companyMembers.role.${r.value}`)}
                   </option>
                 ))}
               </select>
               <p className="text-[11px] text-slate-500 mt-1.5">
-                {isAr
-                  ? ROLE_OPTIONS.find((r) => r.value === addRole)?.descAr
-                  : ROLE_OPTIONS.find((r) => r.value === addRole)?.descEn}
+                {t(`companyMembers.roleDesc.${addRole}`)}
               </p>
             </div>
 
@@ -426,7 +384,7 @@ export default function CompanyMembersTab() {
                 onClick={() => setIsAddModalOpen(false)}
                 disabled={addMutation.isPending}
               >
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -435,7 +393,7 @@ export default function CompanyMembersTab() {
                 disabled={addMutation.isPending}
                 icon={addMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <UserPlus size={15} />}
               >
-                {addMutation.isPending ? (isAr ? 'جاري الإضافة…' : 'Adding…') : isAr ? 'إضافة العضو' : 'Add Member'}
+                {addMutation.isPending ? (t('companyMembers.adding')) : t('companyMembers.addMember')}
               </Button>
             </div>
           </form>
@@ -447,13 +405,13 @@ export default function CompanyMembersTab() {
         <Modal
           isOpen={!!roleModalMember}
           onClose={() => setRoleModalMember(null)}
-          title={isAr ? `تعديل صلاحية: ${roleModalMember.fullName}` : `Update Role: ${roleModalMember.fullName}`}
+          title={t('companyMembers.updateRoleFullname', { fullName: roleModalMember.fullName })}
           size="md"
         >
           <form onSubmit={handleRoleChangeSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                {isAr ? 'اختر الصلاحية الجديدة' : 'Select New Role'}
+                {t('companyMembers.selectNewRole')}
               </label>
               <select
                 value={targetRole}
@@ -462,14 +420,12 @@ export default function CompanyMembersTab() {
               >
                 {availableRoles.map((r) => (
                   <option key={r.value} value={r.value}>
-                    {isAr ? r.labelAr : r.labelEn}
+                    {t(`companyMembers.role.${r.value}`)}
                   </option>
                 ))}
               </select>
               <p className="text-[11px] text-slate-500 mt-1.5">
-                {isAr
-                  ? ROLE_OPTIONS.find((r) => r.value === targetRole)?.descAr
-                  : ROLE_OPTIONS.find((r) => r.value === targetRole)?.descEn}
+                {t(`companyMembers.roleDesc.${targetRole}`)}
               </p>
             </div>
 
@@ -481,7 +437,7 @@ export default function CompanyMembersTab() {
                 onClick={() => setRoleModalMember(null)}
                 disabled={updateRoleMutation.isPending}
               >
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -490,7 +446,7 @@ export default function CompanyMembersTab() {
                 disabled={updateRoleMutation.isPending}
                 icon={updateRoleMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
               >
-                {updateRoleMutation.isPending ? (isAr ? 'جاري الحفظ…' : 'Saving…') : isAr ? 'حفظ الصلاحية' : 'Save Role'}
+                {updateRoleMutation.isPending ? (t('companyMembers.saving')) : t('companyMembers.saveRole')}
               </Button>
             </div>
           </form>
@@ -502,20 +458,12 @@ export default function CompanyMembersTab() {
         <Modal
           isOpen={!!deleteMember}
           onClose={() => setDeleteMember(null)}
-          title={isAr ? 'تأكيد إزالة العضو' : 'Confirm Member Removal'}
+          title={t('companyMembers.confirmMemberRemoval')}
           size="sm"
         >
           <div className="space-y-4">
             <p className="text-sm text-slate-700">
-              {isAr ? (
-                <>
-                  هل أنت متأكد من رغبتك في إزالة <strong>{deleteMember.fullName}</strong> من حساب الشركة؟ لن يتمكن من الوصول إلى الصفقات أو طرح الطلبات نيابة عن المنشأة.
-                </>
-              ) : (
-                <>
-                  Are you sure you want to remove <strong>{deleteMember.fullName}</strong> from the company? They will lose access to all company deals, offers, and RFQs.
-                </>
-              )}
+              {t('companyMembers.removeBefore')} <strong>{deleteMember.fullName}</strong> {t('companyMembers.removeAfter')}
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
@@ -526,7 +474,7 @@ export default function CompanyMembersTab() {
                 onClick={() => setDeleteMember(null)}
                 disabled={removeMutation.isPending}
               >
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -537,7 +485,7 @@ export default function CompanyMembersTab() {
                 disabled={removeMutation.isPending}
                 icon={removeMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
               >
-                {removeMutation.isPending ? (isAr ? 'جاري الإزالة…' : 'Removing…') : isAr ? 'تأكيد الإزالة' : 'Remove Member'}
+                {removeMutation.isPending ? (t('companyMembers.removing')) : t('companyMembers.removeMember')}
               </Button>
             </div>
           </div>

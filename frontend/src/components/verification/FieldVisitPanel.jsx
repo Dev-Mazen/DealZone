@@ -193,7 +193,7 @@ export default function FieldVisitPanel({ companyId, companyType }) {
       {!done && (
         <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="text-xs text-[#64748B]">
-            {missing.length > 0 && t('fieldVisit.missing', { points: missing.map((p) => t(`fieldVisit.point.${p}`)).join(language === 'ar' ? '، ' : ', ') })}
+            {missing.length > 0 && t('fieldVisit.missing', { points: missing.map((p) => t(`fieldVisit.point.${p}`)).join(t('common.listSeparator')) })}
           </span>
           <Button type="button" variant="primary" size="sm" disabled={missing.length > 0} loading={complete.isPending} onClick={() => complete.mutate()}>
             {t('fieldVisit.complete')}

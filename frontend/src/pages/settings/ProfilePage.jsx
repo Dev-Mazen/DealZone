@@ -73,7 +73,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <div className="text-center py-16 text-[#64748B]">
-        {isAr ? 'جاري تحميل الملف الشخصي…' : 'Loading profile…'}
+        {t('profile.loadingProfile')}
       </div>
     )
   }
@@ -83,11 +83,9 @@ export default function ProfilePage() {
   const validate = () => {
     const errs = {}
     if (!fullName.trim()) {
-      errs.fullName = isAr ? 'الاسم الكامل مطلوب' : 'Full name is required'
+      errs.fullName = t('profile.fullNameIsRequired')
     } else if (fullName.trim().length < 2 || fullName.trim().length > 150) {
-      errs.fullName = isAr
-        ? 'يجب أن يكون الاسم بين 2 و150 حرفاً'
-        : 'Full name must be between 2 and 150 characters'
+      errs.fullName = t('profile.fullNameMustBe')
     }
 
     if (phoneNumber && phoneNumber.trim()) {
@@ -128,17 +126,17 @@ export default function ProfilePage() {
       resetAvatarDraft()
 
       toast.success(
-        isAr ? 'تم تحديث الملف الشخصي بنجاح' : 'Profile updated successfully'
+        t('profile.profileUpdatedSuccessfully')
       )
       setIsEditing(false)
     } catch (err) {
       if (err?.validationErrors?.avatar) {
-        setAvatarError(isAr ? 'تعذر قبول الصورة. اختر صورة صالحة ضمن الحدود الموضحة.' : err.validationErrors.avatar.join(' '))
+        setAvatarError(isAr ? t('profile.avatarRejected') : err.validationErrors.avatar.join(' '))
       }
       toast.error(
         err?.problem?.detail ||
           err?.message ||
-          (isAr ? 'فشل تحديث الملف الشخصي' : 'Failed to update profile')
+          (t('profile.failedToUpdateProfile'))
       )
     } finally {
       setIsSaving(false)
@@ -157,14 +155,14 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-[#06245B]">
-          {isAr ? 'الملف الشخصي' : 'My Profile'}
+          {t('profile.myProfile')}
         </h1>
       </div>
 
       {/* User Info Card */}
       <Card>
         <CardHeader
-          title={isAr ? 'بيانات الحساب الشخصي' : 'Account Information'}
+          title={t('profile.accountInformation')}
           action={
             !isEditing ? (
               <Button
@@ -173,7 +171,7 @@ export default function ProfilePage() {
                 icon={<Edit2 size={14} />}
                 onClick={() => setIsEditing(true)}
               >
-                {isAr ? 'تعديل البيانات' : 'Edit Profile'}
+                {t('companySettings.editProfile')}
               </Button>
             ) : null
           }
@@ -190,7 +188,7 @@ export default function ProfilePage() {
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   {user.isSystemAdmin && (
                     <Badge variant="cyan" dot>
-                      {isAr ? 'مدير النظام' : 'System Admin'}
+                      {t('profile.systemAdmin')}
                     </Badge>
                   )}
                   {company?.role && (
@@ -207,7 +205,7 @@ export default function ProfilePage() {
                 <Mail size={16} className="text-[#64748B] shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[#64748B] text-xs">
-                    {isAr ? 'البريد الإلكتروني' : 'Email'}
+                    {t('profile.email')}
                   </p>
                   <p className="text-[#1E293B] font-medium truncate">{user.email}</p>
                 </div>
@@ -233,8 +231,8 @@ export default function ProfilePage() {
               />
               <span className="text-xs text-[#64748B]">
                 {user.emailConfirmed
-                  ? isAr ? 'البريد الإلكتروني موثّق' : 'Email verified'
-                  : isAr ? 'البريد الإلكتروني غير موثّق' : 'Email not verified'}
+                  ? t('profile.emailVerified')
+                  : t('profile.emailNotVerified')}
               </span>
             </div>
           </div>
@@ -246,7 +244,7 @@ export default function ProfilePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-[#06245B] focus-within:ring-2 focus-within:ring-[#1266D6]">
                     <ImagePlus size={16} aria-hidden="true" />
-                    {isAr ? 'اختيار صورة' : 'Choose picture'}
+                    {t('profile.choosePicture')}
                     <input type="file" className="sr-only" disabled={isSaving}
                       accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-help"
                       onChange={(event) => {
@@ -254,7 +252,7 @@ export default function ProfilePage() {
                         event.target.value = ''
                         if (!file) return
                         if (!file.size || file.size > 5 * 1024 * 1024) {
-                          setAvatarError(isAr ? 'اختر صورة بحجم لا يتجاوز ٥ ميغابايت.' : 'Choose a non-empty image up to 5 MB.')
+                          setAvatarError(t('profile.chooseANonEmpty'))
                           return
                         }
                         setAvatarFile(file)
@@ -268,21 +266,21 @@ export default function ProfilePage() {
                         resetAvatarDraft()
                         if (!avatarFile && !avatarError) setRemoveAvatar(true)
                       }}>
-                      {avatarFile || avatarError ? (isAr ? 'إلغاء الاختيار' : 'Clear selection') : (isAr ? 'إزالة الصورة' : 'Remove picture')}
+                      {avatarFile || avatarError ? (t('profile.clearSelection')) : (t('profile.removePicture'))}
                     </Button>
                   )}
                   {removeAvatar && <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={resetAvatarDraft}>
-                    {isAr ? 'تراجع' : 'Undo removal'}
+                    {t('profile.undoRemoval')}
                   </Button>}
                 </div>
                 <p id="avatar-help" className="text-xs text-slate-500">
-                  {isAr ? 'اختياري · JPEG أو PNG أو WebP، حتى ٥ ميغابايت' : 'Optional · JPEG, PNG, or WebP, up to 5 MB'}
+                  {t('profile.optionalJpegPngOr')}
                 </p>
                 {avatarError && <p role="alert" className="text-sm text-red-700">{avatarError}</p>}
               </div>
             </div>
             <Input
-              label={isAr ? 'الاسم الكامل' : 'Full Name'}
+              label={t('profile.fullName')}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               error={errors.fullName}
@@ -307,15 +305,13 @@ export default function ProfilePage() {
             />
 
             <Input
-              label={isAr ? 'البريد الإلكتروني (غير قابل للتعديل)' : 'Email Address (Read-only)'}
+              label={t('profile.emailAddressReadOnly')}
               type="email"
               value={user.email}
               leftIcon={<Mail size={16} />}
               disabled
               helperText={
-                isAr
-                  ? 'لا يمكن تغيير البريد الإلكتروني مباشرة لأسباب أمنية وتوثيقية'
-                  : 'Email cannot be changed directly due to compliance and security policy'
+                t('profile.emailCannotBeChanged')
               }
             />
 
@@ -327,7 +323,7 @@ export default function ProfilePage() {
                 onClick={handleCancel}
                 disabled={isSaving}
               >
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -337,8 +333,8 @@ export default function ProfilePage() {
                 icon={isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
               >
                 {isSaving
-                  ? isAr ? 'جاري الحفظ…' : 'Saving…'
-                  : isAr ? 'حفظ التعديلات' : 'Save Changes'}
+                  ? t('companyMembers.saving')
+                  : t('profile.saveChanges')}
               </Button>
             </div>
           </form>
@@ -349,7 +345,7 @@ export default function ProfilePage() {
       {company && (
         <Card>
           <CardHeader
-            title={isAr ? 'الشركة المسجلة' : 'Company'}
+            title={t('profile.company')}
             action={
               <Badge variant={verificationStatusVariant(company.verificationStatus)} dot>
                 {label('verification.status', company.verificationStatus)}
@@ -361,7 +357,7 @@ export default function ProfilePage() {
               <Building2 size={16} className="text-[#64748B] shrink-0" />
               <div>
                 <p className="text-[#64748B] text-xs">
-                  {isAr ? 'الاسم التجاري / القانوني' : 'Trade / Legal Name'}
+                  {t('profile.tradeLegalName')}
                 </p>
                 <p className="text-[#1E293B] font-medium">
                   {company.tradeName || company.legalName}
@@ -375,9 +371,7 @@ export default function ProfilePage() {
               )}
               {company.canPerformCommercialActivities && (
                 <span className="text-[#10B981] font-medium">
-                  {isAr
-                    ? '✓ موثقة — العمليات والصفقات التجارية مفعلة'
-                    : '✓ Verified — Commercial activities enabled'}
+                  {t('profile.verifiedCommercialActivitiesEnabled')}
                 </span>
               )}
             </div>
@@ -390,13 +384,13 @@ export default function ProfilePage() {
           <div className="text-center py-6">
             <Building2 size={40} className="text-[#CBD5E1] mx-auto mb-3" />
             <p className="text-[#64748B] text-sm">
-              {isAr ? 'لا توجد شركة مسجلة حتى الآن' : 'No company registered yet'}
+              {t('profile.noCompanyRegisteredYet')}
             </p>
             <a
               href="/onboarding/company"
               className="mt-3 inline-block text-sm text-[#1266D6] hover:text-[#06245B] font-medium"
             >
-              {isAr ? 'تسجيل الشركة الآن ←' : 'Register your company →'}
+              {t('profile.registerYourCompany')}
             </a>
           </div>
         </Card>
@@ -410,12 +404,10 @@ export default function ProfilePage() {
             </div>
             <div>
               <p className="font-bold text-[#06245B]">
-                {isAr ? 'حساب مدير المنصة' : 'Platform Administrator Account'}
+                {t('profile.platformAdministratorAccount')}
               </p>
               <p className="text-xs text-[#64748B]">
-                {isAr
-                  ? 'هذا الحساب يتمتع بصلاحيات رقابية وإدارية عليا لإدارة المنصة ولا يتطلب تسجيل كيان تجاري.'
-                  : 'This account possesses platform-wide governance authority and does not require commercial enterprise registration.'}
+                {t('profile.thisAccountPossessesPlatform')}
               </p>
             </div>
           </div>
