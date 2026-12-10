@@ -1,3 +1,4 @@
+import SpecFilters, { filterFieldsOf } from '../../components/catalog/SpecFilters'
 import { useState, useMemo, useEffect, useCallback, memo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -71,6 +72,8 @@ const rfqPrefill = (p, isAr) => ({
   categoryId: p.categoryId || undefined,
   quantity: Number(p.minimumOrderQuantity) > 0 ? Number(p.minimumOrderQuantity) : undefined,
   specifications: p.specifications || undefined,
+  specValues: p.specValues || undefined,
+  unit: p.unit || undefined,
   targetSupplierId: p.supplierCompanyId,
   targetSupplierName: p.supplierCompanyName,
 })
@@ -285,6 +288,7 @@ export default function MarketplacePage() {
   const categoryId = params.get('cat') || undefined
   const pricingParam = params.get('pricing')
   const pricing = PRICING_FILTERS.includes(pricingParam) ? pricingParam : 'ALL'
+  const specFilter = { material: params.get('material') || '', gsmMin: params.get('gsmMin') || '', gsmMax: params.get('gsmMax') || '' }
 
   const updateParams = useCallback(
     (patch) => {
@@ -309,7 +313,7 @@ export default function MarketplacePage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP)
   useEffect(() => {
     setVisibleCount(PAGE_STEP)
-  }, [categoryId, pricing, debouncedSearch])
+  }, [categoryId, pricing, debouncedSearch, specFilter.material, specFilter.gsmMin, specFilter.gsmMax])
 
   const [purchasingProduct, setPurchasingProduct] = useState(null)
   const [negotiatingProduct, setNegotiatingProduct] = useState(null)
@@ -330,6 +334,12 @@ export default function MarketplacePage() {
     queryFn: () => catalogService.getCategories(),
     staleTime: 60_000,
   })
+  const { data: sectorTemplates } = useQuery({
+    queryKey: ['catalog', 'sector-templates', 'public'],
+    queryFn: () => catalogService.getSectorTemplates(),
+    staleTime: 5 * 60_000,
+  })
+  const specFields = useMemo(() => filterFieldsOf(sectorTemplates), [sectorTemplates])
   const closedSector = (apiCategories || []).find((c) => c.id === categoryId && c.isOpen === false)
   const categories = useMemo(
     () =>
@@ -347,11 +357,14 @@ export default function MarketplacePage() {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['catalog', 'products', { categoryId, q: debouncedSearch }],
+    queryKey: ['catalog', 'products', { categoryId, q: debouncedSearch, spec: specFilter }],
     queryFn: () =>
       catalogService.getProducts({
         categoryId,
         searchTerm: debouncedSearch || undefined,
+        specMaterial: specFilter.material || undefined,
+        gsmMin: specFilter.gsmMin || undefined,
+        gsmMax: specFilter.gsmMax || undefined,
         pageNumber: 1,
         pageSize: FETCH_SIZE,
       }),
@@ -388,7 +401,7 @@ export default function MarketplacePage() {
     setSearchInput('')
     setParams({}, { replace: true })
   }
-  const hasActiveFilters = !!(categoryId || debouncedSearch || pricing !== 'ALL')
+  const hasActiveFilters = !!(categoryId || debouncedSearch || pricing !== 'ALL' || specFilter.material || specFilter.gsmMin || specFilter.gsmMax)
 
   const categoryOptions = [
     { id: undefined, label: t('marketplace.allCategories') },
@@ -489,6 +502,7 @@ export default function MarketplacePage() {
               {t('supplierProducts.negotiable')}
             </FilterPill>
           </div>
+          <SpecFilters fields={specFields} value={specFilter} FilterPill={FilterPill} onChange={updateParams} />
         </div>
       </div>
 

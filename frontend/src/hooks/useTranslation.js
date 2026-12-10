@@ -2392,6 +2392,14 @@ const en = {
   'onboarding.supplier.years.y10': "10+ years",
   'onboarding.supplier.yearsUnit': "years",
   'onboarding.supplier.yearsInvalid': "Enter the years as a whole number.",
+  'marketplace.gsmMin': "From",
+  'marketplace.gsmMax': "To",
+  'supplierProducts.specsTitle': "Product specifications",
+  'supplierProducts.specsHint': "The same fields buyers use when they request a quote, so they can find your product.",
+  'supplierProducts.specRequired': "Choose or enter this value.",
+  'supplierProducts.extras.show': "More details (product code, description)",
+  'supplierProducts.extras.hide': "Hide extra details",
+  'supplierProducts.skuLabel': "Product code",
 }
 
 const ar = {
@@ -4783,6 +4791,14 @@ const ar = {
   'onboarding.supplier.years.y10': "أكتر من ١٠ سنين",
   'onboarding.supplier.yearsUnit': "سنة",
   'onboarding.supplier.yearsInvalid': "اكتب السنين كرقم صحيح.",
+  'marketplace.gsmMin': "من",
+  'marketplace.gsmMax': "إلى",
+  'supplierProducts.specsTitle': "مواصفات المنتج",
+  'supplierProducts.specsHint': "نفس الحقول اللي المشتري بيستخدمها في طلب عرض السعر، عشان يلاقي منتجك.",
+  'supplierProducts.specRequired': "اختار أو اكتب القيمة دي.",
+  'supplierProducts.extras.show': "تفاصيل إضافية (كود المنتج، الوصف)",
+  'supplierProducts.extras.hide': "إخفاء التفاصيل الإضافية",
+  'supplierProducts.skuLabel': "كود المنتج",
 }
 
 export const translations = { en, ar }

@@ -154,6 +154,41 @@ internal static class SpecTemplates
         return clean.Count == 0 ? null : clean;
     }
 
+    /// <summary>
+    /// Validates a product's template values. The unit field is left out: a product already has its own unit.
+    /// Null or empty values store nothing (older products and API clients keep working).
+    /// </summary>
+    public static async Task<string?> ValidateForProductAsync(
+        DealZoneDbContext db, Guid categoryId, IReadOnlyDictionary<string, string>? values, CancellationToken ct)
+    {
+        if (values is null || values.Count == 0) return null;
+        var root = await RootOfAsync(db, categoryId, ct);
+        if (root is null) return null;
+        var fields = Parse(root.Value.TemplateJson).Where(f => f.Type != TypeUnit).ToList();
+        return fields.Count == 0 ? null : Validate(fields, values);
+    }
+
+    public const string MaterialKey = "material";
+    public const string GsmKey = "gsm";
+
+    /// <summary>The marketplace spec filters: fabric material (exact) and a GSM range. No filter set matches everything.</summary>
+    public static bool MatchesFilter(string? valuesJson, string? material, decimal? gsmMin, decimal? gsmMax)
+    {
+        var values = ParseValues(valuesJson);
+        if (values is null) return false;
+        if (!string.IsNullOrWhiteSpace(material) &&
+            !(values.TryGetValue(MaterialKey, out var m) && string.Equals(m, material.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return false;
+        if (gsmMin.HasValue || gsmMax.HasValue)
+        {
+            if (!values.TryGetValue(GsmKey, out var g) ||
+                !decimal.TryParse(g, NumberStyles.Number, CultureInfo.InvariantCulture, out var gsm)) return false;
+            if (gsmMin.HasValue && gsm < gsmMin.Value) return false;
+            if (gsmMax.HasValue && gsm > gsmMax.Value) return false;
+        }
+        return true;
+    }
+
     public static string? Validate(IReadOnlyList<SpecField> fields, IReadOnlyDictionary<string, string>? values)
     {
         var clean = new Dictionary<string, string>();

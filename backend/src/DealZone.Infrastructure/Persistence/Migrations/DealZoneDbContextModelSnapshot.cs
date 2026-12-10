@@ -122,6 +122,10 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SpecValuesJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("Specifications")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");

@@ -19,7 +19,7 @@ import {
 import {
   initialState, newItem, validate, specFieldsOf, autoTitle, buildPayload, readDraft, writeDraft, clearDraft,
   rootIdOf, stateFromRfq, toDateInput, addDays, effectiveValue, displayValue, materialNameOf, unitLabel,
-  closingDaysOf, DEFAULT_CLOSING_DAYS,
+  closingDaysOf, DEFAULT_CLOSING_DAYS, applySpecValues,
 } from '../components/rfq/wizard/rfqWizard'
 import { describeSubmitError } from '../components/rfq/wizard/rfqServerError'
 import PhotoPicker from '../components/photos/PhotoPicker'
@@ -52,10 +52,13 @@ function usePrefill() {
   }, [location.state, searchParams])
 }
 
-function stateFromPrefill(prefilled, flat, normalizeGovernorate) {
+function stateFromPrefill(prefilled, flat, normalizeGovernorate, templates = []) {
   const s = initialState()
   if (!prefilled) return s
   const item = newItem()
+  // A product with template values fills the whole spec step; the sector's own template decides how each shows.
+  const sectorId = rootIdOf(flat, prefilled.categoryId)
+  if (prefilled.specValues) applySpecValues(item, prefilled.specValues, templates.find((tpl) => tpl.sectorId === sectorId))
   item.productName = prefilled.materialName || prefilled.materialCode || ''
   item.materialId = prefilled.materialId || ''
   item.categoryId = prefilled.categoryId || ''
@@ -64,7 +67,7 @@ function stateFromPrefill(prefilled, flat, normalizeGovernorate) {
   if (unit) item.values.quantityUnit = unit
   return {
     ...s,
-    sectorId: rootIdOf(flat, prefilled.categoryId),
+    sectorId,
     items: [item],
     governorate: normalizeGovernorate(prefilled.governorate),
     city: prefilled.city || '',
@@ -106,7 +109,7 @@ export default function CreateRfqPage() {
       const template = (templates || []).find((tpl) => tpl.sectorId === sectorId)
       return { state: stateFromRfq(repeatRfq, template, flat), source: 'repeat', draft: null }
     }
-    if (prefilled) return { state: stateFromPrefill(prefilled, flat, normalize), source: 'product', draft: null }
+    if (prefilled) return { state: stateFromPrefill(prefilled, flat, normalize, templates || []), source: 'product', draft: null }
     return { state: initialState(), source: 'new', draft: readDraft() }
     // The start state is computed once per data load; later edits live inside the wizard.
     // eslint-disable-next-line react-hooks/exhaustive-deps

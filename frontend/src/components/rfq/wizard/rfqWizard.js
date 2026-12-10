@@ -270,21 +270,26 @@ export function rootIdOf(flat, categoryId) {
   return cur?.id || ''
 }
 
+/** Puts stored spec values on a wizard item; a select value that is not one of the options becomes the "Other" answer. */
+export function applySpecValues(item, values, template) {
+  item.values = { ...(values || {}) }
+  ;(template?.fields || []).forEach((f) => {
+    const v = item.values[f.key]
+    if (f.type === 'select' && v && v !== UNSURE && !(f.options || []).some((o) => o.value === v && o.value !== OTHER)) {
+      item.otherOn[f.key] = true
+      if (v === OTHER) item.values[f.key] = ''
+    }
+  })
+  return item
+}
+
 /** State copied from an earlier RFQ ("Repeat"): same items and place; fresh dates, title and no address. */
 export function stateFromRfq(rfq, template, flat) {
   const items = (rfq.items || []).map((it) => {
     const item = newItem()
     item.categoryId = it.categoryId
     item.quantity = it.quantity != null ? String(it.quantity) : ''
-    item.values = { ...(it.specValues || {}) }
-    ;(template?.fields || []).forEach((f) => {
-      const v = item.values[f.key]
-      if (f.type === 'select' && v && v !== UNSURE && !(f.options || []).some((o) => o.value === v && o.value !== OTHER)) {
-        item.otherOn[f.key] = true
-        if (v === OTHER) item.values[f.key] = ''
-      }
-    })
-    return item
+    return applySpecValues(item, it.specValues, template)
   })
   const first = rfq.items?.[0]
   return {

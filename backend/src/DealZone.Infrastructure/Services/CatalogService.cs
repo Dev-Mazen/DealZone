@@ -809,6 +809,20 @@ public class CatalogService : ICatalogService
                     p.Material.Code.ToLower().Contains(search))));
         }
 
+        // Spec filters (fabric material, GSM range) read the template values; products with no values never match.
+        if (!string.IsNullOrWhiteSpace(filter.SpecMaterial) || filter.GsmMin.HasValue || filter.GsmMax.HasValue)
+        {
+            var candidates = await query
+                .Where(p => p.SpecValuesJson != null)
+                .Select(p => new { p.Id, p.SpecValuesJson })
+                .ToListAsync(cancellationToken);
+            var matchingIds = candidates
+                .Where(c => SpecTemplates.MatchesFilter(c.SpecValuesJson, filter.SpecMaterial, filter.GsmMin, filter.GsmMax))
+                .Select(c => c.Id)
+                .ToList();
+            query = query.Where(p => matchingIds.Contains(p.Id));
+        }
+
         var totalCount = await query.CountAsync(cancellationToken);
 
         query = filter.SortBy?.ToLowerInvariant() switch
@@ -1018,6 +1032,7 @@ public class CatalogService : ICatalogService
             AvailableQuantity = request.AvailableQuantity,
             MinimumOrderQuantity = request.MinimumOrderQuantity,
             DeliveryLeadTimeDays = request.DeliveryLeadTimeDays,
+            SpecValuesJson = await SpecTemplates.ValidateForProductAsync(_context, category.Id, request.SpecValues, cancellationToken),
             ImageUrlsJson = await NormalizeImageUrlsAsync(request.ImageUrlsJson, company.Id, cancellationToken),
             IsActive = true,
             IsArchived = false
@@ -1109,6 +1124,9 @@ public class CatalogService : ICatalogService
         product.AvailableQuantity = request.AvailableQuantity;
         product.MinimumOrderQuantity = request.MinimumOrderQuantity;
         product.DeliveryLeadTimeDays = request.DeliveryLeadTimeDays;
+        // Null keeps what is stored (older products keep their text); an object replaces it (an empty one clears it).
+        if (request.SpecValues is not null)
+            product.SpecValuesJson = await SpecTemplates.ValidateForProductAsync(_context, product.CategoryId, request.SpecValues, cancellationToken);
         product.ImageUrlsJson = await NormalizeImageUrlsAsync(request.ImageUrlsJson, product.SupplierCompanyId, cancellationToken);
         product.IsActive = request.IsActive;
 
@@ -1208,7 +1226,8 @@ public class CatalogService : ICatalogService
             p.SupplierCompany != null && p.SupplierCompany.VerificationStatus == CompanyVerificationStatus.Approved,
             rating,
             // Older rows have no price date: the listing's last change is the latest the price can date from.
-            p.UnitPrice is null ? null : p.PriceUpdatedAtUtc ?? p.LastModifiedAtUtc ?? p.CreatedAtUtc);
+            p.UnitPrice is null ? null : p.PriceUpdatedAtUtc ?? p.LastModifiedAtUtc ?? p.CreatedAtUtc,
+            SpecTemplates.ParseValues(p.SpecValuesJson));
     }
 
     private Task<string?> NormalizeImageUrlsAsync(string? json, Guid companyId, CancellationToken cancellationToken) =>

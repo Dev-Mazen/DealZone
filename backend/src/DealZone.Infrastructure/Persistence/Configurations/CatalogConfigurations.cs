@@ -189,6 +189,9 @@ public class CatalogProductConfiguration : IEntityTypeConfiguration<CatalogProdu
         builder.Property(p => p.DescriptionEn)
             .HasMaxLength(1000);
 
+        builder.Property(p => p.SpecValuesJson)
+            .HasMaxLength(2000);
+
         builder.Property(p => p.Specifications)
             .HasMaxLength(2000);
 

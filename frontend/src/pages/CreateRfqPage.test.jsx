@@ -522,4 +522,31 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(screen.getByText('Nile Textiles')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toHaveAttribute('aria-checked', 'true')
   })
+
+  it("a product's template values pre-fill the whole wizard (spec step, quantity, unit, supplier)", async () => {
+    mount({
+      pathname: '/rfqs/new',
+      state: { prefilledMaterial: {
+        materialName: 'Cotton poplin', categoryId: 'tex', quantity: 40, unit: 'm',
+        specValues: { fabricType: 'woven', material: 'cotton', gsm: '150', colour: 'white' },
+        targetSupplierId: 's1', targetSupplierName: 'Nile Textiles',
+      } },
+    })
+    const wovenName = lang === 'ar' ? 'منسوج' : 'Woven'
+    expect(await screen.findByRole('button', { name: wovenName })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: lang === 'ar' ? 'قطن' : 'Cotton' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText(lang === 'ar' ? 'الوزن (جم/م٢)' : 'Weight (GSM)')).toHaveValue(150)
+    expect(screen.getByLabelText(lang === 'ar' ? 'اللون' : 'Colour')).toHaveValue('white')
+    // Next works straight away: the required fabric type is already there
+    await next()
+    stepLabel(2)
+    expect(screen.getByLabelText(tr('wiz.qty'))).toHaveValue(40)
+    expect(screen.getByText('Nile Textiles')).toBeInTheDocument()
+  })
+
+  it("a stored value that is not an option shows as the 'Other' answer", async () => {
+    mount({ pathname: '/rfqs/new', state: { prefilledMaterial: { materialName: 'Silk', categoryId: 'tex', specValues: { fabricType: 'woven', material: 'silk' } } } })
+    await screen.findByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' })
+    expect(screen.getByDisplayValue('silk')).toBeInTheDocument()
+  })
 })

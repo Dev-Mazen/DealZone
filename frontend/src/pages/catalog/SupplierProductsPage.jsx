@@ -34,6 +34,9 @@ import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { ConfirmModal } from '../../components/ui/Modal'
 import EmptyState from '../../components/ui/EmptyState'
+import { SpecField } from '../../components/rfq/wizard/WizardFields'
+import { specFieldsOf, rootIdOf, UNSURE, OTHER } from '../../components/rfq/wizard/rfqWizard'
+import { flattenCategories } from '../../components/rfq/SpecFields'
 import {
   FormField,
   TextField,
@@ -61,6 +64,8 @@ const EMPTY_FORM = {
   descriptionAr: '',
   descriptionEn: '',
   images: [], // public photo paths (CatalogProduct.ImageUrlsJson); optional
+  specValues: {}, // values of the sector template (new products); older products keep the text above
+  specOther: {}, // template select fields where the supplier typed their own value
 }
 
 // أسماء حقول الـ API -> أسماء حقول الفورم (لعرض أخطاء السيرفر تحت الحقل الصح)
@@ -79,6 +84,7 @@ const SERVER_FIELD_MAP = {
   descriptionar: 'descriptionAr',
   descriptionen: 'descriptionEn',
 }
+const SPEC_PREFIX = 'specvalues.'
 
 function parseServerErrors(err) {
   const raw = err?.problem?.errors || err?.response?.data?.errors
@@ -86,14 +92,31 @@ function parseServerErrors(err) {
   if (raw && typeof raw === 'object') {
     Object.entries(raw).forEach(([key, val]) => {
       const field = SERVER_FIELD_MAP[key.toLowerCase()]
-      if (field) out[field] = Array.isArray(val) ? val[0] : String(val)
+      const lower = key.toLowerCase()
+      const target = field || (lower.startsWith(SPEC_PREFIX) ? `spec_${key.slice(SPEC_PREFIX.length)}` : null)
+      if (target) out[target] = Array.isArray(val) ? val[0] : String(val)
     })
   }
   return out
 }
 
-function validate(f, t) {
+/** Template values worth saving: the template's own keys with a real value (the unit field is the product's unit). */
+function cleanSpecValues(f, fields) {
+  const out = {}
+  fields.forEach((fld) => {
+    const v = (f.specValues?.[fld.key] ?? '').toString().trim()
+    if (v) out[fld.key] = v
+  })
+  return out
+}
+
+function validate(f, t, specFields = [], requireSpecs = true) {
   const e = {}
+  if (requireSpecs) {
+    specFields.forEach((fld) => {
+      if (fld.required && !(f.specValues?.[fld.key] ?? '').toString().trim()) e[`spec_${fld.key}`] = t('supplierProducts.specRequired')
+    })
+  }
   if (!f.categoryId) e.categoryId = t('supplierProducts.selectAnIndustryCategory')
 
   const nameAr = f.nameAr.trim()
@@ -156,6 +179,8 @@ function buildInitial(editing, preset, categories) {
       descriptionAr: editing.descriptionAr || '',
       descriptionEn: editing.descriptionEn || '',
       images: parseImagePaths(editing.imageUrlsJson),
+      specValues: { ...(editing.specValues || {}) },
+      specOther: {},
     }
   }
   const base = { ...EMPTY_FORM, ...(preset || {}) }
@@ -270,7 +295,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const [serverErrors, setServerErrors] = useState({})
   const [formError, setFormError] = useState(null)
   const [discardOpen, setDiscardOpen] = useState(false)
-  const [descOpen, setDescOpen] = useState(!!(initial.descriptionAr || initial.descriptionEn))
+  const [descOpen, setDescOpen] = useState(!!(initial.descriptionAr || initial.descriptionEn || initial.sku))
   const [imagesBusy, setImagesBusy] = useState(false)
   const addAnotherRef = useRef(false)
 
@@ -288,7 +313,30 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const category = categories.find((c) => c.id === form.categoryId)
   const categoryLabel = category ? (isAr ? category.nameAr : category.nameEn || category.nameAr) : ''
 
-  const errors = useMemo(() => validate(form, t), [form, isAr]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The sector template decides the spec fields; a product of a sector with no template keeps the plain text field.
+  const { data: allCategories } = useQuery({ queryKey: ['catalog', 'categories'], queryFn: () => catalogService.getCategories(), staleTime: 60_000 })
+  const { data: templates } = useQuery({ queryKey: ['catalog', 'sector-templates', 'signed-in'], queryFn: () => catalogService.getSectorTemplates(), staleTime: 5 * 60_000 })
+  const sectorId = useMemo(() => rootIdOf(flattenCategories(allCategories || categories), form.categoryId), [allCategories, categories, form.categoryId])
+  const specFields = useMemo(() => specFieldsOf((templates || []).find((tpl) => tpl.sectorId === sectorId)), [templates, sectorId])
+  const hadValues = Object.keys(editing?.specValues || {}).length > 0
+  const legacyText = !!editing && !!editing.specifications && !hadValues
+  const showTextSpecs = specFields.length === 0 || legacyText
+  // A new product needs the required template fields; an older one only once its owner starts filling them in.
+  const requireSpecs = !legacyText || Object.keys(cleanSpecValues(form, specFields)).length > 0
+  // A stored value that is not one of the options shows as the "Other" answer.
+  const specItem = useMemo(() => {
+    const otherOn = { ...form.specOther }
+    specFields.forEach((fld) => {
+      const v = form.specValues?.[fld.key]
+      if (fld.type === 'select' && v && v !== UNSURE && otherOn[fld.key] === undefined &&
+          !(fld.options || []).some((o) => o.value === v && o.value !== OTHER)) otherOn[fld.key] = true
+    })
+    return { values: form.specValues || {}, otherOn }
+  }, [form.specValues, form.specOther, specFields])
+  const setSpec = (key, v) => setForm((f) => ({ ...f, specValues: { ...f.specValues, [key]: v } }))
+  const setSpecOther = (key, on) => setForm((f) => ({ ...f, specOther: { ...f.specOther, [key]: on } }))
+
+  const errors = useMemo(() => validate(form, t, specFields, requireSpecs), [form, isAr, specFields, requireSpecs]) // eslint-disable-line react-hooks/exhaustive-deps
   const err = (k) => serverErrors[k] || (touched[k] || submitted ? errors[k] : undefined)
   const touch = (k) => setTouched((s) => (s[k] ? s : { ...s, [k]: true }))
   const setField = (k, v) => {
@@ -351,12 +399,16 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
       minimumOrderQuantity: Number(form.moq),
       availableQuantity: form.stock === '' ? undefined : Number(form.stock),
       deliveryLeadTimeDays: Number(form.leadTime),
-      specifications: form.specifications.trim() || undefined,
+      specifications: showTextSpecs ? form.specifications.trim() || undefined : undefined,
       descriptionAr: form.descriptionAr.trim() || undefined,
       descriptionEn: form.descriptionEn.trim() || undefined,
       // always sent (null = no photos), because an update replaces the whole list
       imageUrlsJson: form.images.length ? JSON.stringify(form.images) : null,
     }
+    // Template values: sent when filled; an emptied list clears what was stored; nothing sent keeps an older product's text.
+    const spec = cleanSpecValues(form, specFields)
+    if (Object.keys(spec).length) payload.specValues = spec
+    else if (hadValues) payload.specValues = {}
     if (editing) updateMutation.mutate({ id: editing.id, data: payload })
     else createMutation.mutate(payload)
   }
@@ -491,24 +543,29 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       options={unitOptions}
                     />
                   </FormField>
-                  <FormField
-                    id="pf-sku"
-                    label={t('supplierProducts.sku')}
-                    optional
-                    error={err('sku')}
-                    helper={editing ? t('supplierProducts.cannotBeChangedAfter') : t('supplierProducts.yourInternalProductCode')}
-                  >
-                    <TextField
-                      {...bind('sku')}
-                      dir="ltr"
-                      value={form.sku}
-                      onChange={(e) => setField('sku', e.target.value)}
-                      maxLength={50}
-                      disabled={!!editing || isSaving}
-                      placeholder="COT-JER-180"
-                    />
-                  </FormField>
                 </div>
+
+                {specFields.length > 0 && (
+                  <div className="space-y-4 pt-1" data-testid="product-spec-fields">
+                    <div>
+                      <p className="text-xs font-bold text-[#06245B]">{t('supplierProducts.specsTitle')}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{t('supplierProducts.specsHint')}</p>
+                    </div>
+                    {specFields.map((fld) => (
+                      <SpecField
+                        key={fld.key}
+                        field={fld}
+                        item={specItem}
+                        isAr={isAr}
+                        allowUnsure={false}
+                        error={err(`spec_${fld.key}`)}
+                        errorId={`pf-spec_${fld.key}-error`}
+                        onValue={(v) => setSpec(fld.key, v)}
+                        onOther={(on) => setSpecOther(fld.key, on)}
+                      />
+                    ))}
+                  </div>
+                )}
               </Section>
 
               <Section number="2" title={t('supplierProducts.pricing')} subtitle={t('supplierProducts.chooseHowBuyersPurchase')}>
@@ -576,18 +633,20 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
               </Section>
 
               <Section number="4" title={t('myOffers.details')} subtitle={t('supplierProducts.anythingThatHelpsThe')}>
-                <FormField id="pf-specifications" label={t('supplierProducts.technicalSpecifications')} optional error={err('specifications')}>
-                  <TextArea
-                    {...bind('specifications')}
-                    rows={4}
-                    value={form.specifications}
-                    onChange={(e) => setField('specifications', e.target.value)}
-                    maxLength={2000}
-                    disabled={isSaving}
-                    placeholder={t('supplierProducts.gradeDimensionsPurityConformity')}
-                  />
-                  <Counter value={form.specifications} max={2000} />
-                </FormField>
+                {showTextSpecs && (
+                  <FormField id="pf-specifications" label={t('supplierProducts.technicalSpecifications')} optional error={err('specifications')}>
+                    <TextArea
+                      {...bind('specifications')}
+                      rows={4}
+                      value={form.specifications}
+                      onChange={(e) => setField('specifications', e.target.value)}
+                      maxLength={2000}
+                      disabled={isSaving}
+                      placeholder={t('supplierProducts.gradeDimensionsPurityConformity')}
+                    />
+                    <Counter value={form.specifications} max={2000} />
+                  </FormField>
+                )}
 
                 <ProductImagesField
                   value={form.images}
@@ -603,11 +662,29 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                   className="flex items-center gap-1.5 text-xs font-bold text-[#1266D6] hover:text-[#06245B]"
                 >
                   <ChevronDown size={14} className={`transition-transform ${descOpen ? 'rotate-180' : ''}`} />
-                  {descOpen ? t('supplierProducts.hideDetailedDescription') : t('supplierProducts.addADetailedDescription')}
+                  {descOpen ? t('supplierProducts.extras.hide') : t('supplierProducts.extras.show')}
                 </button>
 
                 {descOpen && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="product-extras">
+                    <FormField
+                      id="pf-sku"
+                      label={t('supplierProducts.skuLabel')}
+                      optional
+                      error={err('sku')}
+                      helper={editing ? t('supplierProducts.cannotBeChangedAfter') : t('supplierProducts.yourInternalProductCode')}
+                    >
+                      <TextField
+                        {...bind('sku')}
+                        dir="ltr"
+                        value={form.sku}
+                        onChange={(e) => setField('sku', e.target.value)}
+                        maxLength={50}
+                        disabled={!!editing || isSaving}
+                        placeholder="COT-JER-180"
+                      />
+                    </FormField>
+                    <div className="hidden sm:block" aria-hidden="true" />
                     <FormField id="pf-descriptionAr" label={t('supplierProducts.descriptionArabic')} optional error={err('descriptionAr')}>
                       <TextArea {...bind('descriptionAr')} rows={4} value={form.descriptionAr} onChange={(e) => setField('descriptionAr', e.target.value)} maxLength={2000} disabled={isSaving} />
                       <Counter value={form.descriptionAr} max={2000} />
@@ -794,6 +871,7 @@ export default function SupplierProductsPage() {
       moq: p.minimumOrderQuantity != null ? String(p.minimumOrderQuantity) : '',
       leadTime: p.deliveryLeadTimeDays != null ? String(p.deliveryLeadTimeDays) : '',
       specifications: p.specifications || '',
+      specValues: { ...(p.specValues || {}) },
     })
   const closeDrawer = () => setDrawer((d) => ({ ...d, open: false }))
 

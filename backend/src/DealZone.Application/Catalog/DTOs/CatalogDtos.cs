@@ -160,7 +160,8 @@ public record CatalogProductResponse(
     string? SupplierGovernorate = null,
     bool SupplierIsVerified = false,
     decimal SupplierRating = 0,
-    DateTimeOffset? PriceUpdatedAtUtc = null);
+    DateTimeOffset? PriceUpdatedAtUtc = null,
+    IReadOnlyDictionary<string, string>? SpecValues = null);
 
 [method: JsonConstructor]
 public record CreateCatalogProductRequest(
@@ -180,7 +181,8 @@ public record CreateCatalogProductRequest(
     decimal MinimumOrderQuantity = 1,
     int DeliveryLeadTimeDays = 7,
     string? ImageUrlsJson = null,
-    Guid? UnitId = null)
+    Guid? UnitId = null,
+    IReadOnlyDictionary<string, string>? SpecValues = null)
 {
     public CreateCatalogProductRequest(
         Guid materialId,
@@ -232,7 +234,8 @@ public record UpdateCatalogProductRequest(
     int DeliveryLeadTimeDays = 7,
     string? ImageUrlsJson = null,
     bool IsActive = true,
-    Guid? UnitId = null)
+    Guid? UnitId = null,
+    IReadOnlyDictionary<string, string>? SpecValues = null)
 {
     public UpdateCatalogProductRequest(
         string nameAr,
@@ -276,7 +279,10 @@ public record CatalogProductFilter(
     int PageSize = 20,
     string? SortBy = null,
     bool SortDescending = false,
-    string? Q = null)
+    string? Q = null,
+    string? SpecMaterial = null,
+    decimal? GsmMin = null,
+    decimal? GsmMax = null)
 {
     public string? EffectiveSearchTerm => !string.IsNullOrWhiteSpace(SearchTerm) ? SearchTerm : Q;
 }

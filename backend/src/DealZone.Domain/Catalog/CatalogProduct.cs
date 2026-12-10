@@ -28,6 +28,9 @@ public class CatalogProduct : AuditableEntity, IConcurrencyToken
     public string? DescriptionEn { get; set; }
     public string? Specifications { get; set; }
 
+    /// <summary>Spec values from the sector template (JSON object, same keys as an RFQ item). Older products have only the text in <see cref="Specifications"/>.</summary>
+    public string? SpecValuesJson { get; set; }
+
     /// <summary>Pricing mode: Fixed (Buy Now + Offer) or Negotiable (Offer only).</summary>
     public ProductPricingMode PricingMode { get; set; } = ProductPricingMode.Fixed;
 
