@@ -33,7 +33,7 @@ describe('API error codes are translated in both languages', () => {
   const codes = [
     'verification.fileMissing', 'verification.documentsRequired', 'verification.documentFileMissing',
     'verification.fieldVisitRequired', 'verification.documentRequired',
-    'phone.required', 'phone.invalid', 'company.notApproved', 'negotiation.note.tooLong', 'negotiation.note.contact', 'feature.disabled',
+    'phone.required', 'phone.invalid', 'company.notApproved', 'sector.closed', 'category.outsideCompanySector', 'negotiation.note.tooLong', 'negotiation.note.contact', 'feature.disabled',
   ]
 
   it.each(codes)('%s exists in ar and en', (code) => {

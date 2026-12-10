@@ -29,6 +29,9 @@ import { useFormat } from '../../hooks/useFormat'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useRequireVerified } from '../../hooks/useRequireVerified'
 import { useAuthStore } from '../../store/authStore'
+import { useSectors } from '../../hooks/useSectors'
+import SectorChip from '../../components/sector/SectorChip'
+import { sectorWordingOf } from '../../shared/sectorWording'
 import { useToast } from '../../hooks/useToast'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -282,7 +285,7 @@ function Counter({ value, max }) {
   return <span className="block text-end text-[10px] text-slate-400 mt-0.5">{value.length}/{max}</span>
 }
 
-function ProductDrawer({ editing, preset, categories, units, isAr, supplierName, onClose, onSaved }) {
+function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr, supplierName, onClose, onSaved }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const nf = useMemo(() => ({ format: fmt.number }), [fmt])
@@ -318,6 +321,13 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
   const { data: templates } = useQuery({ queryKey: ['catalog', 'sector-templates', 'signed-in'], queryFn: () => catalogService.getSectorTemplates(), staleTime: 5 * 60_000 })
   const sectorId = useMemo(() => rootIdOf(flattenCategories(allCategories || categories), form.categoryId), [allCategories, categories, form.categoryId])
   const specFields = useMemo(() => specFieldsOf((templates || []).find((tpl) => tpl.sectorId === sectorId)), [templates, sectorId])
+  // Placeholders come from the sector template (the company's sector is known before a category is chosen).
+  const sectorTemplate = (templates || []).find((tpl) => tpl.sectorId === (sectorId || lockedSector?.id))
+  const wordingAr = sectorWordingOf(sectorTemplate, 'ar', t)
+  const wordingEn = sectorWordingOf(sectorTemplate, 'en', t)
+  const wordingUi = isAr ? wordingAr : wordingEn
+  // The company chose its sector at onboarding: show it as a read-only chip; pick a category only when the sector has several.
+  const sectorLocked = !editing && !!lockedSector
   const hadValues = Object.keys(editing?.specValues || {}).length > 0
   const legacyText = !!editing && !!editing.specifications && !hadValues
   const showTextSpecs = specFields.length === 0 || legacyText
@@ -491,6 +501,15 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
               )}
 
               <Section number="1" title={t('supplierProducts.basicInformation')}>
+                {sectorLocked && (
+                  <FormField id="pf-sector" label={t('supplierProducts.sectorLocked')}>
+                    <SectorChip sector={lockedSector} />
+                    {!lockedSector.isOpen && (
+                      <p className="text-xs text-[#1266D6] mt-2" data-testid="closed-sector-products-note">{t('supplierProducts.sectorClosedSaved')}</p>
+                    )}
+                  </FormField>
+                )}
+                {(!sectorLocked || categories.length > 1) && (
                 <FormField
                   id="pf-categoryId"
                   label={t('supplierProducts.industryCategory')}
@@ -507,6 +526,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                     options={categories.map((c) => ({ value: c.id, label: isAr ? c.nameAr : c.nameEn || c.nameAr }))}
                   />
                 </FormField>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField id="pf-nameAr" label={t('supplierProducts.productNameArabic')} required error={err('nameAr')}>
@@ -516,7 +536,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('nameAr', e.target.value)}
                       maxLength={200}
                       disabled={isSaving}
-                      placeholder={t('supplierProducts.eGHighStrength')}
+                      placeholder={wordingAr.namePlaceholder}
                     />
                   </FormField>
                   <FormField id="pf-nameEn" label={t('supplierProducts.productNameEnglish')} optional error={err('nameEn')}>
@@ -527,7 +547,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('nameEn', e.target.value)}
                       maxLength={200}
                       disabled={isSaving}
-                      placeholder={t('supplierProducts.cottonJerseyFabric')}
+                      placeholder={wordingEn.namePlaceholder}
                     />
                   </FormField>
                 </div>
@@ -642,7 +662,7 @@ function ProductDrawer({ editing, preset, categories, units, isAr, supplierName,
                       onChange={(e) => setField('specifications', e.target.value)}
                       maxLength={2000}
                       disabled={isSaving}
-                      placeholder={t('supplierProducts.gradeDimensionsPurityConformity')}
+                      placeholder={wordingUi.specsPlaceholder}
                     />
                     <Counter value={form.specifications} max={2000} />
                   </FormField>
@@ -820,6 +840,13 @@ export default function SupplierProductsPage() {
   }, [categories])
 
   const allowedCategories = useMemo(() => (categories || []).filter((c) => c.isMarketplaceAllowed ?? true), [categories])
+  // A company with a sector lists products only in that sector (the backend enforces it); older companies without one keep the full list.
+  const { sectors } = useSectors()
+  const lockedSector = user?.company?.sectorId ? sectors.find((s) => s.id === user.company.sectorId) || null : null
+  const drawerCategories = useMemo(
+    () => (lockedSector ? flattenCategories(allowedCategories.filter((c) => c.id === lockedSector.id)) : allowedCategories),
+    [lockedSector, allowedCategories]
+  )
   const unitList = units || []
   const products = useMemo(() => productsData?.items || [], [productsData])
 
@@ -1103,7 +1130,8 @@ export default function SupplierProductsPage() {
           key={drawer.key}
           editing={drawer.editing}
           preset={drawer.preset}
-          categories={allowedCategories}
+          categories={drawer.editing ? allowedCategories : drawerCategories}
+          lockedSector={lockedSector}
           units={unitList}
           isAr={isAr}
           supplierName={supplierName}

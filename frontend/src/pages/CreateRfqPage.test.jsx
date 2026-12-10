@@ -7,6 +7,7 @@ import { rfqService } from '../shared/api/services/rfqService'
 import { photoService } from '../shared/api/services/photoService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useUIStore } from '../store/uiStore'
+import { useAuthStore } from '../store/authStore'
 import { translations } from '../hooks/useTranslation'
 import { DRAFT_KEY, daysKey, addDays, toDateInput } from '../components/rfq/wizard/rfqWizard'
 import CreateRfqPage from './CreateRfqPage'
@@ -22,9 +23,11 @@ vi.mock('../shared/api/services/catalogService', () => ({
     getCategories: vi.fn(async () => [
       { id: 'tex', code: 'TEXTILES', nameEn: 'Textiles', nameAr: 'منسوجات', parentCategoryId: null, isOpen: true, subCategories: [{ id: 'cotton', parentCategoryId: 'tex', subCategories: [] }] },
       { id: 'met', code: 'METALS', nameEn: 'Metals', nameAr: 'معادن', parentCategoryId: null, isOpen: false, subCategories: [] },
+      { id: 'foo', code: 'FOOD', nameEn: 'Food inputs', nameAr: 'مدخلات غذائية', parentCategoryId: null, isOpen: false, subCategories: [] },
     ]),
     getSectorTemplates: vi.fn(async () => [{
       sectorId: 'met', sectorCode: 'METALS', isOpen: false,
+      wording: { itemNounAr: 'خامة', itemNounEn: 'material', icon: 'layers' },
       fields: [
         { key: 'form', type: 'select', required: true, labelEn: 'Form', labelAr: 'الشكل', options: [
           { value: 'rebar', labelEn: 'Rebar', labelAr: 'حديد تسليح' }, { value: 'sheet', labelEn: 'Sheet', labelAr: 'ألواح' }] },
@@ -34,6 +37,7 @@ vi.mock('../shared/api/services/catalogService', () => ({
       ],
     }, {
       sectorId: 'tex', sectorCode: 'TEXTILES', isOpen: true,
+      wording: { itemNounAr: 'قماش', itemNounEn: 'fabric', icon: 'shirt' },
       fields: [
         { key: 'fabricType', type: 'select', required: true, labelEn: 'Fabric type', labelAr: 'نوع القماش', options: [
           { value: 'woven', labelEn: 'Woven', labelAr: 'منسوج' }, { value: 'knitted', labelEn: 'Knitted', labelAr: 'تريكو' }] },
@@ -45,6 +49,10 @@ vi.mock('../shared/api/services/catalogService', () => ({
         { key: 'quantityUnit', type: 'unit', required: true, labelEn: 'Quantity unit', labelAr: 'وحدة الكمية', options: [
           { value: 'meter', labelEn: 'Metre', labelAr: 'متر' }, { value: 'kg', labelEn: 'Kilogram', labelAr: 'كيلوجرام' }] },
       ],
+    }, {
+      // a sector with no wording at all: the neutral texts are used
+      sectorId: 'foo', sectorCode: 'FOOD', isOpen: false,
+      fields: [{ key: 'product', type: 'text', required: true, labelEn: 'Product', labelAr: 'المنتج' }],
     }]),
     getUnits: vi.fn(async () => [{ id: 'u-m', code: 'm' }, { id: 'u-kg', code: 'kg' }]),
   },
@@ -275,8 +283,8 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     mount()
     await pickTextiles()
     await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
-    await user.click(btn(tr('wiz.addItem')))
-    expect(screen.getByText(tr('wiz.item', { n: 2 }))).toBeInTheDocument()
+    await user.click(btn(tr('wiz.addItem', { noun: lang === 'ar' ? 'قماش' : 'fabric' })))
+    expect(screen.getByText(tr('wiz.item', { n: 2, noun: lang === 'ar' ? 'قماش' : 'Fabric' }))).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: lang === 'ar' ? 'تريكو' : 'Knitted' }).at(-1))
     await next()
     // one quantity per fabric (+ the free number of days for the deadline)
@@ -485,13 +493,47 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
 
   /* ----------------------- wording and layout by sector ---------------------- */
 
-  it('a sector other than textiles says "item", not "fabric"', async () => {
+  it('the item wording comes from the sector template: fabric for textiles, material for metals', async () => {
     mount()
     await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
-    expect(screen.getByText(tr('wiz.item.generic', { n: 1 }))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: tr('wiz.addItem.generic') })).toBeInTheDocument()
-    expect(screen.getByText(tr('photo.rfq.label.generic'))).toBeInTheDocument()
-    expect(screen.queryByText(tr('wiz.item', { n: 1 }))).toBeNull()
+    const noun = lang === 'ar' ? 'خامة' : 'material'
+    expect(screen.getByText(tr('wiz.item', { n: 1, noun: lang === 'ar' ? noun : 'Material' }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tr('wiz.addItem', { noun }) })).toBeInTheDocument()
+    expect(screen.getByText(tr('photo.rfq.label', { noun }))).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(lang === 'ar' ? 'قماش' : 'abric'))).toBeNull()
+  })
+
+  it('a sector with no wording falls back to the neutral item texts', async () => {
+    mount()
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'مدخلات' : 'Food') }))
+    const noun = tr('sectorWording.itemNoun')
+    const cap = lang === 'ar' ? noun : noun.charAt(0).toUpperCase() + noun.slice(1)
+    expect(screen.getByText(tr('wiz.item', { n: 1, noun: cap }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: tr('wiz.addItem', { noun }) })).toBeInTheDocument()
+  })
+
+  it("a company with a sector does not pick it again: the form shows it as a read-only chip", async () => {
+    useAuthStore.setState({ user: { company: { sectorId: 'tex' } }, isAuthenticated: true })
+    try {
+      mount()
+      expect(await screen.findByTestId('sector-chip')).toHaveTextContent(lang === 'ar' ? 'منسوجات' : 'Textiles')
+      expect(screen.queryByRole('radio')).toBeNull()
+      // the textiles template is already in use (the fabric type field is on the same step)
+      expect(await screen.findByText(lang === 'ar' ? 'نوع القماش' : 'Fabric type')).toBeInTheDocument()
+    } finally {
+      useAuthStore.setState({ user: null, isAuthenticated: false })
+    }
+  })
+
+  it('a company in a closed sector can still prepare the request: the chip says coming soon', async () => {
+    useAuthStore.setState({ user: { company: { sectorId: 'met' } }, isAuthenticated: true })
+    try {
+      mount()
+      expect(await screen.findByTestId('sector-chip')).toHaveTextContent(tr('sector.comingSoon'))
+      expect(screen.queryByRole('radio')).toBeNull()
+    } finally {
+      useAuthStore.setState({ user: null, isAuthenticated: false })
+    }
   })
 
   it('a free-text request is described once: no second notes box', async () => {

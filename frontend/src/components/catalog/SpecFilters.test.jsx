@@ -1,58 +1,93 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useUIStore } from '../../store/uiStore'
-import SpecFilters, { filterFieldsOf } from './SpecFilters'
+import SpecFilters, { filterFieldsOf, migrateLegacySpecParams, specValuesOf } from './SpecFilters'
 
-const templates = [{
-  sectorId: 't', fields: [
-    { key: 'material', type: 'select', labelEn: 'Material', labelAr: 'الخامة', options: [
+const textiles = {
+  sectorId: 'tex', fields: [
+    { key: 'material', type: 'select', filterable: true, labelEn: 'Material', labelAr: 'الخامة', options: [
       { value: 'cotton', labelEn: 'Cotton', labelAr: 'قطن' }, { value: 'polyester', labelEn: 'Polyester', labelAr: 'بوليستر' }] },
-    { key: 'gsm', type: 'number', labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)' },
+    { key: 'gsm', type: 'number', filterable: true, labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)' },
+    { key: 'colour', type: 'text', filterable: false, labelEn: 'Colour', labelAr: 'اللون' },
   ],
-}]
+}
+const metals = {
+  sectorId: 'met', fields: [
+    { key: 'form', type: 'select', filterable: true, labelEn: 'Form', labelAr: 'الشكل', options: [
+      { value: 'rebar', labelEn: 'Rebar', labelAr: 'حديد تسليح' }] },
+    { key: 'size', type: 'number', filterable: true, labelEn: 'Thickness (mm)', labelAr: 'السُمك (مم)' },
+    { key: 'grade', type: 'text', labelEn: 'Grade', labelAr: 'الدرجة' },
+  ],
+}
 const Pill = ({ active, onClick, children }) => <button type="button" aria-pressed={active} onClick={onClick}>{children}</button>
 
 describe('filterFieldsOf', () => {
-  it('finds the material and GSM fields from the templates, and nothing when a sector has none', () => {
-    const f = filterFieldsOf(templates)
-    expect(f.material.options).toHaveLength(2)
-    expect(f.gsm.key).toBe('gsm')
-    expect(filterFieldsOf([{ fields: [{ key: 'form', type: 'select', options: [{ value: 'a' }] }] }])).toEqual({ material: null, gsm: null })
-    expect(filterFieldsOf(undefined)).toEqual({ material: null, gsm: null })
+  it('keeps only the fields the template marks filterable (chips for choices, a range for numbers)', () => {
+    expect(filterFieldsOf([textiles, metals], 'tex').map((f) => f.key)).toEqual(['material', 'gsm'])
+    expect(filterFieldsOf([textiles, metals], 'met').map((f) => f.key)).toEqual(['form', 'size'])
+  })
+
+  it('with no sector chosen it uses the only template, and nothing when several sectors would mix their keys', () => {
+    expect(filterFieldsOf([metals]).map((f) => f.key)).toEqual(['form', 'size'])
+    expect(filterFieldsOf([textiles, metals])).toEqual([])
+    expect(filterFieldsOf(undefined)).toEqual([])
+    expect(filterFieldsOf([{ sectorId: 'x', fields: [{ key: 'form', type: 'select', options: [{ value: 'a' }] }] }], 'x')).toEqual([])
+  })
+})
+
+describe('older links keep working', () => {
+  it('maps material / gsmMin / gsmMax onto the generic spec.* names', () => {
+    const next = migrateLegacySpecParams(new URLSearchParams('cat=1&material=cotton&gsmMin=100&gsmMax=200'))
+    expect(specValuesOf(next)).toEqual({ 'spec.material': 'cotton', 'spec.gsm.min': '100', 'spec.gsm.max': '200' })
+    expect(next.get('cat')).toBe('1')
+    expect(next.get('material')).toBeNull()
+  })
+
+  it('leaves a link without the old names alone', () => {
+    expect(migrateLegacySpecParams(new URLSearchParams('cat=1&spec.form=rebar'))).toBeNull()
+    expect(specValuesOf(new URLSearchParams('cat=1&spec.form=rebar'))).toEqual({ 'spec.form': 'rebar' })
   })
 })
 
 describe.each([
-  ['en', 'Cotton', 'Material', 'From', 'To'],
-  ['ar', 'قطن', 'الخامة', 'من', 'إلى'],
-])('SpecFilters (%s)', (lang, cotton, materialLabel, fromLabel, toLabel) => {
+  ['en', 'Cotton', 'Material', 'Weight (GSM)', 'From', 'To'],
+  ['ar', 'قطن', 'الخامة', 'الوزن (جم/م٢)', 'من', 'إلى'],
+])('SpecFilters (%s)', (lang, cotton, materialLabel, gsmLabel, fromLabel, toLabel) => {
   beforeEach(() => useUIStore.setState({ language: lang }))
-  const mount = (value, onChange) =>
-    render(<SpecFilters fields={filterFieldsOf(templates)} value={value} onChange={onChange} FilterPill={Pill} />)
+  const mount = (fields, value, onChange) => render(<SpecFilters fields={fields} value={value} onChange={onChange} FilterPill={Pill} />)
+  const tex = filterFieldsOf([textiles], 'tex')
 
-  it('shows the material chips and the GSM range in the page language, and reports each change', () => {
+  it('builds chips and a range from the template and reports each change under its spec.* name', () => {
     const onChange = vi.fn()
-    mount({ material: '', gsmMin: '', gsmMax: '' }, onChange)
+    mount(tex, {}, onChange)
     expect(screen.getByText(materialLabel)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: cotton }))
-    expect(onChange).toHaveBeenLastCalledWith({ material: 'cotton' })
-    fireEvent.change(screen.getByLabelText(fromLabel), { target: { value: '120' } })
-    expect(onChange).toHaveBeenLastCalledWith({ gsmMin: '120' })
-    fireEvent.change(screen.getByLabelText(toLabel), { target: { value: '200' } })
-    expect(onChange).toHaveBeenLastCalledWith({ gsmMax: '200' })
+    expect(onChange).toHaveBeenLastCalledWith({ 'spec.material': 'cotton' })
+    fireEvent.change(screen.getByLabelText(`${gsmLabel} ${fromLabel}`), { target: { value: '120' } })
+    expect(onChange).toHaveBeenLastCalledWith({ 'spec.gsm.min': '120' })
+    fireEvent.change(screen.getByLabelText(`${gsmLabel} ${toLabel}`), { target: { value: '200' } })
+    expect(onChange).toHaveBeenLastCalledWith({ 'spec.gsm.max': '200' })
   })
 
-  it('marks the chosen material and "All" clears it', () => {
+  it('marks the chosen chip and "All" clears it', () => {
     const onChange = vi.fn()
-    mount({ material: 'cotton', gsmMin: '100', gsmMax: '' }, onChange)
+    mount(tex, { 'spec.material': 'cotton', 'spec.gsm.min': '100' }, onChange)
     expect(screen.getByRole('button', { name: cotton })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByLabelText(fromLabel)).toHaveValue(100)
+    expect(screen.getByLabelText(`${gsmLabel} ${fromLabel}`)).toHaveValue(100)
     fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'All' : /الكل/ }))
-    expect(onChange).toHaveBeenLastCalledWith({ material: null })
+    expect(onChange).toHaveBeenLastCalledWith({ 'spec.material': null })
   })
 
-  it('renders nothing when the template has neither field', () => {
-    const { container } = render(<SpecFilters fields={{ material: null, gsm: null }} value={{}} onChange={vi.fn()} FilterPill={Pill} />)
+  it('shows other sectors\' own fields too (metals: form and thickness), not material and GSM', () => {
+    mount(filterFieldsOf([metals], 'met'), {}, vi.fn())
+    expect(screen.getByText(lang === 'en' ? 'Form' : 'الشكل')).toBeInTheDocument()
+    expect(screen.getByText(lang === 'en' ? 'Thickness (mm)' : 'السُمك (مم)')).toBeInTheDocument()
+    expect(screen.queryByText(materialLabel)).toBeNull()
+    expect(screen.queryByText(gsmLabel)).toBeNull()
+  })
+
+  it('renders nothing when the template has no filterable field', () => {
+    const { container } = mount([], {}, vi.fn())
     expect(container).toBeEmptyDOMElement()
   })
 })

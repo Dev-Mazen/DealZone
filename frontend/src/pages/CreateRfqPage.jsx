@@ -7,6 +7,9 @@ import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useGovernorates } from '../hooks/useGovernorates'
 import { useSectors } from '../hooks/useSectors'
+import { useAuthStore } from '../store/authStore'
+import SectorChip from '../components/sector/SectorChip'
+import { sectorWordingOf } from '../shared/sectorWording'
 import { useTranslation, hasTranslation } from '../hooks/useTranslation'
 import { useFormat } from '../hooks/useFormat'
 import { usePermissions } from '../hooks/usePermissions'
@@ -193,15 +196,17 @@ function RfqWizard({ start, prefilled, templates, units }) {
   }
   const [editing, setEditing] = useState(0)
 
+  // The company chose its sector at onboarding: the form does not ask for it again (old companies without one keep the picker).
+  const companySectorId = useAuthStore((s) => s.user?.company?.sectorId)
+  const lockedSector = companySectorId ? sectors.find((s) => s.id === companySectorId) || null : null
   const sector = sectors.find((s) => s.id === state.sectorId)
   const closed = sector ? !sector.isOpen : false
   const template = templates.find((tpl) => tpl.sectorId === state.sectorId) || null
   // A closed sector uses its own template like an open one; only a sector without any template falls back to free text.
   const freeText = Boolean(state.sectorId) && !template
-  // "fabric" wording only for textiles; every other sector says "item"
-  const fabric = !sector || sector.code === 'TEXTILES'
-  const w = (key) => t(fabric ? key : `${key}.generic`)
-  const itemName = (n) => t(fabric ? 'wiz.item' : 'wiz.item.generic', { n })
+  // Wording (what an item is called) comes from the sector template; a sector without wording gets the neutral texts.
+  const wording = useMemo(() => sectorWordingOf(template?.wording, language, t), [template, language, t])
+  const itemName = (n) => t('wiz.item', { n, noun: wording.itemNounCap })
   const closingN = closingDaysOf(state.closingDays)
 
   const generated = useMemo(
@@ -272,7 +277,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
     setServerIssue(null)
     createMutation.mutate(buildPayload(view, {
       template, closed: freeText, isAr, t, units, sectorCategoryId: state.sectorId,
-      fallbackName: t(fabric ? 'wiz.fabricFallback' : 'wiz.itemFallback'),
+      fallbackName: wording.itemNounCap,
     }))
   }
 
@@ -297,6 +302,11 @@ function RfqWizard({ start, prefilled, templates, units }) {
     // values belong to the previous sector's template
     patch({ sectorId: id, items: state.items.map((it) => ({ ...it, values: {}, otherOn: {} })) })
   }
+  // A locked sector always wins over an older draft or a pre-filled form of another sector.
+  useEffect(() => {
+    if (lockedSector && state.sectorId !== lockedSector.id) chooseSector(lockedSector.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockedSector?.id, state.sectorId])
 
   /* ---------------- step 1 ---------------- */
   const renderItemFields = (item, i) => (
@@ -327,9 +337,16 @@ function RfqWizard({ start, prefilled, templates, units }) {
 
   const step1 = (
     <div className="space-y-6">
-      <FieldShell label={t('wiz.step1.sector')} required error={inline(0, 'sector')} errorId="err-sector">
-        <SectorCards sectors={sectors} value={state.sectorId} onChange={chooseSector} />
-      </FieldShell>
+      {lockedSector ? (
+        <FieldShell label={t('wiz.step1.sector')} error={inline(0, 'sector')} errorId="err-sector">
+          <SectorChip sector={lockedSector} />
+          <p className="text-xs text-[#64748B] mt-2">{t('wiz.sector.lockedHint')}</p>
+        </FieldShell>
+      ) : (
+        <FieldShell label={t('wiz.step1.sector')} required error={inline(0, 'sector')} errorId="err-sector">
+          <SectorCards sectors={sectors} value={state.sectorId} onChange={chooseSector} />
+        </FieldShell>
+      )}
 
       {closed && (
         <>
@@ -381,7 +398,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
                         type="button"
                         onClick={() => { setState((s) => ({ ...s, items: s.items.filter((_, k) => k !== i) })); setEditing(0) }}
                         className={`${iconBtn} text-[#EF4444] hover:bg-red-50`}
-                        aria-label={w('wiz.removeItem')}
+                        aria-label={t('wiz.removeItem', { noun: wording.itemNoun })}
                       >
                         <Trash2 size={18} />
                       </button>
@@ -400,7 +417,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
               setEditing(state.items.length)
             }}
           >
-            {w('wiz.addItem')}
+            {t('wiz.addItem', { noun: wording.itemNoun })}
           </Button>
         </>
       )}
@@ -423,7 +440,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
         <PhotoPicker
           items={photos.items}
           max={5}
-          label={w('photo.rfq.label')}
+          label={t('photo.rfq.label', { noun: wording.itemNoun })}
           hint={t('photo.rfq.hint')}
           onAdd={photos.add}
           onRemove={photos.remove}
@@ -538,7 +555,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
                   <>
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-[#06245B]">
-                        {itemName(i + 1)}: {materialNameOf(item, template, isAr, t, t(fabric ? 'wiz.fabricFallback' : 'wiz.itemFallback'))}
+                        {itemName(i + 1)}: {materialNameOf(item, template, isAr, t, wording.itemNounCap)}
                       </p>
                       {editLink(0)}
                     </div>
