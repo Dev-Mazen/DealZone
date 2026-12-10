@@ -4,6 +4,7 @@ import { Building2, Eye, Clock, FileText, RefreshCw } from 'lucide-react'
 import { adminService } from '../../shared/api/services/adminService'
 import { formatDate } from '../../utils/format'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useSectorLabel, useEnumLabel } from '../../hooks/useLabels'
 import { Card } from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
@@ -25,6 +26,7 @@ export default function AdminVerificationPage() {
   const navigate = useNavigate()
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
 
   const {
     data: companies,
@@ -129,7 +131,7 @@ export default function AdminVerificationPage() {
                     </span>
                     {company.governorate && (
                       <span className="text-xs text-[#64748B]">
-                        📍 {company.city ? `${company.city}, ` : ''}{company.governorate}
+                        📍 {company.city ? `${company.city}, ` : ''}{govLabel(company.governorate)}
                       </span>
                     )}
                   </div>

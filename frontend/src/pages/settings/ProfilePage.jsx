@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useEnumLabel } from '../../hooks/useLabels'
 import { useToast } from '../../hooks/useToast'
 import { authService } from '../../shared/api/services/authService'
@@ -29,6 +30,7 @@ export default function ProfilePage() {
   const label = useEnumLabel()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -369,7 +371,7 @@ export default function ProfilePage() {
 
             <div className="flex gap-3 text-xs text-[#64748B] flex-wrap">
               {company.city && (
-                <span>📍 {company.city}{company.governorate ? `, ${company.governorate}` : ''}</span>
+                <span>📍 {company.city}{company.governorate ? `, ${govLabel(company.governorate)}` : ''}</span>
               )}
               {company.canPerformCommercialActivities && (
                 <span className="text-[#10B981] font-medium">

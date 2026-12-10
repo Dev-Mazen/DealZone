@@ -48,7 +48,7 @@ export default function SupplierDirectoryPage() {
   const { sectors } = useSectors()
   const selectedSector = sectors.find((s) => s.code === industrySector)
   const sectorClosed = selectedSector && !selectedSector.isOpen
-  const { options: governorates } = useGovernorates(isAr)
+  const { options: governorates, label: govLabel } = useGovernorates(isAr)
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['suppliers', 'directory', { search, industrySector, governorate, pageNumber, pageSize }],
@@ -251,7 +251,7 @@ export default function SupplierDirectoryPage() {
 
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-medium text-[11px]">
                       <MapPin size={11} className="text-slate-400" />
-                      <span>{supplier.city}{supplier.governorate ? `, ${supplier.governorate}` : ''}</span>
+                      <span>{supplier.city}{supplier.governorate ? `, ${govLabel(supplier.governorate)}` : ''}</span>
                     </span>
                   </div>
 

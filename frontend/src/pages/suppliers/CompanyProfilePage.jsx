@@ -22,6 +22,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useUnitLabel, useSectorLabel } from '../../hooks/useLabels'
 import { usePermissions } from '../../hooks/usePermissions'
 import Button from '../../components/ui/Button'
@@ -40,6 +41,7 @@ export default function CompanyProfilePage() {
   const navigate = useNavigate()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const { isBuyer, hasCompany, canActAsBuyer } = usePermissions()
 
   // Fetch Public Profile
@@ -151,7 +153,7 @@ export default function CompanyProfilePage() {
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
                   <MapPin size={12} className="text-slate-400" />
-                  <span>{profile.city}{profile.governorate ? `, ${profile.governorate}` : ''}</span>
+                  <span>{profile.city}{profile.governorate ? `, ${govLabel(profile.governorate)}` : ''}</span>
                 </span>
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">
@@ -524,7 +526,7 @@ export default function CompanyProfilePage() {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
                 <span className="text-slate-500">{isAr ? 'المقر المسجل:' : 'Location:'}</span>
                 <strong className="text-[#06245B] truncate max-w-[150px]">
-                  {profile.city}, {profile.governorate}
+                  {profile.city}, {govLabel(profile.governorate)}
                 </strong>
               </div>
 

@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { useUIStore } from '../../store/uiStore'
 import { translations } from '../../hooks/useTranslation'
 import OfferComparisonCard from './OfferComparisonCard'
+
+vi.mock('../../hooks/useGovernorates', () => ({ useGovernorates: () => ({ options: [], label: (v) => v }) }))
 
 const offer = (terms, supplier = {}) => ({
   id: 'o1', offerNumber: 'OFF-1', supplierCompanyId: 's1', supplierCompanyName: 'Nile Textiles', supplierCity: 'Mahalla', supplierGovernorate: 'Gharbia',

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, ShieldCheck, Star } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { formatDate, formatDateTime, formatCurrency } from '../../utils/format'
 import { statusMeta } from '../../utils/statusLabels'
 import Button from '../ui/Button'
@@ -26,12 +27,13 @@ function Field({ label, children }) {
 export default function OfferComparisonCard({ offer, onAccept, onReject, canAccept }) {
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const [expanded, setExpanded] = useState(false)
   const items = offer.items || []
   const terms = offer.terms
   const s = offer.supplier
   const meta = statusMeta('offer', offer.status, isAr)
-  const area = [s?.city ?? offer.supplierCity, s?.governorate ?? offer.supplierGovernorate].filter(Boolean).join(isAr ? '، ' : ', ')
+  const area = [s?.city ?? offer.supplierCity, govLabel(s?.governorate ?? offer.supplierGovernorate)].filter(Boolean).join(isAr ? '، ' : ', ')
   const verification = !s?.isVerified
     ? t('quote.compare.notVerified')
     : s.verificationLevel

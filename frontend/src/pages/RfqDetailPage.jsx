@@ -9,6 +9,7 @@ import {
 import { rfqService } from '../shared/api/services/rfqService'
 import { offerService } from '../shared/api/services/offerService'
 import { useTranslation } from '../hooks/useTranslation'
+import { useGovernorates } from '../hooks/useGovernorates'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { SpecValuesList } from '../components/rfq/SpecFields'
 import { usePermissions } from '../hooks/usePermissions'
@@ -30,6 +31,7 @@ export default function RfqDetailPage() {
   const queryClient = useQueryClient()
   const { canManageRfqs, canSubmitOffers } = usePermissions()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
 
   const [confirmAction, setConfirmAction] = useState(null)
   const [acceptOfferId, setAcceptOfferId] = useState(null)
@@ -269,7 +271,7 @@ export default function RfqDetailPage() {
               <div>
                 <dt className="text-[#64748B] text-xs">{isAr ? 'عنوان التسليم' : 'Delivery Address'}</dt>
                 <dd className="font-medium text-[#1E293B]">
-                  {[rfq.deliveryAddress, rfq.deliveryCity, rfq.deliveryGovernorate].filter(Boolean).join(', ')}
+                  {[rfq.deliveryAddress, rfq.deliveryCity, govLabel(rfq.deliveryGovernorate)].filter(Boolean).join(', ')}
                 </dd>
               </div>
             </div>

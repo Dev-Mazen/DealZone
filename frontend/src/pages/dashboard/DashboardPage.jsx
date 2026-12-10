@@ -20,6 +20,7 @@ import { useAuthStore } from '../../store/authStore'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { useFormat } from '../../hooks/useFormat'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
@@ -107,6 +108,7 @@ export default function DashboardPage() {
   const user = useAuthStore((s) => s.user)
   const { language, t: tr } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const t = (ar, en) => (isAr ? ar : en)
   const { hasCompany, isVerified, isBuyer, isSupplier } = usePermissions()
   const { isEnabled } = useFeatureFlags()
@@ -211,7 +213,7 @@ export default function DashboardPage() {
   }
 
   const company = user?.company
-  const location = [company?.city, company?.governorate].filter(Boolean).join(', ')
+  const location = [company?.city, govLabel(company?.governorate)].filter(Boolean).join(', ')
   const dealRows = asItems(deals.data)
 
   const allKpis = isBuyer

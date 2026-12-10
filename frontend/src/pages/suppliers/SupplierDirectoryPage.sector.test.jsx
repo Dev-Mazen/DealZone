@@ -10,7 +10,7 @@ import SupplierDirectoryPage from './SupplierDirectoryPage'
 
 vi.mock('../../shared/api/services/companyService', () => ({ companyService: { getSuppliers: vi.fn() } }))
 vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getCategories: vi.fn() } }))
-vi.mock('../../hooks/useGovernorates', () => ({ useGovernorates: () => ({ options: [] }) }))
+vi.mock('../../hooks/useGovernorates', () => ({ useGovernorates: () => ({ options: [], label: (v) => v }) }))
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => ({ isBuyer: true }) }))
 vi.mock('../../hooks/useLabels', () => ({ useSectorLabel: () => (v) => v }))
 

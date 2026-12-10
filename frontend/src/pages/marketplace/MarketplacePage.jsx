@@ -29,6 +29,7 @@ import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
 import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { formatDate } from '../../utils/format'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import ClosedSectorPanel, { ComingSoonBadge } from '../../components/sector/ClosedSectorPanel'
 
 const FETCH_SIZE = 100 // أقصى عدد منتجات بيتحمّل من السيرفر في الطلب
@@ -114,8 +115,9 @@ const ProductCard = memo(function ProductCard({
   const name = productName(product, isAr)
   const category = categoryLabel(product, isAr)
   const unitLabel = useUnitLabel()
+  const { label: govLabel } = useGovernorates(isAr)
   const unit = unitLabel(product.unit)
-  const location = [product.supplierCity, product.supplierGovernorate].filter(Boolean).join(', ')
+  const location = [product.supplierCity, govLabel(product.supplierGovernorate)].filter(Boolean).join(', ')
   const description =
     product.specifications || (isAr ? product.descriptionAr : product.descriptionEn)
   const isOwn = ownCompanyId && ownCompanyId === product.supplierCompanyId

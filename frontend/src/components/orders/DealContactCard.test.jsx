@@ -1,8 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { useUIStore } from '../../store/uiStore'
 import { translations, getTranslation } from '../../hooks/useTranslation'
 import DealContactCard, { whatsAppLink } from './DealContactCard'
+
+vi.mock('../../hooks/useGovernorates', () => ({ useGovernorates: () => ({ options: [], label: (v) => v }) }))
 
 const party = (over) => ({ companyName: 'X', governorate: 'Cairo', city: 'Nasr City', mobile: null, whatsAppNumber: null, address: null, ...over })
 const unlocked = {

@@ -1,5 +1,6 @@
 import { Phone, MapPin, Lock, MessageCircle } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import Card, { CardHeader } from '../ui/Card'
 
 /**
@@ -13,9 +14,10 @@ export function whatsAppLink(waNumber, message) {
 }
 
 function PartyContact({ party, title, showWhatsApp, message }) {
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
+  const { label: govLabel } = useGovernorates(language === 'ar')
   const link = showWhatsApp ? whatsAppLink(party.whatsAppNumber, message) : null
-  const area = [party.city, party.governorate].filter(Boolean).join(t('common.listSeparator'))
+  const area = [party.city, govLabel(party.governorate)].filter(Boolean).join(t('common.listSeparator'))
   return (
     <div className="p-3 rounded-lg bg-[#F4F7FB] space-y-1.5 text-sm">
       <div className="text-xs text-[#64748B]">{title}</div>

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { useTranslation } from '../hooks/useTranslation'
+import { useGovernorates } from '../hooks/useGovernorates'
 import { usePermissions } from '../hooks/usePermissions'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
@@ -36,6 +37,7 @@ const statusOptions = [
 export default function RfqsPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const navigate = useNavigate()
   const {
     canManageRfqs,
@@ -335,7 +337,7 @@ export default function RfqsPage() {
                       <div className="flex items-center gap-2">
                         <MapPin size={14} className="text-[#1266D6] shrink-0" />
                         <span className="truncate">
-                          {rfq.deliveryCity}, {rfq.deliveryGovernorate}
+                          {rfq.deliveryCity}, {govLabel(rfq.deliveryGovernorate)}
                         </span>
                       </div>
 

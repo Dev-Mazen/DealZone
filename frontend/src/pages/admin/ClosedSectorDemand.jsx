@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Inbox } from 'lucide-react'
 import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useGovernorates } from '../../hooks/useGovernorates'
 import { formatDate, formatQuantity } from '../../utils/format'
 
 const fieldClass = 'h-9 px-2 rounded-lg border border-slate-200 text-sm bg-white text-[#1E293B]'
@@ -14,6 +15,7 @@ const fieldClass = 'h-9 px-2 rounded-lg border border-slate-200 text-sm bg-white
 export default function ClosedSectorDemand({ sectors = [] }) {
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
+  const { label: govLabel } = useGovernorates(isAr)
   const [sectorId, setSectorId] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -93,7 +95,7 @@ export default function ClosedSectorDemand({ sectors = [] }) {
                   <td className="p-3 text-end" dir="ltr">
                     {formatQuantity(r.quantity, language)} {(isAr ? r.unitNameAr : r.unitNameEn) || r.unitCode}
                   </td>
-                  <td className="p-3">{r.deliveryGovernorate}</td>
+                  <td className="p-3">{govLabel(r.deliveryGovernorate)}</td>
                   <td className="p-3">{r.buyerTradeName}</td>
                   <td className="p-3">{formatDate(r.submittedAtUtc, language)}</td>
                 </tr>

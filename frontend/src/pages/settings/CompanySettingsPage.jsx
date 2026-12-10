@@ -62,7 +62,7 @@ export default function CompanySettingsPage() {
   const qc = useQueryClient()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const { options: governorateOptions, normalize: normalizeGovernorate } = useGovernorates(isAr)
+  const { options: governorateOptions, normalize: normalizeGovernorate, label: govLabel } = useGovernorates(isAr)
   const { canEditCompanyProfile, hasCompany } = usePermissions()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') || 'profile'
@@ -412,7 +412,7 @@ export default function CompanySettingsPage() {
                     </span>
                     <span className="font-semibold text-slate-800 flex items-center gap-1.5">
                       <MapPin size={14} className="text-[#1266D6]" />
-                      {company?.city}, {company?.governorate}
+                      {company?.city}, {govLabel(company?.governorate)}
                     </span>
                   </div>
                 </div>

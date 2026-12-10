@@ -1,9 +1,13 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Modal from './Modal'
+import { useUIStore } from '../../store/uiStore'
 
 describe('Modal Component', () => {
+  // The first-visit language is Arabic (T-14); this test looks for the English label.
+  beforeEach(() => useUIStore.setState({ language: 'en' }))
+
   describe('Visibility', () => {
     it('renders nothing when isOpen is false', () => {
       render(
