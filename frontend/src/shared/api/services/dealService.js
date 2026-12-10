@@ -7,8 +7,9 @@ export const dealService = {
   get: (id) =>
     api.get(`/deals/${id}`).then((r) => r.data),
 
-  confirm: (id) =>
-    api.post(`/deals/${id}/confirm`).then((r) => r.data),
+  // deliveryAddress: buyer of an RFQ deal gives the exact address here (the RFQ form no longer asks for it)
+  confirm: (id, deliveryAddress) =>
+    api.post(`/deals/${id}/confirm`, deliveryAddress ? { deliveryAddress } : undefined).then((r) => r.data),
 
   // Buyer: goods received and match the spec (DepositPaid -> Delivered)
   markDelivered: (id) =>

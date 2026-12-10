@@ -1,0 +1,261 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { rfqService } from '../shared/api/services/rfqService'
+import { useUIStore } from '../store/uiStore'
+import { translations } from '../hooks/useTranslation'
+import { DRAFT_KEY } from '../components/rfq/wizard/rfqWizard'
+import CreateRfqPage from './CreateRfqPage'
+
+const permission = vi.hoisted(() => ({ canManageRfqs: true, isSupplierOnly: false }))
+vi.mock('../hooks/usePermissions', () => ({ usePermissions: () => permission }))
+vi.mock('../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
+vi.mock('../shared/api/services/rfqService', () => ({ rfqService: { create: vi.fn(), get: vi.fn() } }))
+vi.mock('../shared/api/services/catalogService', () => ({
+  catalogService: {
+    getCategories: vi.fn(async () => [
+      { id: 'tex', code: 'TEXTILES', nameEn: 'Textiles', nameAr: 'منسوجات', parentCategoryId: null, isOpen: true, subCategories: [{ id: 'cotton', parentCategoryId: 'tex', subCategories: [] }] },
+      { id: 'met', code: 'METALS', nameEn: 'Metals', nameAr: 'معادن', parentCategoryId: null, isOpen: false, subCategories: [] },
+    ]),
+    getSectorTemplates: vi.fn(async () => [{
+      sectorId: 'tex', sectorCode: 'TEXTILES', isOpen: true,
+      fields: [
+        { key: 'fabricType', type: 'select', required: true, labelEn: 'Fabric type', labelAr: 'نوع القماش', options: [
+          { value: 'woven', labelEn: 'Woven', labelAr: 'منسوج' }, { value: 'knitted', labelEn: 'Knitted', labelAr: 'تريكو' }] },
+        { key: 'material', type: 'select', required: false, labelEn: 'Material', labelAr: 'الخامة', options: [
+          { value: 'cotton', labelEn: 'Cotton', labelAr: 'قطن' }, { value: 'other', labelEn: 'Other', labelAr: 'أخرى' }] },
+        { key: 'gsm', type: 'number', required: false, labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)' },
+        { key: 'width', type: 'number', required: false, labelEn: 'Width (cm)', labelAr: 'العرض (سم)' },
+        { key: 'colour', type: 'text', required: false, labelEn: 'Colour', labelAr: 'اللون' },
+        { key: 'quantityUnit', type: 'unit', required: true, labelEn: 'Quantity unit', labelAr: 'وحدة الكمية', options: [
+          { value: 'meter', labelEn: 'Metre', labelAr: 'متر' }, { value: 'kg', labelEn: 'Kilogram', labelAr: 'كيلوجرام' }] },
+      ],
+    }]),
+    getUnits: vi.fn(async () => [{ id: 'u-m', code: 'm' }, { id: 'u-kg', code: 'kg' }]),
+  },
+}))
+vi.mock('../shared/api/services/referenceService', () => ({
+  referenceService: {
+    getGovernorates: vi.fn(async () => [
+      { code: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', countryCode: 'EG', isActive: true, sortOrder: 10 },
+      { code: 'giza', nameAr: 'الجيزة', nameEn: 'Giza', countryCode: 'EG', isActive: true, sortOrder: 20 },
+    ]),
+  },
+}))
+
+function mount(path = '/rfqs/new') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/rfqs/new" element={<CreateRfqPage />} />
+          <Route path="/rfqs/:id" element={<p>RFQ detail</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
+  const tr = (k, params = {}) => Object.entries(params).reduce((s, [p, v]) => s.replace(`{${p}}`, v), translations[lang][k])
+  const user = userEvent.setup()
+  const btn = (name) => screen.getByRole('button', { name })
+  const next = () => user.click(btn(tr('wiz.next')))
+  const stepLabel = (n) => expect(screen.getByTestId('wizard-step-label')).toHaveTextContent(tr('wiz.step', { current: n, total: 3 }))
+  // a chip inside the field whose label is `field`
+  const inField = (field) => within(screen.getByText(field).closest('div'))
+
+  beforeEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+    localStorage.clear()
+    useUIStore.setState({ language: lang })
+    permission.canManageRfqs = true
+    permission.isSupplierOnly = false
+    rfqService.create.mockResolvedValue({ id: 'new-1' })
+  })
+
+  const pickTextiles = async () => {
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') }))
+  }
+
+  it('shows the sector cards with the closed sector marked Coming soon, on step 1 of 3', async () => {
+    mount()
+    expect(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toBeInTheDocument()
+    const metals = screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') })
+    expect(metals).toHaveTextContent(tr('sector.comingSoon'))
+    stepLabel(1)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+    // no photo slot until Phase 3 and no address / price / budget fields anywhere
+    expect(screen.queryByTestId('photo-slot')).toBeNull()
+  })
+
+  it('needs only the sector and the fabric type on step 1, with an inline plain message', async () => {
+    mount()
+    await pickTextiles()
+    await next()
+    expect(await screen.findByText(tr('wiz.err.field').replace('{field}', lang === 'ar' ? 'نوع القماش' : 'Fabric type'))).toBeInTheDocument()
+    stepLabel(1)
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    await next()
+    stepLabel(2)
+    expect(screen.queryByLabelText(/address|العنوان/i)).toBeNull()
+  })
+
+  it('every list has Other with a text box, and GSM/width/colour have Not sure and presets that only fill the number', async () => {
+    mount()
+    await pickTextiles()
+    // Other on the material list opens a text input
+    const material = inField(lang === 'ar' ? 'الخامة' : 'Material')
+    await user.click(material.getAllByRole('button', { name: tr('wiz.other') })[0])
+    const other = await screen.findByLabelText(new RegExp(`${tr('wiz.other')}$`))
+    await user.type(other, 'Linen')
+    expect(other).toHaveValue('Linen')
+    // fabric type has its own Other too
+    expect(inField(lang === 'ar' ? 'نوع القماش' : 'Fabric type').getByRole('button', { name: tr('wiz.other') })).toBeInTheDocument()
+    // GSM: preset fills 180 and stays editable
+    const gsmLabel = lang === 'ar' ? 'الوزن (جم/م٢)' : 'Weight (GSM)'
+    await user.click(screen.getByRole('button', { name: new RegExp(tr('wiz.gsm.medium')) }))
+    const gsm = screen.getByLabelText(gsmLabel)
+    expect(gsm).toHaveValue(180)
+    await user.clear(gsm)
+    await user.type(gsm, '215')
+    expect(gsm).toHaveValue(215)
+    // Not sure disables the box and explains
+    await user.click(inField(gsmLabel).getAllByRole('button', { name: tr('wiz.notSure') })[0])
+    expect(screen.getByLabelText(gsmLabel)).toBeDisabled()
+    expect(screen.getAllByText(tr('wiz.notSureHint')).length).toBeGreaterThan(0)
+    // width preset
+    await user.click(screen.getByRole('button', { name: '160' }))
+    expect(screen.getByLabelText(lang === 'ar' ? 'العرض (سم)' : 'Width (cm)')).toHaveValue(160)
+    // colour: free text works next to the swatches
+    await user.click(screen.getByRole('button', { name: tr('wiz.colour.navy') }))
+    expect(screen.getByLabelText(lang === 'ar' ? 'اللون' : 'Colour')).toHaveValue(tr('wiz.colour.navy'))
+  })
+
+  it('a closed sector gets the notice and a free description instead of template fields', async () => {
+    mount()
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
+    expect(screen.getByText(tr('sector.closed.title'))).toBeInTheDocument()
+    expect(screen.getByLabelText(tr('wiz.closed.describe'))).toBeInTheDocument()
+    expect(screen.queryByText(lang === 'ar' ? 'نوع القماش' : 'Fabric type')).toBeNull()
+    await user.type(screen.getByLabelText(tr('wiz.closed.describe')), 'Rebar 12mm')
+    await next()
+    stepLabel(2)
+  })
+
+  it('walks all 3 steps and sends the right payload: derived name, no address, no price, publish', async () => {
+    mount()
+    await pickTextiles()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    await user.click(screen.getByRole('button', { name: new RegExp(tr('wiz.gsm.medium')) }))
+    await user.click(inField(lang === 'ar' ? 'اللون' : 'Colour').getAllByRole('button', { name: tr('wiz.notSure') })[0])
+    await next()
+
+    // step 2: quantity + unit in one control, governorate, deadline chips (default 7)
+    await user.type(screen.getByLabelText(tr('wiz.qty')), '500')
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'كيلوجرام' : 'Kilogram' }))
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
+    expect(screen.getByRole('button', { name: tr('wiz.days', { n: 7 }) })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: tr('wiz.days', { n: 14 }) }))
+    await next()
+
+    // step 3: summary as the supplier sees it and an auto title
+    stepLabel(3)
+    expect(screen.getByTestId('spec-values')).toHaveTextContent(tr('wiz.notSure'))
+    const title = screen.getByLabelText(tr('wiz.review.title'))
+    expect(title.value).toContain('180')
+    await user.click(btn(tr('wiz.send')))
+
+    await waitFor(() => expect(rfqService.create).toHaveBeenCalledTimes(1))
+    const p = rfqService.create.mock.calls[0][0]
+    expect(p).toMatchObject({
+      publishImmediately: true, deliveryGovernorate: 'Cairo', deliveryCity: 'Cairo', currency: 'EGP', targetCategoryId: 'tex',
+    })
+    expect(p).not.toHaveProperty('deliveryAddress')
+    expect(p).not.toHaveProperty('targetBudget')
+    expect(p.items).toHaveLength(1)
+    expect(p.items[0]).toMatchObject({
+      categoryId: 'tex', quantity: 500, unitOfMeasureId: 'u-kg',
+      specValues: { fabricType: 'woven', gsm: '180', colour: 'unsure', quantityUnit: 'kg' },
+    })
+    expect(p.items[0].materialName).toBe(lang === 'ar' ? 'منسوج' : 'Woven')
+    expect(p.items[0]).not.toHaveProperty('targetPricePerUnit')
+    const days = (new Date(p.closingDateUtc) - Date.now()) / 86400000
+    expect(days).toBeGreaterThan(13.9)
+    expect(days).toBeLessThan(14.1)
+    await screen.findByText('RFQ detail')
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+  })
+
+  it('the second fabric is one tap away and gets its own quantity', async () => {
+    mount()
+    await pickTextiles()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    await user.click(btn(tr('wiz.addItem')))
+    expect(screen.getByText(tr('wiz.item', { n: 2 }))).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: lang === 'ar' ? 'تريكو' : 'Knitted' }).at(-1))
+    await next()
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(2)
+  })
+
+  it('disables Send and says why when something is missing', async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      state: {
+        step: 2, sectorId: 'tex', description: '', notes: '', governorate: '', city: '', closingDays: 7, neededBy: '', title: '', titleEdited: false,
+        targetSupplierId: '', targetSupplierName: '',
+        items: [{ id: 'a', values: { fabricType: 'woven' }, otherOn: {}, quantity: '', productName: '', materialId: '', categoryId: '' }],
+      },
+    }))
+    mount()
+    await user.click(await screen.findByRole('button', { name: tr('wiz.draft.restore') }))
+    expect(btn(tr('wiz.send'))).toBeDisabled()
+    expect(screen.getByTestId('send-blocked')).toHaveTextContent(tr('wiz.err.qty'))
+  })
+
+  it('offers to restore an unfinished draft and auto-saves new input', async () => {
+    mount()
+    await pickTextiles()
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(DRAFT_KEY)).state.sectorId).toBe('tex'), { timeout: 2000 })
+    cleanup()
+    mount()
+    expect(await screen.findByTestId('draft-banner')).toHaveTextContent(tr('wiz.draft.found'))
+    await user.click(btn(tr('wiz.draft.restore')))
+    expect(screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByTestId('draft-banner')).toBeNull()
+  })
+
+  it('Start over discards the draft', async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), state: { sectorId: 'tex', step: 0, items: [{ id: 'a', values: {}, otherOn: {}, quantity: '' }], closingDays: 7 } }))
+    mount()
+    await user.click(await screen.findByRole('button', { name: tr('wiz.draft.discard') }))
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+    expect(screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('Repeat opens the wizard pre-filled from the earlier RFQ', async () => {
+    rfqService.get.mockResolvedValue({
+      id: 'old', deliveryGovernorate: 'Giza', deliveryCity: 'Giza', notes: 'Call before delivery',
+      items: [{ categoryId: 'cotton', quantity: 300, materialName: 'Woven', specValues: { fabricType: 'woven', gsm: '200', quantityUnit: 'kg' } }],
+    })
+    mount('/rfqs/new?repeat=old')
+    expect(await screen.findByText(tr('wiz.repeat.banner'))).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByLabelText(lang === 'ar' ? 'الوزن (جم/م٢)' : 'Weight (GSM)')).toHaveValue(200)
+    expect(screen.getByLabelText(tr('wiz.notes'))).toHaveValue('Call before delivery')
+    await next()
+    expect(screen.getByLabelText(tr('wiz.qty'))).toHaveValue(300)
+    expect(screen.getByLabelText(tr('wiz.governorate'))).toHaveValue('Giza')
+  })
+
+  it('the product "Request a quote" prefill still works (name, supplier, quantity)', async () => {
+    mount('/rfqs/new?materialName=Poplin&catId=cotton&qty=40&unit=kg&supplierName=Nile%20Textiles&supplierId=s1')
+    expect(await screen.findByText('Poplin')).toBeInTheDocument()
+    expect(screen.getByText('Nile Textiles')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: new RegExp(lang === 'ar' ? 'منسوجات' : 'Textiles') })).toHaveAttribute('aria-checked', 'true')
+  })
+})

@@ -14,6 +14,7 @@ import {
   Send,
   Eye,
   AlertCircle,
+  Copy,
 } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { useTranslation } from '../hooks/useTranslation'
@@ -243,7 +244,7 @@ export default function RfqsPage() {
                   <div className="h-3 w-1/2 bg-slate-200 rounded" />
                 </div>
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                 <div className="h-4 w-16 bg-slate-200 rounded" />
                 <div className="h-7 w-24 bg-slate-200 rounded-xl" />
               </div>
@@ -373,7 +374,7 @@ export default function RfqsPage() {
                   </div>
 
                   {/* Card Bottom CTA */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-xs text-slate-400">
                       {rfq.itemCount} {tx('rfqs.lineItems')}
                     </span>
@@ -401,6 +402,19 @@ export default function RfqsPage() {
                         }}
                       >
                         {tx('rfqs.manageRfq')}
+                      </Button>
+                    )}
+                    {!isSupplierView && canManageRfqs && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        icon={<Copy size={13} />}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          navigate(`${ROUTES.RFQ_CREATE}?repeat=${rfq.id}`)
+                        }}
+                      >
+                        {tx('wiz.repeat')}
                       </Button>
                     )}
                   </div>

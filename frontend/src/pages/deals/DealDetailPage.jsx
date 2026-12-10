@@ -168,8 +168,9 @@ export default function DealDetailPage() {
   }
 
   // Mutations
+  const [deliveryAddress, setDeliveryAddress] = useState('')
   const confirmMutation = useMutation({
-    mutationFn: () => dealService.confirm(dealId),
+    mutationFn: () => dealService.confirm(dealId, needsAddress ? deliveryAddress.trim() : undefined),
     onSuccess: async () => {
       toast.success(t('order.toast.poConfirmed'))
       await refreshDealData()
@@ -338,6 +339,9 @@ export default function DealDetailPage() {
       !deal.confirmedBySupplier &&
       (isSalesManager || isOwner || isAdmin)))
 
+  // RFQ deals: the buyer gives the exact delivery address here (the RFQ form no longer asks for it).
+  const needsAddress = canConfirm && isBuyer && deal.dealSource === 'Rfq'
+
   // Buyer: goods received and match the spec (DepositPaid -> Delivered).
   const canMarkDelivered =
     isBuyer && deal.status === 'DepositPaid' && (isProcurementManager || isOwner || isAdmin)
@@ -430,6 +434,23 @@ export default function DealDetailPage() {
 
         {/* Actions */}
         <div className="flex items-center gap-2 flex-wrap">
+          {needsAddress && (
+            <div className="w-full sm:w-80">
+              <label htmlFor="po-delivery-address" className="block text-sm font-medium text-[#475569] mb-1">
+                {t('order.po.deliveryAddress')} *
+              </label>
+              <input
+                id="po-delivery-address"
+                className="w-full h-10 px-3 rounded-lg border border-[rgba(6,36,91,0.15)] text-sm"
+                maxLength={300}
+                value={deliveryAddress}
+                onChange={(e) => setDeliveryAddress(e.target.value)}
+              />
+              <p className="text-xs text-[#64748B] mt-1">
+                {deliveryAddress.trim() ? t('order.po.deliveryAddressHint') : t('order.po.deliveryAddressRequired')}
+              </p>
+            </div>
+          )}
           {canConfirm && (
             <Button
               variant="primary"
@@ -437,7 +458,7 @@ export default function DealDetailPage() {
               icon={<CheckCircle size={16} />}
               onClick={() => confirmMutation.mutate()}
               loading={confirmMutation.isPending}
-              disabled={confirmMutation.isPending}
+              disabled={confirmMutation.isPending || (needsAddress && !deliveryAddress.trim())}
             >
               {t('order.action.confirmPo')}
             </Button>

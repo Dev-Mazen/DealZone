@@ -1,648 +1,536 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { useForm, useFieldArray, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Plus, Trash2, AlertCircle, Package, CheckCircle2, Building2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus, Trash2, Package, CheckCircle2, Building2, Pencil, Copy } from 'lucide-react'
 import { rfqService } from '../shared/api/services/rfqService'
 import { catalogService } from '../shared/api/services/catalogService'
 import { useGovernorates } from '../hooks/useGovernorates'
+import { useSectors } from '../hooks/useSectors'
 import { useTranslation } from '../hooks/useTranslation'
-import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
-import SpecFields, { templateForCategory } from '../components/rfq/SpecFields'
+import { useFormat } from '../hooks/useFormat'
 import { usePermissions } from '../hooks/usePermissions'
 import { useToast } from '../hooks/useToast'
+import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
+import { flattenCategories } from '../components/rfq/SpecFields'
+import {
+  ProgressBar, SectorCards, SpecField, QuantityControl, OptionalPhotoSlot, Chip, FieldShell, inputClass,
+} from '../components/rfq/wizard/WizardFields'
+import {
+  initialState, newItem, validate, specFieldsOf, autoTitle, buildPayload, readDraft, writeDraft, clearDraft,
+  rootIdOf, stateFromRfq, toDateInput, addDays, effectiveValue, displayValue, materialNameOf, unitLabel,
+  CLOSING_DAY_CHOICES,
+} from '../components/rfq/wizard/rfqWizard'
 import Button from '../components/ui/Button'
-import Input from '../components/ui/Input'
-import Card, { CardHeader } from '../components/ui/Card'
+import Card from '../components/ui/Card'
 import { PageSpinner } from '../components/ui/Spinner'
 
-/* ----------------------------- constants ----------------------------- */
-
-const selectClass =
-  'w-full px-3 py-2.5 rounded-lg border border-[rgba(6,36,91,0.12)] text-sm focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/10 text-[#1E293B] bg-white'
 const textareaClass =
-  'w-full px-3 py-2.5 rounded-lg border border-[rgba(6,36,91,0.12)] text-sm focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/10 resize-none text-[#1E293B] placeholder:text-[#94A3B8]'
-const labelClass = 'block text-sm font-medium text-[#475569] mb-1'
+  'w-full px-3 py-2.5 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 resize-none text-[#1E293B] placeholder:text-[#94A3B8]'
 
-const toDateInput = (d) => d.toISOString().split('T')[0]
-const addDays = (n) => {
-  const d = new Date()
-  d.setDate(d.getDate() + n)
-  return d
+const UNIT_ALIASES = { m: 'meter', meter: 'meter', metre: 'meter', متر: 'meter', kg: 'kg', kilogram: 'kg', كيلو: 'kg', ton: 'ton' }
+
+/** The prefilled product / supplier from navigation state or the URL (the product "Request a quote" button). */
+function usePrefill() {
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  return useMemo(() => {
+    const fromState = location.state?.prefilledMaterial
+    if (fromState) return fromState
+    const get = (k) => searchParams.get(k) || undefined
+    const p = {
+      materialId: get('materialId'), materialCode: get('materialCode'), materialName: get('materialName'),
+      targetSupplierId: get('supplierId') || get('targetSupplierId'),
+      targetSupplierName: get('supplierName') || get('targetSupplierName'),
+      categoryId: get('catId'), unit: get('unit'), quantity: get('qty') ? Number(get('qty')) : undefined,
+    }
+    return Object.values(p).some(Boolean) ? p : null
+  }, [location.state, searchParams])
 }
 
-/* ------------------------------- schema ------------------------------ */
-
-// Empty inputs ('' or NaN) become undefined so optional numeric fields don't fail validation.
-const emptyToUndefined = (v) =>
-  v === '' || v == null || (typeof v === 'number' && Number.isNaN(v)) ? undefined : v
-
-const optionalPositive = (msg) =>
-  z.preprocess(emptyToUndefined, z.coerce.number({ invalid_type_error: msg }).positive(msg).optional())
-
-const buildSchema = (t) => {
-
-  const item = z.object({
-    categoryId: z.string().min(1, t('createRfq.selectACategory')),
-    materialId: z.string().optional(),
-    materialName: z.string().min(2, t('createRfq.materialNameIsRequired')),
-    specifications: z.string().min(5, t('createRfq.addSpecificationsMin5')),
-    quantity: z.coerce
-      .number({ invalid_type_error: t('createRfq.enterANumericQuantity') })
-      .positive(t('createRfq.quantityMustBeGreater')),
-    unitOfMeasureId: z.string().optional(),
-    specValues: z.record(z.string(), z.string().nullish()).optional(),
-    targetPricePerUnit: optionalPositive(t('createRfq.priceMustBeGreater')),
-  })
-
-  return z
-    .object({
-      title: z.string().min(5, t('createRfq.titleMustBeAt')),
-      deliveryGovernorate: z.string().min(1, t('createRfq.selectAGovernorate')),
-      deliveryCity: z.string().optional(),
-      deliveryAddress: z.string().min(5, t('createRfq.enterTheDeliveryAddress')),
-      closingDateUtc: z.string().min(1, t('createRfq.selectAClosingDate')),
-      requiredDeliveryDateUtc: z.string().optional(),
-      targetBudget: optionalPositive(t('createRfq.budgetMustBeGreater')),
-      notes: z.string().optional(),
-      items: z.array(item).min(1, t('createRfq.addAtLeastOne')),
-    })
-    .refine((d) => !d.requiredDeliveryDateUtc || !d.closingDateUtc || d.requiredDeliveryDateUtc >= d.closingDateUtc, {
-      path: ['requiredDeliveryDateUtc'],
-      message: t('createRfq.deliveryDateMustBe'),
-    })
-}
-
-/* ----------------------------- prefill ------------------------------- */
-
-// Everything prefilled goes into defaultValues once, so later re-renders never overwrite user edits.
-const buildDefaults = (prefilled, t) => {
-  const matDisplay = prefilled?.materialName || prefilled?.materialCode || ''
-  const supplier = prefilled?.targetSupplierName
-
-  let title = ''
-  if (matDisplay) {
-    title = supplier
-      ? t('createRfq.rfqToSupplierMatdisplay', { supplier, matDisplay })
-      : t('createRfq.rfqSupplyOfMatdisplay', { matDisplay })
-  }
-
-  const specifications =
-    prefilled?.specifications ||
-    (matDisplay
-      ? t('createRfq.supplyOfMatdisplayConforming', { matDisplay })
-      : '')
-
+function stateFromPrefill(prefilled, flat, normalizeGovernorate) {
+  const s = initialState()
+  if (!prefilled) return s
+  const item = newItem()
+  item.productName = prefilled.materialName || prefilled.materialCode || ''
+  item.materialId = prefilled.materialId || ''
+  item.categoryId = prefilled.categoryId || ''
+  item.quantity = prefilled.quantity != null ? String(prefilled.quantity) : ''
+  const unit = UNIT_ALIASES[String(prefilled.unit || '').toLowerCase()]
+  if (unit) item.values.quantityUnit = unit
   return {
-    title,
-    notes: supplier ? t('createRfq.targetedRfqForSupplier', { supplier }) : '',
-    deliveryGovernorate: prefilled?.governorate || '',
-    deliveryCity: prefilled?.city || '',
-    deliveryAddress: prefilled?.deliveryAddress || '',
-    closingDateUtc: toDateInput(addDays(7)),
-    requiredDeliveryDateUtc: '',
-    targetBudget: '',
-    items: [
-      {
-        categoryId: prefilled?.categoryId || '',
-        materialId: prefilled?.materialId || '',
-        materialName: matDisplay,
-        specifications,
-        quantity: prefilled?.quantity ?? '',
-        unitOfMeasureId: '',
-        targetPricePerUnit: '',
-      },
-    ],
+    ...s,
+    sectorId: rootIdOf(flat, prefilled.categoryId),
+    items: [item],
+    governorate: normalizeGovernorate(prefilled.governorate),
+    city: prefilled.city || '',
+    targetSupplierId: prefilled.targetSupplierId || '',
+    targetSupplierName: prefilled.targetSupplierName || '',
   }
-}
-
-/* ----------------------------- line item ----------------------------- */
-
-// Only the keys of the item's current sector template, without empty values.
-function cleanSpecValues(item, templates, flatCategories) {
-  const fields = templateForCategory(templates, flatCategories, item.categoryId)?.fields
-  if (!fields?.length) return undefined
-  const out = {}
-  fields.forEach((f) => {
-    const v = item.specValues?.[f.key]
-    if (v !== undefined && v !== null && String(v).trim() !== '') out[f.key] = String(v).trim()
-  })
-  return Object.keys(out).length ? out : undefined
-}
-
-function LineItemRow({ index, canRemove, onRemove, categories, templates, units, isAr, register, errors, setValue, watch }) {
-  const { t } = useTranslation()
-  const itemErrors = errors.items?.[index]
-  const categoryId = watch(`items.${index}.categoryId`)
-
-  const nameOf = (o) => (isAr ? o.nameAr || o.nameEn : o.nameEn || o.nameAr)
-
-  const categoryReg = register(`items.${index}.categoryId`)
-  const materialReg = register(`items.${index}.materialName`)
-
-  return (
-    <div className="p-4 bg-[#F4F7FB] rounded-xl border border-[rgba(6,36,91,0.08)] space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-[#06245B]">{t('createRfq.itemIndex', { index: index + 1 })}</span>
-        {canRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="p-1.5 rounded-lg hover:bg-red-50 text-[#EF4444] transition-colors"
-            title={t('createRfq.remove')}
-            aria-label={t('createRfq.removeItem')}
-          >
-            <Trash2 size={16} />
-          </button>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Category */}
-        <div>
-          <label className={labelClass}>{t('catalog.category')} *</label>
-          <select
-            {...categoryReg}
-            onChange={(e) => {
-              categoryReg.onChange(e)
-              // a new category invalidates the previously picked material
-              setValue(`items.${index}.materialId`, '')
-              setValue(`items.${index}.materialName`, '')
-              // spec values belong to the previous sector's template
-              setValue(`items.${index}.specValues`, {})
-            }}
-            className={selectClass}
-          >
-            <option value="">{t('createRfq.selectCategory')}</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {'—'.repeat(cat._depth)}
-                {cat._depth > 0 ? ' ' : ''}
-                {nameOf(cat)}
-              </option>
-            ))}
-          </select>
-          {itemErrors?.categoryId && <p className="text-[#EF4444] text-xs mt-1">{itemErrors.categoryId.message}</p>}
-        </div>
-
-        {/* Material: one free-text field (no catalog suggestions; Phase 2 redesigns the form). */}
-        <div>
-          <Input
-            label={`${t('catalog.material')} *`}
-            placeholder={t('createRfq.materialName')}
-            autoComplete="off"
-            {...materialReg}
-            onChange={(e) => {
-              materialReg.onChange(e)
-              // typing a different name drops a pre-filled catalog link
-              setValue(`items.${index}.materialId`, '')
-            }}
-            error={itemErrors?.materialName?.message}
-          />
-        </div>
-
-        {/* Quantity + unit + target price */}
-        <Input
-          type="number"
-          inputMode="decimal"
-          step="any"
-          min="0"
-          label={`${t('rfq.quantity')} *`}
-          {...register(`items.${index}.quantity`)}
-          error={itemErrors?.quantity?.message}
-        />
-
-        <div>
-          <label className={labelClass}>{t('createRfq.unit')}</label>
-          <select {...register(`items.${index}.unitOfMeasureId`)} className={selectClass}>
-            <option value="">{t('createRfq.selectUnit')}</option>
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {isAr
-                  ? `${unit.nameAr} (${unit.symbolAr || unit.code})`
-                  : `${unit.nameEn} (${unit.symbolEn || unit.code})`}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <Input
-          type="number"
-          inputMode="decimal"
-          step="any"
-          min="0"
-          label={t('createRfq.targetUnitPriceOptional')}
-          {...register(`items.${index}.targetPricePerUnit`)}
-          error={itemErrors?.targetPricePerUnit?.message}
-        />
-      </div>
-
-      {/* Sector spec template (open sectors only; a closed sector shows none) */}
-      <SpecFields fields={templateForCategory(templates, categories, categoryId)?.fields} index={index} register={register} />
-
-      {/* Specifications */}
-      <div>
-        <label className={labelClass}>{t('rfq.specifications')} *</label>
-        <textarea
-          {...register(`items.${index}.specifications`)}
-          rows={3}
-          placeholder={t('createRfq.gradeSizeRequiredStandards')}
-          className={textareaClass}
-        />
-        {itemErrors?.specifications && <p className="text-[#EF4444] text-xs mt-1">{itemErrors.specifications.message}</p>}
-      </div>
-    </div>
-  )
 }
 
 /* -------------------------------- page ------------------------------- */
 
 export default function CreateRfqPage() {
-  const { language, t } = useTranslation()
+  const { t, language } = useTranslation()
   const isAr = language === 'ar'
-  const { options: governorateOptions } = useGovernorates(isAr)
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams] = useSearchParams()
-  const toast = useToast()
   const { canManageRfqs, isSupplierOnly } = usePermissions()
-
-  // Prefilled material/supplier from navigation state or URL query
-  const prefilled = useMemo(() => {
-    const fromState = location.state?.prefilledMaterial
-    if (fromState) return fromState
-
-    const get = (k) => searchParams.get(k) || undefined
-    const materialId = get('materialId')
-    const materialCode = get('materialCode')
-    const materialName = get('materialName')
-    const targetSupplierId = get('supplierId') || get('targetSupplierId')
-    const targetSupplierName = get('supplierName') || get('targetSupplierName')
-
-    const catId = get('catId')
-    if (!(materialId || materialCode || materialName || targetSupplierId || targetSupplierName || catId)) return null
-    const qty = get('qty')
-    return {
-      materialId,
-      materialCode,
-      materialName,
-      categoryId: catId,
-      unit: get('unit'),
-      quantity: qty ? Number(qty) : undefined,
-      targetSupplierId,
-      targetSupplierName,
-    }
-  }, [location.state, searchParams])
-
-  const isPrefilled = Boolean(prefilled?.materialName || prefilled?.materialCode || prefilled?.targetSupplierName)
-
-  const schema = useMemo(() => buildSchema(t), [isAr])
-
-  const {
-    register,
-    handleSubmit,
-    control,
-    formState: { errors },
-    setValue,
-    watch,
-  } = useForm({
-    resolver: zodResolver(schema),
-    mode: 'onTouched',
-    defaultValues: buildDefaults(prefilled, t),
-  })
-
-  const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+  const prefilled = usePrefill()
+  const repeatId = searchParams.get('repeat')
+  const { normalize } = useGovernorates(isAr)
 
   const { data: categories, isLoading: loadingCategories } = useQuery({
-    queryKey: ['catalog', 'categories'],
-    queryFn: () => catalogService.getCategories(),
+    queryKey: ['catalog', 'categories'], queryFn: () => catalogService.getCategories(),
   })
-  const { data: templates } = useQuery({
-    queryKey: ['catalog', 'sector-templates'],
-    queryFn: () => catalogService.getSectorTemplates(),
+  const { data: templates, isLoading: loadingTemplates } = useQuery({
+    queryKey: ['catalog', 'sector-templates'], queryFn: () => catalogService.getSectorTemplates(),
   })
   const { data: units, isLoading: loadingUnits } = useQuery({
-    queryKey: ['catalog', 'units'],
-    queryFn: () => catalogService.getUnits(),
+    queryKey: ['catalog', 'units'], queryFn: () => catalogService.getUnits(),
+  })
+  const { data: repeatRfq, isLoading: loadingRepeat } = useQuery({
+    queryKey: ['rfqs', repeatId], queryFn: () => rfqService.get(repeatId), enabled: Boolean(repeatId),
   })
 
-  // The only thing that depends on async data: match the prefilled unit once units are loaded
-  useEffect(() => {
-    if (!units?.length || !prefilled?.unit) return
-    const target = prefilled.unit.toLowerCase()
-    const found = units.find(
-      (u) =>
-        u.id === prefilled.unitOfMeasureId ||
-        u.code?.toLowerCase() === target ||
-        u.nameEn?.toLowerCase() === target ||
-        u.nameAr?.includes(prefilled.unit)
-    )
-    if (found) setValue('items.0.unitOfMeasureId', found.id)
-  }, [units, prefilled, setValue])
-
-  // Flatten the category tree (keeps depth for indentation)
-  const flatCategories = useMemo(() => {
-    const flat = []
-    const walk = (cats, depth = 0) =>
-      cats.forEach((cat) => {
-        flat.push({ ...cat, _depth: depth })
-        if (cat.subCategories?.length) walk(cat.subCategories, depth + 1)
-      })
-    if (categories) walk(categories)
-    return flat
-  }, [categories])
-
-  // Sector gate: tell the buyer early when every chosen category is in a sector that is not open yet.
-  const watchedItems = useWatch({ control, name: 'items' })
-  const sectorClosed = useMemo(() => {
-    const chosen = (watchedItems || []).map((i) => i?.categoryId).filter(Boolean)
-    if (!chosen.length) return false
-    return chosen.every((id) => flatCategories.find((c) => c.id === id)?.isOpen === false)
-  }, [watchedItems, flatCategories])
-
-  const createMutation = useMutation({
-    mutationFn: (data) => rfqService.create(data),
-    onSuccess: (rfq) => {
-      toast.success(t('createRfq.rfqCreated'))
-      navigate(`/rfqs/${rfq.id}`)
-    },
-    onError: (err) => {
-      toast.error(err?.problem?.detail || t('createRfq.couldNotCreateThe'))
-    },
-  })
-
-  const submit = useCallback(
-    (publishImmediately) => (data) => {
-      createMutation.mutate({
-        title: data.title,
-        // derived from the first line item instead of asking the user twice
-        targetCategoryId: data.items[0]?.categoryId || undefined,
-        deliveryGovernorate: data.deliveryGovernorate,
-        // city is optional in the UI; fall back to the governorate so the API still gets a value
-        deliveryCity: data.deliveryCity?.trim() || data.deliveryGovernorate,
-        deliveryAddress: data.deliveryAddress,
-        closingDateUtc: new Date(data.closingDateUtc).toISOString(),
-        requiredDeliveryDateUtc: data.requiredDeliveryDateUtc
-          ? new Date(data.requiredDeliveryDateUtc).toISOString()
-          : undefined,
-        targetBudget: data.targetBudget || undefined,
-        currency: 'EGP',
-        notes: data.notes?.trim() || undefined,
-        publishImmediately,
-        targetSupplierCompanyId: prefilled?.targetSupplierId || undefined,
-        items: data.items.map((item) => ({
-          categoryId: item.categoryId,
-          materialId: item.materialId || undefined,
-          materialName: item.materialName,
-          specifications: item.specifications,
-          quantity: item.quantity,
-          unitOfMeasureId: item.unitOfMeasureId || undefined,
-          targetPricePerUnit: item.targetPricePerUnit || undefined,
-          specValues: cleanSpecValues(item, templates, flatCategories),
-        })),
-      })
-    },
-    [createMutation, prefilled, templates, flatCategories]
-  )
+  const flat = useMemo(() => flattenCategories(categories), [categories])
+  const start = useMemo(() => {
+    if (loadingCategories || loadingTemplates || (repeatId && loadingRepeat)) return null
+    if (repeatRfq) {
+      const sectorId = rootIdOf(flat, repeatRfq.items?.[0]?.categoryId)
+      const template = (templates || []).find((tpl) => tpl.sectorId === sectorId)
+      return { state: stateFromRfq(repeatRfq, template, flat), source: 'repeat', draft: null }
+    }
+    if (prefilled) return { state: stateFromPrefill(prefilled, flat, normalize), source: 'product', draft: null }
+    return { state: initialState(), source: 'new', draft: readDraft() }
+    // The start state is computed once per data load; later edits live inside the wizard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadingCategories, loadingTemplates, loadingRepeat, repeatRfq])
 
   if (isSupplierOnly || !canManageRfqs) {
     return (
       <div className="text-center py-16">
-        <p className="text-[#EF4444] mb-4 font-bold">
-          {t('createRfq.suppliersCannotCreateRfqs')}
-        </p>
-        <Button variant="primary" onClick={() => navigate('/rfqs')}>
-          {t('createRfq.browseRfqs')}
-        </Button>
+        <p className="text-[#EF4444] mb-4 font-bold">{t('createRfq.suppliersCannotCreateRfqs')}</p>
+        <Button variant="primary" onClick={() => navigate('/rfqs')}>{t('createRfq.browseRfqs')}</Button>
       </div>
     )
   }
-
-  if (loadingCategories || loadingUnits) return <PageSpinner />
-
-  const minDate = toDateInput(addDays(1))
-  const isPending = createMutation.isPending
-  const publishingNow = isPending && createMutation.variables?.publishImmediately
+  if (!start || loadingUnits) return <PageSpinner />
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
-      {/* Header */}
+    <RfqWizard
+      key={repeatId || 'new'}
+      start={start}
+      prefilled={prefilled}
+      templates={templates || []}
+      units={units || []}
+    />
+  )
+}
+
+/* ------------------------------- wizard ------------------------------ */
+
+const Row = ({ label, children }) => (
+  <div className="flex gap-3 py-2 border-b border-[rgba(6,36,91,0.06)] last:border-0">
+    <dt className="w-28 shrink-0 text-sm text-[#64748B]">{label}</dt>
+    <dd className="text-sm font-medium text-[#1E293B] min-w-0 break-words">{children}</dd>
+  </div>
+)
+
+
+function RfqWizard({ start, prefilled, templates, units }) {
+  const { t, language } = useTranslation()
+  const isAr = language === 'ar'
+  const fmt = useFormat()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const { sectors } = useSectors()
+  const { options: governorateOptions } = useGovernorates(isAr)
+
+  const [state, setState] = useState(start.state)
+  const [draft, setDraft] = useState(start.draft)
+  const [tried, setTried] = useState({}) // step -> user pressed Next: show inline errors
+  const topRef = useRef(null)
+  const patch = (p) => setState((s) => ({ ...s, ...p }))
+  const patchItem = (i, fn) => setState((s) => ({ ...s, items: s.items.map((it, k) => (k === i ? fn(it) : it)) }))
+  const [editing, setEditing] = useState(0)
+
+  const sector = sectors.find((s) => s.id === state.sectorId)
+  const closed = sector ? !sector.isOpen : false
+  const template = templates.find((tpl) => tpl.sectorId === state.sectorId) || null
+  const freeText = Boolean(state.sectorId) && (closed || !template)
+
+  const generated = useMemo(
+    () => autoTitle(state, template, freeText, isAr, t, (n) => fmt.number(n)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.items, state.description, state.sectorId, isAr, template, freeText]
+  )
+  const title = state.titleEdited ? state.title : generated
+  const view = useMemo(() => ({ ...state, title }), [state, title])
+  const errors = useMemo(() => validate(view, template, freeText), [view, template, freeText])
+  const errorFor = (step, id) => (tried[step] || step === 2 ? errors.find((e) => e.step === step && e.id === id) : null)
+
+  // auto-save the draft (never the address: the form does not ask for one)
+  useEffect(() => {
+    const id = setTimeout(() => writeDraft(state), 400)
+    return () => clearTimeout(id)
+  }, [state])
+
+  useEffect(() => { topRef.current?.scrollIntoView?.({ block: 'start' }) }, [state.step])
+
+  const createMutation = useMutation({
+    mutationFn: (data) => rfqService.create(data),
+    onSuccess: (rfq) => {
+      clearDraft()
+      toast.success(t('createRfq.rfqCreated'))
+      navigate(`/rfqs/${rfq.id}`)
+    },
+    onError: (err) => toast.error(err?.problem?.detail || t('createRfq.couldNotCreateThe')),
+  })
+
+  const stepErrors = (n) => errors.filter((e) => e.step === n)
+  const goNext = () => {
+    const n = state.step
+    setTried((x) => ({ ...x, [n]: true }))
+    if (stepErrors(n).length === 0) patch({ step: n + 1 })
+  }
+  const goTo = (n) => patch({ step: n })
+
+  const send = () => {
+    if (errors.length) return
+    createMutation.mutate(buildPayload(view, { template, closed: freeText, isAr, t, units, sectorCategoryId: state.sectorId }))
+  }
+
+  const labelOfField = (f) => (isAr ? f.labelAr || f.labelEn : f.labelEn || f.labelAr)
+  const fieldLabelFor = (e) => {
+    const key = e.id.split('.')[1]
+    const f = (template?.fields || []).find((x) => x.key === key)
+    return f ? labelOfField(f) : ''
+  }
+  const reasonText = (e) => t(e.key, { field: fieldLabelFor(e), index: (e.params?.index ?? 0) + 1 })
+  const inline = (step, id) => {
+    const e = errorFor(step, id)
+    return e ? reasonText(e) : null
+  }
+
+  const names = [t('wiz.step1.name'), t('wiz.step2.name'), t('wiz.step3.name')]
+  const first = errors[0]
+  const isPending = createMutation.isPending
+
+  const chooseSector = (id) => {
+    if (id === state.sectorId) return
+    // values belong to the previous sector's template
+    patch({ sectorId: id, items: state.items.map((it) => ({ ...it, values: {}, otherOn: {} })) })
+  }
+
+  /* ---------------- step 1 ---------------- */
+  const renderItemFields = (item, i) => (
+    <div className="space-y-6">
+      {specFieldsOf(template).map((f) => (
+        <SpecField
+          key={f.key}
+          field={f}
+          item={item}
+          isAr={isAr}
+          errorId={`err-${i}-${f.key}`}
+          error={inline(0, `item${i}.${f.key}`)}
+          onValue={(v) => patchItem(i, (it) => ({ ...it, values: { ...it.values, [f.key]: v } }))}
+          onOther={(on) => patchItem(i, (it) => ({ ...it, otherOn: { ...it.otherOn, [f.key]: on } }))}
+        />
+      ))}
+    </div>
+  )
+
+  const itemSummary = (item) => {
+    const bits = specFieldsOf(template)
+      .map((f) => (effectiveValue(item, f) ? displayValue(f, item, isAr, t) : ''))
+      .filter(Boolean)
+    return bits.join(' · ') || t('wiz.itemEmpty')
+  }
+
+  const step1 = (
+    <div className="space-y-6">
+      <FieldShell label={t('wiz.step1.sector')} required error={inline(0, 'sector')} errorId="err-sector">
+        <SectorCards sectors={sectors} value={state.sectorId} onChange={chooseSector} />
+      </FieldShell>
+
+      {closed && (
+        <>
+          <ClosedSectorNotice />
+          <p className="text-sm text-[#64748B]">{t('wiz.sector.closedHint')}</p>
+        </>
+      )}
+
+      {freeText && (
+        <FieldShell label={t('wiz.closed.describe')} required error={inline(0, 'description')} errorId="err-description">
+          <textarea
+            rows={4}
+            className={textareaClass}
+            aria-label={t('wiz.closed.describe')}
+            placeholder={t('wiz.closed.describePh')}
+            maxLength={1000}
+            value={state.description}
+            onChange={(e) => patch({ description: e.target.value })}
+          />
+        </FieldShell>
+      )}
+
+      {state.sectorId && !freeText && (
+        <>
+          {prefilled?.materialName && (
+            <div className="p-3 rounded-xl bg-[#EAF4FF] border border-blue-200/80 flex items-center gap-3">
+              <Package size={18} className="text-[#1266D6] shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-[#06245B] truncate">{prefilled.materialName}</p>
+                <p className="text-xs text-slate-500">{t('createRfq.reviewTheDetailsAnd')}</p>
+              </div>
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            </div>
+          )}
+          {state.items.map((item, i) => {
+            const open = i === editing || state.items.length === 1
+            return (
+              <Card key={item.id}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-[#06245B]">{t('wiz.item', { n: i + 1 })}</h3>
+                  <div className="flex items-center gap-1">
+                    {!open && (
+                      <button type="button" onClick={() => setEditing(i)} className="p-2 rounded-lg text-[#1266D6] hover:bg-[#EAF4FF]" aria-label={t('wiz.editItem')}>
+                        <Pencil size={16} />
+                      </button>
+                    )}
+                    {state.items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => { setState((s) => ({ ...s, items: s.items.filter((_, k) => k !== i) })); setEditing(0) }}
+                        className="p-2 rounded-lg text-[#EF4444] hover:bg-red-50"
+                        aria-label={t('wiz.removeItem')}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {open ? renderItemFields(item, i) : <p className="text-sm text-[#64748B]">{itemSummary(item)}</p>}
+              </Card>
+            )
+          })}
+          <Button
+            variant="outline"
+            icon={<Plus size={16} />}
+            onClick={() => {
+              setState((s) => ({ ...s, items: [...s.items, newItem()] }))
+              setEditing(state.items.length)
+            }}
+          >
+            {t('wiz.addItem')}
+          </Button>
+        </>
+      )}
+
+      {state.sectorId && (
+        <FieldShell label={t('wiz.notes')}>
+          <textarea
+            rows={3}
+            className={textareaClass}
+            aria-label={t('wiz.notes')}
+            placeholder={t('wiz.notesPh')}
+            maxLength={2000}
+            value={state.notes}
+            onChange={(e) => patch({ notes: e.target.value })}
+          />
+        </FieldShell>
+      )}
+      <OptionalPhotoSlot />
+    </div>
+  )
+
+  /* ---------------- step 2 ---------------- */
+  const closingDate = addDays(state.closingDays)
+  const selectedGovernorate = state.governorate // form value (English name), shown through the option labels
+  const step2 = (
+    <div className="space-y-6">
+      {(freeText ? state.items.slice(0, 1) : state.items).map((item, i) => (
+        <QuantityControl
+          key={item.id}
+          item={item}
+          template={template}
+          isAr={isAr}
+          label={state.items.length > 1 && !freeText ? t('wiz.qtyFor', { item: t('wiz.item', { n: i + 1 }) }) : t('wiz.qty')}
+          errorId={`err-qty-${i}`}
+          error={inline(1, `item${i}.quantity`)}
+          onQuantity={(v) => patchItem(i, (it) => ({ ...it, quantity: v }))}
+          onUnit={(v) => patchItem(i, (it) => ({ ...it, values: { ...it.values, quantityUnit: v } }))}
+        />
+      ))}
+
+      <FieldShell label={t('wiz.where')} required error={inline(1, 'governorate')} errorId="err-governorate">
+        <div className="space-y-3">
+          <select
+            className={inputClass}
+            aria-label={t('wiz.governorate')}
+            value={selectedGovernorate}
+            onChange={(e) => patch({ governorate: e.target.value })}
+          >
+            <option value="">{t('createRfq.selectGovernorate')}</option>
+            {governorateOptions.map((g) => <option key={g.key} value={g.value}>{g.label}</option>)}
+          </select>
+          <input
+            className={inputClass}
+            aria-label={t('wiz.city')}
+            placeholder={t('wiz.city')}
+            maxLength={100}
+            value={state.city}
+            onChange={(e) => patch({ city: e.target.value })}
+          />
+          <p className="text-xs text-[#64748B]">{t('wiz.addressLater')}</p>
+        </div>
+      </FieldShell>
+
+      <FieldShell label={t('wiz.deadline')} required>
+        <div className="flex flex-wrap gap-2">
+          {CLOSING_DAY_CHOICES.map((d) => (
+            <Chip key={d} selected={state.closingDays === d} onClick={() => patch({ closingDays: d })}>{t('wiz.days', { n: d })}</Chip>
+          ))}
+        </div>
+        <p className="text-xs text-[#64748B] mt-2">{t('wiz.deadlineOn', { date: fmt.date(closingDate.toISOString()) })}</p>
+      </FieldShell>
+
+      <FieldShell label={t('wiz.neededBy')} error={inline(1, 'neededBy')} errorId="err-neededBy">
+        <input
+          type="date"
+          className={inputClass}
+          aria-label={t('wiz.neededBy')}
+          min={toDateInput(addDays(state.closingDays))}
+          value={state.neededBy}
+          onChange={(e) => patch({ neededBy: e.target.value })}
+        />
+      </FieldShell>
+    </div>
+  )
+
+  /* ---------------- step 3 ---------------- */
+  const govLabel = governorateOptions.find((g) => g.value === state.governorate)?.label || state.governorate
+  const place = [state.city.trim(), govLabel].filter(Boolean).join(isAr ? '، ' : ', ')
+  const step3 = (
+    <div className="space-y-5">
+      <p className="text-sm text-[#64748B]">{t('wiz.review.intro')}</p>
+      <Card>
+        <h3 className="font-bold text-[#06245B] mb-2" data-testid="review-title">{title || '—'}</h3>
+        <dl>
+          <Row label={t('wiz.review.sector')}>{sector?.name}</Row>
+          {freeText ? (
+            <Row label={t('wiz.review.request')}>{state.description}</Row>
+          ) : null}
+          {(freeText ? state.items.slice(0, 1) : state.items).map((item, i) => (
+            <div key={item.id} className="py-2 border-b border-[rgba(6,36,91,0.06)]">
+              {!freeText && (
+                <>
+                  <p className="text-sm font-semibold text-[#06245B] mb-1">
+                    {t('wiz.item', { n: i + 1 })}: {materialNameOf(item, template, isAr, t, t('wiz.fabricFallback'))}
+                  </p>
+                  <dl data-testid="spec-values" className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                    {specFieldsOf(template).map((f) => (
+                      <div key={f.key} className="flex gap-1">
+                        <dt className="text-[#64748B]">{isAr ? f.labelAr || f.labelEn : f.labelEn}:</dt>
+                        <dd className="font-medium text-[#1E293B]">
+                          {effectiveValue(item, f) ? displayValue(f, item, isAr, t) : t('wiz.notSpecified')}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
+              <p className="text-sm mt-1">
+                <span className="text-[#64748B]">{t('wiz.qty')}: </span>
+                <span className="font-semibold">{fmt.number(Number(item.quantity) || 0)} {unitLabel(item, template, isAr, t)}</span>
+              </p>
+            </div>
+          ))}
+          <Row label={t('wiz.review.delivery')}>{place}</Row>
+          <Row label={t('wiz.review.deadline')}>{fmt.date(closingDate.toISOString())}</Row>
+          {state.neededBy && <Row label={t('wiz.review.neededBy')}>{fmt.date(new Date(state.neededBy).toISOString())}</Row>}
+          {state.notes.trim() && <Row label={t('wiz.review.notes')}>{state.notes}</Row>}
+        </dl>
+      </Card>
+      {closed && <ClosedSectorNotice />}
+      <FieldShell label={t('wiz.review.title')} required hint={t('wiz.review.titleHint')} error={inline(2, 'title')} errorId="err-title">
+        <input
+          className={inputClass}
+          aria-label={t('wiz.review.title')}
+          maxLength={200}
+          value={title}
+          onChange={(e) => patch({ title: e.target.value, titleEdited: true })}
+        />
+      </FieldShell>
+    </div>
+  )
+
+  const steps = [step1, step2, step3]
+  const blockedReason = first ? reasonText(first) : null
+
+  return (
+    <div ref={topRef} className="max-w-2xl mx-auto space-y-5 animate-fade-in pb-28">
       <div className="flex items-start gap-3">
         <button
           type="button"
-          onClick={() => navigate('/rfqs')}
-          className="mt-1 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"
+          onClick={() => (state.step > 0 ? goTo(state.step - 1) : navigate('/rfqs'))}
+          className="mt-0.5 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B]"
           aria-label={t('common.back')}
         >
           <ArrowLeft size={20} className="rtl:rotate-180" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-[#06245B]">{t('createRfq.newRfq')}</h1>
-          <p className="text-sm text-[#64748B] mt-1">
-            {t('createRfq.tellSuppliersWhatYou')}
-          </p>
+          <h1 className="text-xl font-bold text-[#06245B]">{t('wiz.title')}</h1>
+          {start.source === 'repeat' && (
+            <p className="text-sm text-[#1266D6] mt-1 flex items-center gap-1"><Copy size={14} />{t('wiz.repeat.banner')}</p>
+          )}
+          {prefilled?.targetSupplierName && (
+            <p className="text-sm text-[#06245B] mt-1 flex items-center gap-1">
+              <Building2 size={14} className="text-[#1266D6]" />{prefilled.targetSupplierName}
+            </p>
+          )}
         </div>
       </div>
 
-      {/* Prefilled banner */}
-      {isPrefilled && (
-        <div className="p-4 rounded-2xl bg-[#EAF4FF] border border-blue-200/80 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#1266D6] text-white flex items-center justify-center shrink-0">
-            <Package size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-bold text-[#06245B]">{prefilled.materialName || prefilled.materialCode}</h3>
-              {prefilled.materialCode && prefilled.materialName && (
-                <span className="font-mono text-xs text-[#06245B]/70">{prefilled.materialCode}</span>
-              )}
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">
-                <CheckCircle2 size={12} />
-                {t('createRfq.preFilled')}
-              </span>
-              {prefilled.targetSupplierName && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#06245B] bg-white px-2 py-0.5 rounded-md border border-blue-200">
-                  <Building2 size={12} className="text-[#1266D6]" />
-                  {prefilled.targetSupplierName}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t('createRfq.reviewTheDetailsAnd')}
-            </p>
+      {draft && (
+        <div role="status" className="rounded-xl border border-[#1266D6]/30 bg-[#EAF4FF] p-4 space-y-3" data-testid="draft-banner">
+          <p className="text-sm font-medium text-[#06245B]">{t('wiz.draft.found')}</p>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => { setState({ ...draft, titleEdited: Boolean(draft.titleEdited) }); setDraft(null) }}>{t('wiz.draft.restore')}</Button>
+            <Button size="sm" variant="outline" onClick={() => { clearDraft(); setDraft(null) }}>{t('wiz.draft.discard')}</Button>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit(submit(false))} className="space-y-6" noValidate>
-        {/* Basics */}
-        <Card>
-          <CardHeader title={t('createRfq.request')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <Input
-                label={`${t('createRfq.title')} *`}
-                placeholder={t('createRfq.eGPolyethyleneRaw')}
-                {...register('title')}
-                error={errors.title?.message}
-              />
-            </div>
-            <Input
-              type="date"
-              label={`${t('createRfq.offersCloseOn')} *`}
-              min={minDate}
-              {...register('closingDateUtc')}
-              error={errors.closingDateUtc?.message}
-            />
-          </div>
-        </Card>
+      <ProgressBar step={state.step} names={names} />
 
-        {/* Delivery */}
-        <Card>
-          <CardHeader title={t('createRfq.delivery')} />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>{t('company.governorate')} *</label>
-              <select {...register('deliveryGovernorate')} className={selectClass}>
-                <option value="">{t('createRfq.selectGovernorate')}</option>
-                {governorateOptions.map((g) => (
-                  <option key={g.key} value={g.value}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-              {errors.deliveryGovernorate && (
-                <p className="text-[#EF4444] text-xs mt-1">{errors.deliveryGovernorate.message}</p>
-              )}
-            </div>
+      {steps[state.step]}
 
-            <Input
-              label={t('createRfq.cityAreaOptional')}
-              {...register('deliveryCity')}
-            />
-
-            <div className="md:col-span-2">
-              <Input
-                label={`${t('rfq.deliveryAddress')} *`}
-                placeholder={t('createRfq.streetDistrictOrFactory')}
-                {...register('deliveryAddress')}
-                error={errors.deliveryAddress?.message}
-              />
-            </div>
-          </div>
-        </Card>
-
-        {/* Items */}
-        <Card>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-semibold text-[#06245B]">{t('createRfq.items')}</h2>
-              <p className="text-sm text-[#64748B] mt-0.5">{t('createRfq.addTheMaterialsYou')}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={<Plus size={16} />}
-              onClick={() => append({ categoryId: '', materialId: '', materialName: '', specifications: '', quantity: '', unitOfMeasureId: '', targetPricePerUnit: '' })}
-            >
-              {t('createRfq.addItem')}
-            </Button>
-          </div>
-
-          {(errors.items?.root?.message || errors.items?.message) && (
-            <div className="flex items-center gap-2 p-3 bg-red-50 rounded-lg text-[#EF4444] text-sm mb-4">
-              <AlertCircle size={16} />
-              {errors.items?.root?.message || errors.items?.message}
-            </div>
+      <div className="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-[rgba(6,36,91,0.1)] p-3">
+        <div className="max-w-2xl mx-auto space-y-2">
+          {state.step === 2 && blockedReason && (
+            <p role="alert" className="text-sm text-[#DC2626]" data-testid="send-blocked">
+              {t('wiz.sendBlocked', { reason: blockedReason })}{' '}
+              <button type="button" className="underline font-semibold" onClick={() => goTo(first.step)}>{t('wiz.fixIt')}</button>
+            </p>
           )}
-
-          <div className="space-y-4">
-            {fields.map((field, index) => (
-              <LineItemRow
-                key={field.id}
-                index={index}
-                canRemove={fields.length > 1}
-                onRemove={() => remove(index)}
-                categories={flatCategories}
-                templates={templates}
-                units={units || []}
-                isAr={isAr}
-                register={register}
-                errors={errors}
-                setValue={setValue}
-                watch={watch}
-              />
-            ))}
+          <div className="flex gap-3">
+            {state.step > 0 && (
+              <Button variant="outline" size="lg" onClick={() => goTo(state.step - 1)} disabled={isPending}>{t('wiz.back')}</Button>
+            )}
+            {state.step < 2 ? (
+              <Button variant="primary" size="lg" className="flex-1" iconEnd={<ArrowRight size={18} className="rtl:rotate-180" />} onClick={goNext}>
+                {t('wiz.next')}
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" className="flex-1" onClick={send} loading={isPending} disabled={isPending || errors.length > 0}>
+                {t('wiz.send')}
+              </Button>
+            )}
           </div>
-        </Card>
-
-        {/* Optional extras, collapsed by default */}
-        <Card>
-          <details className="group" open={Boolean(prefilled?.targetSupplierName)}>
-            <summary className="cursor-pointer select-none font-semibold text-[#06245B] list-none flex items-center justify-between">
-              <span>{t('createRfq.moreOptionsOptional')}</span>
-              <span className="text-xs text-[#64748B] group-open:hidden">{t('createRfq.show')}</span>
-            </summary>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <Input
-                type="date"
-                label={t('createRfq.requiredDeliveryDate')}
-                min={minDate}
-                {...register('requiredDeliveryDateUtc')}
-                error={errors.requiredDeliveryDateUtc?.message}
-              />
-              <Input
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                label={t('createRfq.totalBudgetEgp')}
-                {...register('targetBudget')}
-                error={errors.targetBudget?.message}
-              />
-              <div className="md:col-span-2">
-                <label className={labelClass}>{t('createRfq.notesForSuppliers')}</label>
-                <textarea
-                  {...register('notes')}
-                  rows={3}
-                  placeholder={t('createRfq.anySpecialRequirements')}
-                  className={textareaClass}
-                />
-              </div>
-            </div>
-          </details>
-        </Card>
-
-        {sectorClosed && <ClosedSectorNotice />}
-
-        {/* Actions: two explicit buttons instead of a checkbox */}
-        <div className="sticky bottom-3 bg-white/95 backdrop-blur rounded-xl border border-[rgba(6,36,91,0.08)] shadow-lg p-4 flex flex-wrap items-center justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={() => navigate('/rfqs')} disabled={isPending}>
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleSubmit(submit(false))}
-            loading={isPending && !publishingNow}
-            disabled={isPending}
-          >
-            {t('createRfq.saveAsDraft')}
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={handleSubmit(submit(true))}
-            loading={publishingNow}
-            disabled={isPending}
-          >
-            {t('rfq.publish')}
-          </Button>
         </div>
-      </form>
+      </div>
     </div>
   )
 }
