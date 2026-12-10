@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, Package, Layers, Scale, ShoppingBag } from 'lucide-react'
+import { Plus, Trash2, Layers, Scale, ShoppingBag, ToggleRight } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -11,13 +12,20 @@ import Modal, { ConfirmModal } from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency } from '../../utils/format'
+import AdminSectorsPage from './AdminSectorsPage'
+
+const TABS = ['sectors', 'categories', 'units', 'products']
 
 export default function AdminCatalogPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
-  const [activeTab, setActiveTab] = useState('categories') // 'categories' | 'materials' | 'units' | 'products'
+  // Sectors (open/close) is the first tab; ?tab= makes each tab linkable (the old /admin/sectors redirects here).
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTab = searchParams.get('tab')
+  const activeTab = TABS.includes(requestedTab) ? requestedTab : 'sectors'
+  const setActiveTab = (tab) => setSearchParams({ tab }, { replace: true })
 
   // Modals state
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -27,8 +35,6 @@ export default function AdminCatalogPage() {
   const [showAddUnit, setShowAddUnit] = useState(false)
   const [newUnit, setNewUnit] = useState({ nameEn: '', nameAr: '', code: '', symbolEn: '', symbolAr: '' })
 
-  const [showAddMaterial, setShowAddMaterial] = useState(false)
-  const [newMat, setNewMat] = useState({ nameEn: '', nameAr: '', code: '', categoryId: '', defaultUnitId: '' })
 
   // Queries
   const { data: categories, isLoading: loadingCats } = useQuery({
@@ -39,11 +45,6 @@ export default function AdminCatalogPage() {
   const { data: units, isLoading: loadingUnits } = useQuery({
     queryKey: ['admin', 'catalog', 'units'],
     queryFn: catalogService.getUnits,
-  })
-
-  const { data: materialsData, isLoading: loadingMats } = useQuery({
-    queryKey: ['admin', 'catalog', 'materials'],
-    queryFn: () => catalogService.getMaterials({ pageSize: 100 }),
   })
 
   const { data: productsData, isLoading: loadingProducts } = useQuery({
@@ -100,32 +101,23 @@ export default function AdminCatalogPage() {
     onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteUnitFailed')),
   })
 
-  // Material Mutations
-  const createMaterialMutation = useMutation({
-    mutationFn: (data) => catalogService.createMaterial(data),
-    onSuccess: () => {
-      toast.success(tx('adminCatalog.materialCreated'))
-      setShowAddMaterial(false)
-      setNewMat({ nameEn: '', nameAr: '', code: '', categoryId: '', defaultUnitId: '' })
-      queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
-    },
-    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.createMaterialFailed')),
-  })
-
-  const deleteMaterialMutation = useMutation({
-    mutationFn: (id) => catalogService.deleteMaterial(id),
-    onSuccess: () => {
-      toast.success(tx('adminCatalog.materialDeleted'))
-      queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
-    },
-    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteMaterialFailed')),
-  })
-
-  if (loadingCats || loadingUnits || loadingMats) return <PageSpinner />
+  if (loadingCats || loadingUnits) return <PageSpinner />
   return (
     <div className="space-y-6">
       {/* Sub Tabs */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setActiveTab('sectors')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+            activeTab === 'sectors'
+              ? 'bg-[#06245B] text-white shadow-sm'
+              : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]'
+          }`}
+        >
+          <ToggleRight size={16} />
+          {tx('adminCatalog.tab.sectors')}
+        </button>
+
         <button
           onClick={() => setActiveTab('categories')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
@@ -136,18 +128,6 @@ export default function AdminCatalogPage() {
         >
           <Layers size={16} />
           {tx('adminCatalog.tab.categories', { count: categories?.length || 0 })}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('materials')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'materials'
-              ? 'bg-[#06245B] text-white shadow-sm'
-              : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]'
-          }`}
-        >
-          <Package size={16} />
-          {tx('adminCatalog.tab.materials', { count: materialsData?.totalCount || materialsData?.items?.length || 0 })}
         </button>
 
         <button
@@ -174,6 +154,9 @@ export default function AdminCatalogPage() {
           {tx('title.marketplace')} ({productsData?.totalCount ?? 0})
         </button>
       </div>
+
+      {/* Tab: Sectors (open / close a sector, closed-sector demand) */}
+      {activeTab === 'sectors' && <AdminSectorsPage />}
 
       {/* Tab: Categories */}
       {activeTab === 'categories' && (
@@ -231,41 +214,6 @@ export default function AdminCatalogPage() {
                     </button>
                   </div>
                 ))}
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* Tab: Materials */}
-      {activeTab === 'materials' && (
-        <Card noPadding>
-          <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
-            <h3 className="font-semibold text-[#06245B]">{tx('adminCatalog.materials')}</h3>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Plus size={16} />}
-              onClick={() => setShowAddMaterial(true)}
-            >
-              {tx('adminCatalog.btn.addMaterial')}
-            </Button>
-          </div>
-          <div className="divide-y divide-[rgba(6,36,91,0.06)]">
-            {materialsData?.items?.map((mat) => (
-              <div key={mat.id} className="p-4 flex items-center justify-between hover:bg-[#F8FAFC]">
-                <div>
-                  <p className="font-semibold text-sm text-[#06245B]">{mat.nameEn} · {mat.nameAr}</p>
-                  <p className="text-xs text-[#64748B]">
-                    {tx('adminCatalog.code')}: <span className="font-mono">{mat.code}</span> · {tx('adminCatalog.category')}: {mat.categoryNameEn || '—'}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setDeleteTarget({ type: 'material', id: mat.id, name: isAr ? mat.nameAr || mat.nameEn : mat.nameEn || mat.nameAr })}
-                  className="p-1.5 rounded-lg text-[#EF4444] hover:bg-red-50 transition-colors"
-                >
-                  <Trash2 size={16} />
-                </button>
               </div>
             ))}
           </div>
@@ -366,15 +314,12 @@ export default function AdminCatalogPage() {
         onConfirm={() => {
           if (!deleteTarget) return
           if (deleteTarget.type === 'category') deleteCategoryMutation.mutate(deleteTarget.id)
-          else if (deleteTarget.type === 'material') deleteMaterialMutation.mutate(deleteTarget.id)
           else if (deleteTarget.type === 'unit') deleteUnitMutation.mutate(deleteTarget.id)
           setDeleteTarget(null)
         }}
         title={
           deleteTarget?.type === 'category'
             ? (tx('adminCatalog.confirmCategoryDeletion'))
-            : deleteTarget?.type === 'material'
-            ? (tx('adminCatalog.confirmMaterialDeletion'))
             : (tx('adminCatalog.confirmUnitDeletion'))
         }
         message={
@@ -383,7 +328,7 @@ export default function AdminCatalogPage() {
         confirmLabel={tx('adminCatalog.delete')}
         cancelLabel={tx('common.cancel')}
         variant="danger"
-        loading={deleteCategoryMutation.isPending || deleteMaterialMutation.isPending || deleteUnitMutation.isPending}
+        loading={deleteCategoryMutation.isPending || deleteUnitMutation.isPending}
       />
 
       {/* Add Category Modal */}
@@ -447,73 +392,6 @@ export default function AdminCatalogPage() {
             </Button>
             <Button variant="primary" type="submit" loading={createCategoryMutation.isPending}>
               {tx('adminCatalog.createCategory')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Add Material Modal */}
-      <Modal open={showAddMaterial} onClose={() => setShowAddMaterial(false)} title={tx('adminCatalog.addMaterial')}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            createMaterialMutation.mutate(newMat)
-          }}
-          className="space-y-4"
-        >
-          <Input
-            label={tx('adminCatalog.nameEn')}
-            value={newMat.nameEn}
-            onChange={(e) => setNewMat({ ...newMat, nameEn: e.target.value })}
-            required
-          />
-          <Input
-            label={tx('adminCatalog.nameAr')}
-            value={newMat.nameAr}
-            onChange={(e) => setNewMat({ ...newMat, nameAr: e.target.value })}
-            dir="rtl"
-            required
-          />
-          <Input
-            label={tx('adminCatalog.code')}
-            value={newMat.code}
-            onChange={(e) => setNewMat({ ...newMat, code: e.target.value })}
-            required
-          />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#1E293B]">{tx('adminCatalog.category')}</label>
-            <select
-              value={newMat.categoryId}
-              onChange={(e) => setNewMat({ ...newMat, categoryId: e.target.value })}
-              className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
-              required
-            >
-              <option value="">{tx('adminCatalog.selectCategory')}</option>
-              {categories?.map((c) => (
-                <option key={c.id} value={c.id}>{c.nameEn}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#1E293B]">{tx('adminCatalog.defaultUnit')} *</label>
-            <select
-              value={newMat.defaultUnitId}
-              onChange={(e) => setNewMat({ ...newMat, defaultUnitId: e.target.value })}
-              className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
-              required
-            >
-              <option value="">{tx('adminCatalog.selectUnit')}</option>
-              {units?.map((u) => (
-                <option key={u.id} value={u.id}>{u.nameEn} ({u.symbolEn})</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" type="button" onClick={() => setShowAddMaterial(false)}>
-              {tx('common.cancel')}
-            </Button>
-            <Button variant="primary" type="submit" loading={createMaterialMutation.isPending}>
-              {tx('adminCatalog.createMaterial')}
             </Button>
           </div>
         </form>

@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, Navigate } from 'react-router-dom'
 import Avatar from '../../components/ui/Avatar'
 import { useAuthStore } from '../../store/authStore'
-import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3, MapPin, Layers, Percent, ClipboardList } from 'lucide-react'
+import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3, MapPin, Percent, ClipboardList } from 'lucide-react'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
@@ -20,7 +20,6 @@ export default function AdminLayout() {
   const adminNav = [
     { path: '/admin/analytics', label: t('admin.analytics'), icon: BarChart3 },
     { path: '/admin/governorates', label: t('admin.governorates'), icon: MapPin },
-    { path: '/admin/sectors', label: t('admin.sectors.nav'), icon: Layers },
     { path: '/admin/operations', label: t('admin.ops.nav'), icon: ClipboardList },
     { path: '/admin/commission', label: t('admin.commission.nav'), icon: Percent },
     { path: '/admin/verification', label: t('adminLayout.verificationQueue'), icon: Building2 },

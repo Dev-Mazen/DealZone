@@ -50,7 +50,6 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 // Admin pages
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'))
 const AdminGovernoratesPage = lazy(() => import('./pages/admin/AdminGovernoratesPage'))
-const AdminSectorsPage = lazy(() => import('./pages/admin/AdminSectorsPage'))
 const AdminOperationsPage = lazy(() => import('./pages/admin/AdminOperationsPage'))
 const AdminCommissionPage = lazy(() => import('./pages/admin/AdminCommissionPage'))
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
@@ -225,7 +224,7 @@ function App() {
                   <Route index element={<Navigate to="/admin/analytics" replace />} />
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="governorates" element={<AdminGovernoratesPage />} />
-                  <Route path="sectors" element={<AdminSectorsPage />} />
+                  <Route path="sectors" element={<Navigate to="/admin/catalog?tab=sectors" replace />} />
                   <Route path="commission" element={<AdminCommissionPage />} />
                   <Route path="operations" element={<AdminOperationsPage />} />
                   <Route path="verification" element={<AdminVerificationPage />} />
