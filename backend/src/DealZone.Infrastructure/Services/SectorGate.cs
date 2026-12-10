@@ -22,6 +22,10 @@ internal static class SectorGate
         return ClosedIds(rows.Select(r => (r.Id, r.ParentCategoryId, r.IsOpen)));
     }
 
+    /// <summary>True when the category belongs to a closed sector: its products are hidden and cannot be bought or negotiated.</summary>
+    public static async Task<bool> IsCategoryClosedAsync(DealZoneDbContext db, Guid categoryId, CancellationToken ct = default)
+        => (await ClosedCategoryIdsAsync(db, ct)).Contains(categoryId);
+
     public static HashSet<Guid> ClosedIds(IEnumerable<(Guid Id, Guid? ParentId, bool IsOpen)> rows)
     {
         var list = rows.ToList();
@@ -109,5 +113,23 @@ internal static class SectorGate
         foreach (var k in keywords)
             body = Expression.OrElse(body, Expression.Call(lower, contains, Expression.Constant(k)));
         return Expression.Lambda<Func<Company, bool>>(body, c);
+    }
+}
+
+/// <summary>
+/// The one status mapping for how an RFQ is shown to its buyer. The stored <see cref="RfqStatus"/> stays as it is; a
+/// demand stored while its sector was closed gets a display status of its own until the buyer confirms it.
+/// Add a state here (not as string checks in the UI) when a new one is needed.
+/// </summary>
+public static class RfqDisplayStatus
+{
+    public const string WaitingForSector = "WaitingForSector";
+    public const string WaitingForConfirmation = "WaitingForConfirmation";
+
+    public static string Of(DealZone.Domain.Rfqs.Rfq rfq)
+    {
+        if (rfq.Status == DealZone.Domain.Rfqs.RfqStatus.Published && rfq.IsWaitingForSector)
+            return rfq.DemandSectorOpenedAtUtc.HasValue ? WaitingForConfirmation : WaitingForSector;
+        return rfq.Status.ToString();
     }
 }

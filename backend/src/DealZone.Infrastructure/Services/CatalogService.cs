@@ -894,6 +894,10 @@ public class CatalogService : ICatalogService
                 cancellationToken)
             ?? throw new NotFoundException($"Catalog product {id} was not found.");
 
+        // Sector gate: a product of a closed sector is not reachable by id either (same rule as the list).
+        if (await SectorGate.IsCategoryClosedAsync(_context, product.CategoryId, cancellationToken))
+            throw new NotFoundException($"Catalog product {id} was not found.");
+
         var avgRating = await _context.Reviews
             .Where(r => r.TargetCompanyId == product.SupplierCompanyId && !r.IsDeleted)
             .AverageAsync(r => (decimal?)r.Rating, cancellationToken) ?? 0m;

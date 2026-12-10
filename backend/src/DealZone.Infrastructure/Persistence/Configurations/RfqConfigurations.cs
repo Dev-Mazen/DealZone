@@ -49,6 +49,7 @@ public class RfqConfiguration : IEntityTypeConfiguration<Rfq>
             .HasDefaultValue(false);
 
         builder.HasIndex(r => r.ClosedSectorDemand);
+        builder.Ignore(r => r.IsWaitingForSector);
 
         builder.Property(r => r.Notes)
             .HasMaxLength(2000);

@@ -70,6 +70,10 @@ public class NegotiationService : INegotiationService
             .FirstOrDefaultAsync(p => p.Id == request.CatalogProductId, cancellationToken)
             ?? throw new NotFoundException($"Catalog product {request.CatalogProductId} was not found.");
 
+        // Sector gate: a product waiting for its sector to open cannot be negotiated.
+        if (await SectorGate.IsCategoryClosedAsync(_context, product.CategoryId, cancellationToken))
+            throw new NotFoundException($"Catalog product {request.CatalogProductId} was not found.");
+
         if (!product.IsActive || product.IsArchived)
         {
             throw new ConflictException("The selected catalog product is not currently available for negotiation.");

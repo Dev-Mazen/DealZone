@@ -642,6 +642,69 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                     b.ToTable("CompanyPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("DealZone.Domain.Companies.SectorGateAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ChangedByEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid?>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CompaniesNotified")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProductsReleased")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RfqsInvited")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectorId", "ChangedAtUtc");
+
+                    b.ToTable("SectorGateAudits", (string)null);
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SectorOpenNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("NotifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("SectorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("SectorId", "CompanyId")
+                        .IsUnique();
+
+                    b.ToTable("SectorOpenNotices", (string)null);
+                });
+
             modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2697,6 +2760,12 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<DateTimeOffset?>("DemandConfirmedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DemandSectorOpenedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -3262,6 +3331,30 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SectorGateAudit", b =>
+                {
+                    b.HasOne("DealZone.Domain.Catalog.MaterialCategory", null)
+                        .WithMany()
+                        .HasForeignKey("SectorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DealZone.Domain.Companies.SectorOpenNotice", b =>
+                {
+                    b.HasOne("DealZone.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DealZone.Domain.Catalog.MaterialCategory", null)
+                        .WithMany()
+                        .HasForeignKey("SectorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DealZone.Domain.Companies.SupplierFieldVisit", b =>

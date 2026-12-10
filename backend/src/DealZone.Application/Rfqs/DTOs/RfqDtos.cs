@@ -111,7 +111,8 @@ public record RfqDetailResponse(
     Guid? TargetSupplierCompanyId = null,
     string? TargetSupplierCompanyName = null,
     string? OrderStatus = null,
-    bool SectorClosed = false);
+    bool SectorClosed = false,
+    string? DisplayStatus = null);
 
 public record RfqSummaryResponse(
     Guid Id,
@@ -131,7 +132,11 @@ public record RfqSummaryResponse(
     DateTimeOffset ClosingDateUtc,
     DateTimeOffset? PublishedAtUtc,
     DateTimeOffset CreatedAtUtc,
-    Guid? TargetSupplierCompanyId = null);
+    Guid? TargetSupplierCompanyId = null,
+    string? DisplayStatus = null);
+
+/// <summary>Buyer's answer after the sector opened: "I still need it". The new closing date is optional (days from now).</summary>
+public record ConfirmWaitingDemandRequest(int? ClosingDays = null);
 
 public record RfqDiscoveryFilter(
     Guid? CategoryId = null,

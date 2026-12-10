@@ -123,6 +123,8 @@ public static class ErrorCodes
     public const string RfqClosingDatePast = "rfq.closingDate.past";
     public const string RfqDeliveryBeforeClosing = "rfq.deliveryDate.beforeClosing";
     public const string RfqItemsRequired = "rfq.items.required";
+    public const string RfqSectorStillClosed = "rfq.sector.stillClosed";
+    public const string RfqNotWaiting = "rfq.notWaiting";
     public const string RfqTargetOwn = "rfq.target.own";
     public const string RfqTargetNotSupplier = "rfq.target.notSupplier";
     public const string RfqTargetNotVerified = "rfq.target.notVerified";

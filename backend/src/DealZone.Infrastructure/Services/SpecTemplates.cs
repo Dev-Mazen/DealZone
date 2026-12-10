@@ -117,13 +117,13 @@ internal static class SpecTemplates
 
     /// <summary>
     /// Validates the values an RFQ item sends against its sector's template and returns the JSON to store
-    /// (known keys only). A closed sector has no template: the values are ignored and nothing is stored.
+    /// (known keys only). A closed sector uses its own template too (the demand is stored and waits for the sector).
     /// </summary>
     public static async Task<string?> ValidateAsync(
         DealZoneDbContext db, Guid categoryId, IReadOnlyDictionary<string, string>? values, CancellationToken ct)
     {
         var root = await RootOfAsync(db, categoryId, ct);
-        if (root is null || !root.Value.IsOpen) return null;
+        if (root is null) return null;
         var fields = Parse(root.Value.TemplateJson);
         if (fields.Count == 0) return null;
         return Validate(fields, values);
@@ -206,26 +206,44 @@ internal static class SpecTemplates
     public static string? RelaxLegacyTextiles(string? storedJson)
         => storedJson == TextilesDefault(softRequired: true) ? TextilesDefault(softRequired: false) : storedJson;
 
+    /// <summary>
+    /// Metals and Food (round two): a waiting buyer should not be stopped by a long form, so only the main identifier
+    /// (form / product) and the quantity unit are required; the rest is optional. <paramref name="softRequired"/> = true
+    /// is the earlier draft, kept to recognise an untouched stored template.
+    /// </summary>
+    private static string MetalsDefault(bool softRequired) => Serialize([
+        new("grade", TypeText, softRequired, "Grade", "الدرجة"),
+        new("form", TypeSelect, true, "Form", "الشكل",
+            [O("rebar", "Rebar", "حديد تسليح"), O("sheet", "Sheet", "ألواح"), O("coil", "Coil", "لفائف"),
+             O("bar", "Bar", "قضبان"), O("pipe", "Pipe", "مواسير"), O("section", "Section", "قطاعات")]),
+        new("size", TypeNumber, softRequired, "Thickness / diameter (mm)", "السُمك / القطر (مم)"),
+        new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+            [O("ton", "Ton", "طن"), O("kg", "Kilogram", "كيلوجرام")])
+    ]);
+
+    private static string FoodDefault(bool softRequired) => Serialize([
+        new("product", TypeText, true, "Product", "المنتج"),
+        new("grade", TypeText, false, "Specification / grade", "المواصفة / الدرجة"),
+        new("packaging", TypeSelect, softRequired, "Packaging", "التعبئة",
+            [O("bulk", "Bulk", "سائب"), O("bag", "Bags", "أكياس"), O("carton", "Cartons", "كراتين"), O("drum", "Drums", "براميل")]),
+        new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+            [O("kg", "Kilogram", "كيلوجرام"), O("ton", "Ton", "طن")])
+    ]);
+
+    /// <summary>An untouched earlier draft of any sector template becomes the relaxed default; an admin-edited one is returned unchanged.</summary>
+    public static string? RelaxLegacy(string sectorCode, string? storedJson) => sectorCode.ToUpperInvariant() switch
+    {
+        "TEXTILES" => RelaxLegacyTextiles(storedJson),
+        "METALS" => storedJson == MetalsDefault(softRequired: true) ? MetalsDefault(softRequired: false) : storedJson,
+        "FOOD" => storedJson == FoodDefault(softRequired: true) ? FoodDefault(softRequired: false) : storedJson,
+        _ => storedJson,
+    };
+
     public static string? DefaultFor(string sectorCode) => sectorCode.ToUpperInvariant() switch
     {
         "TEXTILES" => TextilesDefault(softRequired: false),
-        "METALS" => Serialize([
-            new("grade", TypeText, true, "Grade", "الدرجة"),
-            new("form", TypeSelect, true, "Form", "الشكل",
-                [O("rebar", "Rebar", "حديد تسليح"), O("sheet", "Sheet", "ألواح"), O("coil", "Coil", "لفائف"),
-                 O("bar", "Bar", "قضبان"), O("pipe", "Pipe", "مواسير"), O("section", "Section", "قطاعات")]),
-            new("size", TypeNumber, true, "Thickness / diameter (mm)", "السُمك / القطر (مم)"),
-            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
-                [O("ton", "Ton", "طن"), O("kg", "Kilogram", "كيلوجرام")])
-        ]),
-        "FOOD" => Serialize([
-            new("product", TypeText, true, "Product", "المنتج"),
-            new("grade", TypeText, false, "Specification / grade", "المواصفة / الدرجة"),
-            new("packaging", TypeSelect, true, "Packaging", "التعبئة",
-                [O("bulk", "Bulk", "سائب"), O("bag", "Bags", "أكياس"), O("carton", "Cartons", "كراتين"), O("drum", "Drums", "براميل")]),
-            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
-                [O("kg", "Kilogram", "كيلوجرام"), O("ton", "Ton", "طن")])
-        ]),
+        "METALS" => MetalsDefault(softRequired: false),
+        "FOOD" => FoodDefault(softRequired: false),
         _ => null
     };
 }

@@ -274,7 +274,7 @@ public class RfqService : IRfqService
         // Furthermore, if it is a targeted RFQ, only the targeted supplier can view it.
         if (!isOwner)
         {
-            if (rfq.Status != RfqStatus.Published)
+            if (rfq.Status != RfqStatus.Published || rfq.IsWaitingForSector)
             {
                 throw new NotFoundException($"RFQ {id} was not found.");
             }
@@ -383,7 +383,8 @@ public class RfqService : IRfqService
             .Include(r => r.TargetCategory)
             .Include(r => r.Items)
             .Where(r => r.Status == RfqStatus.Published && r.ClosingDateUtc > now)
-            .VisibleToSupplier(callerCompany.Id);
+            .VisibleToSupplier(callerCompany.Id)
+            .NotWaitingForSector();
 
         // Sector gate: RFQs that only concern closed sectors are not offered to suppliers.
         var closedCategoryIds = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
@@ -499,6 +500,43 @@ public class RfqService : IRfqService
 
         await NotifySuppliersOfPublishedRfqAsync(rfq, cancellationToken);
 
+        return await GetRfqDetailAsync(rfq.Id, buyerCompany.Id, cancellationToken);
+    }
+
+    public async Task<RfqDetailResponse> ConfirmWaitingDemandAsync(
+        Guid id, ConfirmWaitingDemandRequest? request, CancellationToken cancellationToken = default)
+    {
+        var (buyerCompany, _) = await RequireApprovedCompanyAsync(cancellationToken);
+        buyerCompany.AssertCanOperateAsBuyer();
+        var now = _dateTimeProvider.UtcNow;
+
+        var rfq = await _context.Rfqs
+            .Include(r => r.Items)
+            .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, cancellationToken)
+            ?? throw new NotFoundException($"RFQ {id} was not found.");
+        if (rfq.BuyerCompanyId != buyerCompany.Id)
+            throw new ForbiddenException("You do not have permission to confirm this RFQ.");
+
+        // Idempotent: a second click returns the RFQ as it is.
+        if (rfq.ClosedSectorDemand && rfq.DemandConfirmedAtUtc != null)
+            return await GetRfqDetailAsync(rfq.Id, buyerCompany.Id, cancellationToken);
+
+        if (!rfq.ClosedSectorDemand || rfq.Status is not (RfqStatus.Published or RfqStatus.Closed))
+            throw new ConflictException("This RFQ is not waiting for a sector.").WithCode(ErrorCodes.RfqNotWaiting);
+
+        if (await IsSectorClosedAsync(rfq, cancellationToken))
+            throw new ConflictException("The sector has not opened yet.").WithCode(ErrorCodes.RfqSectorStillClosed);
+
+        var days = request?.ClosingDays is > 0 and <= 90 ? request.ClosingDays.Value : _rfqSettings.EffectiveConfirmedDemandDays;
+        rfq.DemandConfirmedAtUtc = now;
+        rfq.Status = RfqStatus.Published;
+        rfq.PublishedAtUtc = now;
+        rfq.ClosingDateUtc = now.AddDays(days);
+        if (rfq.RequiredDeliveryDateUtc is { } needed && needed < rfq.ClosingDateUtc) rfq.RequiredDeliveryDateUtc = null;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Waiting demand {RfqNumber} confirmed by the buyer; routing it now.", rfq.RfqNumber);
+        await NotifySuppliersOfPublishedRfqAsync(rfq, cancellationToken);
         return await GetRfqDetailAsync(rfq.Id, buyerCompany.Id, cancellationToken);
     }
 
@@ -970,7 +1008,8 @@ public class RfqService : IRfqService
             rfq.TargetSupplierCompanyId,
             rfq.TargetSupplierCompany?.TradeName ?? rfq.TargetSupplierCompany?.LegalName,
             OrderStatusTransitions.ForRfq(rfq.Status == RfqStatus.Published, activeOffersCount)?.ToString(),
-            sectorClosed);
+            sectorClosed,
+            RfqDisplayStatus.Of(rfq));
     }
 
     private static RfqSummaryResponse MapToSummaryResponse(Rfq rfq)
@@ -997,6 +1036,7 @@ public class RfqService : IRfqService
             rfq.ClosingDateUtc,
             rfq.PublishedAtUtc,
             rfq.CreatedAtUtc,
-            rfq.TargetSupplierCompanyId);
+            rfq.TargetSupplierCompanyId,
+            RfqDisplayStatus.Of(rfq));
     }
 }

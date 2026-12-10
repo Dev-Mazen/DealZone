@@ -663,9 +663,11 @@ public class CompanyService : ICompanyService
 
         if (company.CompanyType == CompanyType.Supplier)
         {
+            var closedForProducts = await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken);
             activeProductCount = await _context.CatalogProducts
                 .AsNoTracking()
-                .CountAsync(p => p.SupplierCompanyId == companyId && p.IsActive && !p.IsArchived, cancellationToken);
+                .CountAsync(p => p.SupplierCompanyId == companyId && p.IsActive && !p.IsArchived
+                                 && !closedForProducts.Contains(p.CategoryId), cancellationToken);
         }
         else if (company.CompanyType == CompanyType.Buyer)
         {
@@ -683,6 +685,7 @@ public class CompanyService : ICompanyService
                             !r.IsDeleted &&
                             r.Status == Domain.Rfqs.RfqStatus.Published &&
                             r.TargetSupplierCompanyId == null &&
+                            !(r.ClosedSectorDemand && r.DemandConfirmedAtUtc == null) &&
                             r.ClosingDateUtc > now)
                 .OrderByDescending(r => r.CreatedAtUtc)
                 .Select(r => new PublicRfqSummaryDto(

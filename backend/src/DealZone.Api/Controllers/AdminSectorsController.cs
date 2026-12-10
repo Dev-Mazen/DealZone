@@ -33,6 +33,16 @@ public class AdminSectorsController : ApiControllerBase
         CancellationToken cancellationToken)
         => Ok(await templates.ListAsync(includeClosed: true, cancellationToken));
 
+    /// <summary>What opening this sector would do: companies to notify, waiting RFQs and products.</summary>
+    [HttpGet("{id:guid}/open-preview")]
+    public async Task<IActionResult> OpenPreview(Guid id, CancellationToken cancellationToken)
+        => Ok(await _sectors.PreviewOpenAsync(id, cancellationToken));
+
+    /// <summary>CSV of the waiting companies that consented to be contacted (never the others).</summary>
+    [HttpGet("{id:guid}/waiting-companies.csv")]
+    public async Task<IActionResult> WaitingCompaniesCsv(Guid id, CancellationToken cancellationToken)
+        => File(await _sectors.ExportConsentingCompaniesCsvAsync(id, cancellationToken), "text/csv; charset=utf-8", "waiting-companies.csv");
+
     [HttpPut("{id:guid}/open")]
     public async Task<IActionResult> SetOpen(Guid id, [FromBody] SetSectorOpenRequest request, CancellationToken cancellationToken)
         => Ok(await _sectors.SetOpenAsync(id, request.IsOpen, cancellationToken));

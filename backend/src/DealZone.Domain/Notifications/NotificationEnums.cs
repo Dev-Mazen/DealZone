@@ -36,6 +36,9 @@ public enum NotificationType
     ShipmentTrackingUpdated = 31,
     ShipmentStatusChanged = 32,
 
-    ReviewReceived = 40
+    ReviewReceived = 40,
+
+    /// <summary>A closed sector the company waited for has opened (sent only to consenting companies).</summary>
+    SectorOpened = 50
 }
 

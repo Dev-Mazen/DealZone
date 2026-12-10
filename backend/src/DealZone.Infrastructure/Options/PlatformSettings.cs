@@ -27,6 +27,11 @@ public class RfqSettings
     public int ReopenDays { get; set; } = 7;
 
     public int EffectiveReopenDays => ReopenDays > 0 ? ReopenDays : 7;
+
+    /// <summary>Days a waiting (closed-sector) demand stays open for quotes once the buyer confirms it after the sector opened.</summary>
+    public int ConfirmedDemandDays { get; set; } = 7;
+
+    public int EffectiveConfirmedDemandDays => ConfirmedDemandDays > 0 ? ConfirmedDemandDays : 7;
 }
 
 /// <summary>Direct purchase rules (configuration section <c>DirectPurchase</c>).</summary>

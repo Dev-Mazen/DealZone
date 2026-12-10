@@ -75,6 +75,12 @@ public class OfferService : IOfferService
             .FirstOrDefaultAsync(r => r.Id == rfqId && !r.IsDeleted, cancellationToken)
             ?? throw new NotFoundException($"RFQ with ID '{rfqId}' was not found.");
 
+        if (rfq.IsWaitingForSector)
+        {
+            // Demand stored while its sector was closed: not open for quotes until the buyer confirms it.
+            throw new NotFoundException($"RFQ with ID '{rfqId}' was not found.");
+        }
+
         if (rfq.Status != RfqStatus.Published)
         {
             throw new ConflictException($"Cannot submit an offer to an RFQ with status '{rfq.Status}'. The RFQ must be Published.");

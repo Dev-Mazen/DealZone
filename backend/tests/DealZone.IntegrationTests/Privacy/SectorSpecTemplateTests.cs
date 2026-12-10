@@ -230,11 +230,29 @@ public class SectorSpecTemplateTests
     }
 
     [Fact]
-    public async Task ClosedSector_HasNoTemplate_FreeTextStillWorks_ValuesNotStored()
+    public async Task ClosedSector_UsesItsOwnTemplate_ValuesAreValidatedAndStored()
     {
-        var rfq = await Create(_metals, new Dictionary<string, string> { ["grade"] = "60" });
-        Assert.Null(rfq.Items.Single().SpecValues);
+        var rfq = await Create(_metals, new Dictionary<string, string> { ["form"] = "rebar", ["grade"] = "60", ["quantityUnit"] = "ton" });
+        var values = rfq.Items.Single().SpecValues!;
+        Assert.Equal("rebar", values["form"]);
+        Assert.Equal("60", values["grade"]);
         Assert.True(rfq.SectorClosed);
+
+        // a required field of the closed sector's template is still enforced
+        await Assert.ThrowsAsync<ValidationException>(() => Create(_metals, new Dictionary<string, string> { ["grade"] = "60" }));
+    }
+
+    [Fact]
+    public void MetalsAndFood_RequireOnlyTheMainFieldAndUnit_AndLegacyDraftsAreRelaxed()
+    {
+        foreach (var code in new[] { "METALS", "FOOD" })
+        {
+            var required = SpecTemplates.Parse(SpecTemplates.DefaultFor(code)).Where(f => f.Required).Select(f => f.Key).ToList();
+            Assert.Equal(2, required.Count);
+            Assert.Contains("quantityUnit", required);
+        }
+        var edited = "[{\"key\":\"x\",\"type\":\"text\",\"required\":true,\"labelEn\":\"X\",\"labelAr\":\"س\"}]";
+        Assert.Equal(edited, SpecTemplates.RelaxLegacy("METALS", edited));
     }
 
     [Fact]

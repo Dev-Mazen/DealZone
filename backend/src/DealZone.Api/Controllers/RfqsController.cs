@@ -112,6 +112,15 @@ public class RfqsController : ApiControllerBase
     }
 
     /// <summary>
+    /// A waiting demand (stored while its sector was closed): the buyer confirms they still need it after the sector
+    /// opened. Only then is it routed to the verified suppliers of the sector.
+    /// </summary>
+    [HttpPost("{id:guid}/confirm-demand")]
+    [Authorize(Policy = "BuyerProcurement")]
+    public async Task<IActionResult> ConfirmWaitingDemand(Guid id, [FromBody] DealZone.Application.Rfqs.DTOs.ConfirmWaitingDemandRequest? request, CancellationToken cancellationToken)
+        => Ok(await _rfqService.ConfirmWaitingDemandAsync(id, request, cancellationToken));
+
+    /// <summary>
     /// Close a published RFQ. Closed RFQs cannot receive any further offers.
     /// </summary>
     [HttpPost("{id:guid}/close")]

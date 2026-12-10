@@ -48,7 +48,8 @@ public class CatalogController : ApiControllerBase
     }
 
     /// <summary>
-    /// Spec templates for the RFQ form. Open sectors only: a closed sector shows no template.
+    /// Spec templates for the RFQ form. Visitors get open sectors only; a signed-in user also gets the templates of
+    /// closed sectors (to place a waiting demand with the sector's own form).
     /// </summary>
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.PublicRead)]
@@ -56,7 +57,7 @@ public class CatalogController : ApiControllerBase
     public async Task<IActionResult> GetSectorTemplates(
         [FromServices] DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService templates,
         CancellationToken cancellationToken)
-        => Ok(await templates.ListAsync(includeClosed: false, cancellationToken));
+        => Ok(await templates.ListAsync(includeClosed: User.Identity?.IsAuthenticated == true, cancellationToken));
 
     /// <summary>
     /// Get raw material category by ID.

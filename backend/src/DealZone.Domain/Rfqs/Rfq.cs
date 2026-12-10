@@ -29,6 +29,15 @@ public class Rfq : AuditableEntity, ISoftDelete, IConcurrencyToken
     /// </summary>
     public bool ClosedSectorDemand { get; set; }
 
+    /// <summary>Set when the sector opened while this demand was still waiting: the buyer is asked to confirm.</summary>
+    public DateTimeOffset? DemandSectorOpenedAtUtc { get; set; }
+
+    /// <summary>The buyer confirmed they still need it after the sector opened; only then is it routed to suppliers.</summary>
+    public DateTimeOffset? DemandConfirmedAtUtc { get; set; }
+
+    /// <summary>Stored as demand in a closed sector and not yet confirmed: not routed, not visible to suppliers.</summary>
+    public bool IsWaitingForSector => ClosedSectorDemand && DemandConfirmedAtUtc == null;
+
     public Guid? TargetCategoryId { get; set; }
     public MaterialCategory? TargetCategory { get; set; }
 

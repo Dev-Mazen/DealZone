@@ -128,8 +128,7 @@ public static class CatalogSeeder
                 category.NameAr = definition.NameAr;
             // Spec template drafts are seeded once; an admin-edited template is never overwritten.
             category.SpecTemplateJson ??= DealZone.Infrastructure.Services.SpecTemplates.DefaultFor(category.Code);
-            if (category.Code == "TEXTILES")
-                category.SpecTemplateJson = DealZone.Infrastructure.Services.SpecTemplates.RelaxLegacyTextiles(category.SpecTemplateJson);
+            category.SpecTemplateJson = DealZone.Infrastructure.Services.SpecTemplates.RelaxLegacy(category.Code, category.SpecTemplateJson);
         }
 
         await context.SaveChangesAsync();

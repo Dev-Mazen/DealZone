@@ -77,6 +77,8 @@ public class DealZoneDbContext : DbContext
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<EmailOutbox> EmailOutbox => Set<EmailOutbox>();
+    public DbSet<DealZone.Domain.Companies.SectorOpenNotice> SectorOpenNotices => Set<DealZone.Domain.Companies.SectorOpenNotice>();
+    public DbSet<DealZone.Domain.Companies.SectorGateAudit> SectorGateAudits => Set<DealZone.Domain.Companies.SectorGateAudit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

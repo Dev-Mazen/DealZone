@@ -55,6 +55,7 @@ public static class EmailEventPolicy
         NotificationType.ShipmentCreated,                // shipment updates (hook used by session 3)
         NotificationType.ShipmentTrackingUpdated,
         NotificationType.ShipmentStatusChanged,
+        NotificationType.SectorOpened,                   // a sector the company waited for is open (consenting companies only)
     ];
 
     public static bool ShouldEmail(NotificationType type) => Emailed.Contains(type);
@@ -138,6 +139,7 @@ public sealed class EmailOutboxEnqueuer : IEmailOutboxEnqueuer
             case "Offer" when id.HasValue:
                 var rfqId = await _context.Offers.AsNoTracking().Where(o => o.Id == id).Select(o => (Guid?)o.RfqId).FirstOrDefaultAsync(ct);
                 return rfqId.HasValue ? $"/rfqs/{rfqId}" : "/notifications";
+            case "Sector": return "/dashboard";
             default: return "/notifications";
         }
     }

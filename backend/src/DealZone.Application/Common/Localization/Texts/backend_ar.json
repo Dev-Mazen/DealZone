@@ -195,5 +195,11 @@
   "dispute.outcome.ResumeDeal": "الطلب بيكمل",
   "dispute.outcome.CancelDeal": "الطلب اتلغى",
   "dispute.outcome.ReturnToStatus": "الطلب رجع لمرحلة سابقة",
-  "terms.directPurchase.standard": "شروط الطلب المباشر: المورد بيأكد السعر والتوافر، وبعدين الطرفين بيأكدوا أمر الشراء ده."
+  "terms.directPurchase.standard": "شروط الطلب المباشر: المورد بيأكد السعر والتوافر، وبعدين الطرفين بيأكدوا أمر الشراء ده.",
+  "notif.sectorOpened.supplier.title": "قطاع {sectorAr} اتفتح",
+  "notif.sectorOpened.supplier.message": "القطاع اللي كنت مستنيه اتفتح على DealZone. منتجاتك اللي ضفتها بقت ظاهرة في السوق، والموردين الموثقين بيوصلهم الطلبات المناسبة.",
+  "notif.sectorOpened.buyer.title": "قطاع {sectorAr} اتفتح",
+  "notif.sectorOpened.buyer.message": "القطاع اللي كنت مستنيه اتفتح على DealZone. تقدر دلوقتي تبعت طلب عرض سعر وتستلم عروض من موردين موثقين.",
+  "notif.sectorOpened.rfq.title": "قطاع {sectorAr} اتفتح: لسه محتاج الطلب {number}؟",
+  "notif.sectorOpened.rfq.message": "طلبك {number} اتحفظ لما القطاع كان مقفول. افتحه وأكّد إنك لسه محتاجه، وهنبعته للموردين الموثقين."
 }
