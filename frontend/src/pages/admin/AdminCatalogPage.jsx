@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, Layers, Scale, ShoppingBag, ToggleRight } from 'lucide-react'
+import { Plus, Trash2, Layers, Scale, ShoppingBag } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -12,36 +12,31 @@ import Modal, { ConfirmModal } from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency } from '../../utils/format'
-import AdminSectorsPage from './AdminSectorsPage'
+import AdminCatalogTree from './AdminCatalogTree'
 
-const TABS = ['sectors', 'categories', 'units', 'products']
+const TABS = ['tree', 'units', 'products']
+// Round two D: the old Sectors and Categories tabs are one tree now; their links keep working.
+const LEGACY_TABS = { sectors: 'tree', categories: 'tree' }
 
 export default function AdminCatalogPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
-  // Sectors (open/close) is the first tab; ?tab= makes each tab linkable (the old /admin/sectors redirects here).
+  // The sectors/categories tree is the first tab; ?tab= makes each tab linkable (the old /admin/sectors redirects here).
   const [searchParams, setSearchParams] = useSearchParams()
-  const requestedTab = searchParams.get('tab')
-  const activeTab = TABS.includes(requestedTab) ? requestedTab : 'sectors'
+  const requestedTab = LEGACY_TABS[searchParams.get('tab')] || searchParams.get('tab')
+  const activeTab = TABS.includes(requestedTab) ? requestedTab : 'tree'
   const setActiveTab = (tab) => setSearchParams({ tab }, { replace: true })
 
   // Modals state
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [showAddCategory, setShowAddCategory] = useState(false)
-  const [newCat, setNewCat] = useState({ nameEn: '', nameAr: '', code: '', parentCategoryId: '' })
 
   const [showAddUnit, setShowAddUnit] = useState(false)
   const [newUnit, setNewUnit] = useState({ nameEn: '', nameAr: '', code: '', symbolEn: '', symbolAr: '' })
 
 
   // Queries
-  const { data: categories, isLoading: loadingCats } = useQuery({
-    queryKey: ['admin', 'catalog', 'categories'],
-    queryFn: catalogService.getCategories,
-  })
-
   const { data: units, isLoading: loadingUnits } = useQuery({
     queryKey: ['admin', 'catalog', 'units'],
     queryFn: catalogService.getUnits,
@@ -51,33 +46,6 @@ export default function AdminCatalogPage() {
     queryKey: ['admin', 'catalog', 'products'],
     queryFn: () => adminService.getAdminProducts({ pageNumber: 1, pageSize: 100 }),
     enabled: activeTab === 'products',
-  })
-
-  // Category Mutations
-  const createCategoryMutation = useMutation({
-    mutationFn: (data) =>
-      catalogService.createCategory({
-        nameEn: data.nameEn.trim(),
-        nameAr: data.nameAr.trim(),
-        code: data.code?.trim() || null,
-        parentCategoryId: data.parentCategoryId || null,
-      }),
-    onSuccess: () => {
-      toast.success(tx('adminCatalog.categoryCreatedSuccessfully'))
-      setShowAddCategory(false)
-      setNewCat({ nameEn: '', nameAr: '', code: '', parentCategoryId: '' })
-      queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'categories'] })
-    },
-    onError: (err) => toast.error(err?.message || (tx('adminCatalog.failedToCreateCategory'))),
-  })
-
-  const deleteCategoryMutation = useMutation({
-    mutationFn: (id) => catalogService.deleteCategory(id),
-    onSuccess: () => {
-      toast.success(tx('adminCatalog.categoryDeleted'))
-      queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'categories'] })
-    },
-    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteCategoryFailed')),
   })
 
   // Unit Mutations
@@ -101,33 +69,21 @@ export default function AdminCatalogPage() {
     onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteUnitFailed')),
   })
 
-  if (loadingCats || loadingUnits) return <PageSpinner />
+  if (loadingUnits) return <PageSpinner />
   return (
     <div className="space-y-6">
       {/* Sub Tabs */}
       <div className="flex flex-wrap gap-2">
         <button
-          onClick={() => setActiveTab('sectors')}
+          onClick={() => setActiveTab('tree')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'sectors'
-              ? 'bg-[#06245B] text-white shadow-sm'
-              : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]'
-          }`}
-        >
-          <ToggleRight size={16} />
-          {tx('adminCatalog.tab.sectors')}
-        </button>
-
-        <button
-          onClick={() => setActiveTab('categories')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'categories'
+            activeTab === 'tree'
               ? 'bg-[#06245B] text-white shadow-sm'
               : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:bg-[#EAF4FF]'
           }`}
         >
           <Layers size={16} />
-          {tx('adminCatalog.tab.categories', { count: categories?.length || 0 })}
+          {tx('adminCatalog.tab.tree')}
         </button>
 
         <button
@@ -155,70 +111,8 @@ export default function AdminCatalogPage() {
         </button>
       </div>
 
-      {/* Tab: Sectors (open / close a sector, closed-sector demand) */}
-      {activeTab === 'sectors' && <AdminSectorsPage />}
-
-      {/* Tab: Categories */}
-      {activeTab === 'categories' && (
-        <Card noPadding>
-          <div className="p-4 border-b border-[rgba(6,36,91,0.06)] flex items-center justify-between">
-            <h3 className="font-semibold text-[#06245B]">{tx('adminCatalog.categories')}</h3>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Plus size={16} />}
-              onClick={() => setShowAddCategory(true)}
-            >
-              {tx('adminCatalog.addCategory')}
-            </Button>
-          </div>
-          <div className="divide-y divide-[rgba(6,36,91,0.06)]">
-            {categories?.map((cat) => (
-              <div key={cat.id} className="divide-y divide-slate-100">
-                <div className="p-4 flex items-center justify-between hover:bg-[#F8FAFC]">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold text-sm text-[#06245B]">{cat.nameEn} · {cat.nameAr}</p>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EAF4FF] text-[#0066FF]">
-                        {tx('adminCatalog.root')}
-                      </span>
-                    </div>
-                    <span className="text-xs font-mono text-[#64748B]">{tx('adminCatalog.code')}: {cat.code}</span>
-                  </div>
-                  <button
-                    onClick={() => setDeleteTarget({ type: 'category', id: cat.id, name: isAr ? cat.nameAr || cat.nameEn : cat.nameEn || cat.nameAr })}
-                    className="p-1.5 rounded-lg text-[#EF4444] hover:bg-red-50 transition-colors"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-
-                {/* Subcategories */}
-                {cat.subCategories?.map((sub) => (
-                  <div key={sub.id} className="p-3 pl-8 pr-4 bg-slate-50/50 flex items-center justify-between hover:bg-slate-100/60">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-slate-400">↳</span>
-                        <p className="font-medium text-sm text-slate-800">{sub.nameEn} · {sub.nameAr}</p>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
-                          {tx('adminCatalog.sub')}
-                        </span>
-                      </div>
-                      <span className="text-xs font-mono text-slate-500 pl-4">{tx('adminCatalog.code')}: {sub.code}</span>
-                    </div>
-                    <button
-                      onClick={() => setDeleteTarget({ type: 'category', id: sub.id, name: isAr ? sub.nameAr || sub.nameEn : sub.nameEn || sub.nameAr })}
-                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-100 transition-colors"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      {/* Tab: one tree, sectors with their categories (open/close, archive) */}
+      {activeTab === 'tree' && <AdminCatalogTree />}
 
       {/* Tab: Units */}
       {activeTab === 'units' && (
@@ -313,89 +207,18 @@ export default function AdminCatalogPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return
-          if (deleteTarget.type === 'category') deleteCategoryMutation.mutate(deleteTarget.id)
-          else if (deleteTarget.type === 'unit') deleteUnitMutation.mutate(deleteTarget.id)
+          if (deleteTarget.type === 'unit') deleteUnitMutation.mutate(deleteTarget.id)
           setDeleteTarget(null)
         }}
-        title={
-          deleteTarget?.type === 'category'
-            ? (tx('adminCatalog.confirmCategoryDeletion'))
-            : (tx('adminCatalog.confirmUnitDeletion'))
-        }
+        title={tx('adminCatalog.confirmUnitDeletion')}
         message={
           tx('adminCatalog.areYouSureYou', { name: deleteTarget?.name })
         }
         confirmLabel={tx('adminCatalog.delete')}
         cancelLabel={tx('common.cancel')}
         variant="danger"
-        loading={deleteCategoryMutation.isPending || deleteUnitMutation.isPending}
+        loading={deleteUnitMutation.isPending}
       />
-
-      {/* Add Category Modal */}
-      <Modal open={showAddCategory} onClose={() => setShowAddCategory(false)} title={tx('adminCatalog.addCategory')}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            createCategoryMutation.mutate(newCat)
-          }}
-          className="space-y-4"
-        >
-          <Input
-            label={tx('adminCatalog.nameEnglish')}
-            value={newCat.nameEn}
-            onChange={(e) => setNewCat({ ...newCat, nameEn: e.target.value })}
-            placeholder={tx('adminCatalog.catNameEnPlaceholder')}
-            required
-          />
-          <Input
-            label={tx('adminCatalog.nameArabic')}
-            value={newCat.nameAr}
-            onChange={(e) => setNewCat({ ...newCat, nameAr: e.target.value })}
-            placeholder={tx('adminCatalog.catNameArPlaceholder')}
-            dir="rtl"
-            required
-          />
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#1E293B]">
-              {tx('adminCatalog.parentCategoryOptional')}
-            </label>
-            <select
-              value={newCat.parentCategoryId}
-              onChange={(e) => setNewCat({ ...newCat, parentCategoryId: e.target.value })}
-              className="h-10 px-3 rounded-lg border border-[#E2E8F0] text-sm text-[#1E293B] bg-white focus:outline-none focus:ring-2 focus:ring-[#00D9F5]"
-            >
-              <option value="">{tx('adminCatalog.noneRootCategory')}</option>
-              {categories?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nameEn} ({c.nameAr})
-                </option>
-              ))}
-            </select>
-            <span className="text-xs text-[#64748B]">
-              {tx('adminCatalog.selectAnOfficialRoot')}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Input
-              label={tx('adminCatalog.codeIdentifierOptional')}
-              value={newCat.code}
-              onChange={(e) => setNewCat({ ...newCat, code: e.target.value })}
-              placeholder={tx('adminCatalog.catCodePlaceholder')}
-            />
-            <span className="text-xs text-[#64748B]">
-              {tx('adminCatalog.optionalAutomaticallyGeneratedAs')}
-            </span>
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" type="button" onClick={() => setShowAddCategory(false)}>
-              {tx('common.cancel')}
-            </Button>
-            <Button variant="primary" type="submit" loading={createCategoryMutation.isPending}>
-              {tx('adminCatalog.createCategory')}
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Add Unit Modal */}
       <Modal open={showAddUnit} onClose={() => setShowAddUnit(false)} title={tx('adminCatalog.addUnit')}>

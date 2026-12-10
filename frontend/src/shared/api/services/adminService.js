@@ -56,7 +56,10 @@ export const adminService = {
     api.get('/admin/analytics/governorates', { params }).then((r) => r.data),
 
   // Sector gate: list sectors with demand, open or close one
-  getSectors: () => api.get('/admin/sectors').then((r) => r.data),
+  // includeArchived: the tree view can show archived sectors too (history)
+  getSectors: (includeArchived = false) => api.get('/admin/sectors', { params: includeArchived ? { includeArchived: true } : undefined }).then((r) => r.data),
+  // Read-only spec templates of every sector (closed ones included); editing them is deferred (P-05)
+  getSpecTemplates: () => api.get('/admin/sectors/spec-templates').then((r) => r.data),
   getClosedSectorDemand: (params) => api.get('/admin/sectors/demand', { params }).then((r) => r.data),
   getSectorOpenPreview: (id) => api.get(`/admin/sectors/${id}/open-preview`).then((r) => r.data),
   // CSV of the waiting companies that agreed to be contacted (never the others); returned as a Blob

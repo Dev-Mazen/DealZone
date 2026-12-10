@@ -58,6 +58,19 @@ export const catalogService = {
     api.post(`/purchases/orders/${dealId}/decline`, { reason }).then((r) => r.data),
 
   // Admin catalog
+  // The whole tree for the admin: archived and inactive nodes included
+  getAdminCategories: () =>
+    api.get('/admin/catalog/categories').then((r) => r.data),
+
+  renameCategory: (id, data) =>
+    api.put(`/admin/catalog/categories/${id}/rename`, data).then((r) => r.data),
+
+  archiveCategory: (id) =>
+    api.post(`/admin/catalog/categories/${id}/archive`).then((r) => r.data),
+
+  unarchiveCategory: (id) =>
+    api.post(`/admin/catalog/categories/${id}/unarchive`).then((r) => r.data),
+
   createCategory: (data) =>
     api.post('/admin/catalog/categories', data).then((r) => r.data),
 

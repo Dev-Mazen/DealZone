@@ -226,7 +226,7 @@ function App() {
                   <Route index element={<Navigate to="/admin/analytics" replace />} />
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="governorates" element={<AdminGovernoratesPage />} />
-                  <Route path="sectors" element={<Navigate to="/admin/catalog?tab=sectors" replace />} />
+                  <Route path="sectors" element={<Navigate to="/admin/catalog?tab=tree" replace />} />
                   <Route path="commission" element={<AdminCommissionPage />} />
                   <Route path="operations" element={<AdminOperationsPage />} />
                   <Route path="verification" element={<AdminVerificationPage />} />
