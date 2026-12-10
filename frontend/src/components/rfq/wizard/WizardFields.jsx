@@ -1,4 +1,4 @@
-import { Check, Grid3x3, Layers, Package, Shirt, Scissors, Camera } from 'lucide-react'
+import { Check, Grid3x3, Layers, Package, Shirt, Scissors } from 'lucide-react'
 import { useTranslation } from '../../../hooks/useTranslation'
 import { COLOUR_SWATCHES, NUMBER_PRESETS, OTHER, UNSURE, isOtherChosen, unitFieldOf, FALLBACK_UNITS } from './rfqWizard'
 
@@ -6,20 +6,6 @@ const inputClass =
   'w-full h-11 px-3 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 text-[#1E293B] bg-white placeholder:text-[#94A3B8]'
 
 const labelOf = (o, isAr) => (isAr ? o.labelAr || o.labelEn : o.labelEn || o.labelAr)
-
-/** Photos are always optional. Phase 3 (photo upload backend) turns this slot on; until then nothing is shown. */
-export const PHOTO_SLOT_ENABLED = false
-
-export function OptionalPhotoSlot() {
-  const { t } = useTranslation()
-  if (!PHOTO_SLOT_ENABLED) return null
-  return (
-    <div data-testid="photo-slot" className="rounded-xl border border-dashed border-[#1266D6]/40 p-4 flex items-center gap-3 text-sm text-[#64748B]">
-      <Camera size={20} className="text-[#1266D6]" />
-      {t('wiz.photosOptional')}
-    </div>
-  )
-}
 
 /* ------------------------------ small pieces ------------------------------ */
 

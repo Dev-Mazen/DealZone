@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { rfqService } from '../shared/api/services/rfqService'
+import { photoService } from '../shared/api/services/photoService'
 import { useUIStore } from '../store/uiStore'
 import { translations } from '../hooks/useTranslation'
 import { DRAFT_KEY } from '../components/rfq/wizard/rfqWizard'
@@ -11,7 +12,9 @@ import CreateRfqPage from './CreateRfqPage'
 
 const permission = vi.hoisted(() => ({ canManageRfqs: true, isSupplierOnly: false }))
 vi.mock('../hooks/usePermissions', () => ({ usePermissions: () => permission }))
-vi.mock('../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
+const toastApi = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
+vi.mock('../hooks/useToast', () => ({ useToast: () => toastApi }))
+vi.mock('../shared/api/services/photoService', () => ({ photoService: { uploadRfq: vi.fn() } }))
 vi.mock('../shared/api/services/rfqService', () => ({ rfqService: { create: vi.fn(), get: vi.fn() } }))
 vi.mock('../shared/api/services/catalogService', () => ({
   catalogService: {
@@ -89,8 +92,9 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(metals).toHaveTextContent(tr('sector.comingSoon'))
     stepLabel(1)
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
-    // no photo slot until Phase 3 and no address / price / budget fields anywhere
-    expect(screen.queryByTestId('photo-slot')).toBeNull()
+    // photos are optional (0 of 5), and there are no address / price / budget fields anywhere
+    expect(screen.getByTestId('photo-count')).toHaveTextContent(tr('photo.count', { count: 0, max: 5 }))
+    expect(screen.queryByLabelText(/address|العنوان/i)).toBeNull()
   })
 
   it('needs only the sector and the fabric type on step 1, with an inline plain message', async () => {
@@ -189,6 +193,47 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(days).toBeLessThan(14.1)
     await screen.findByText('RFQ detail')
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull()
+  })
+
+  const sendWithPhotos = async (files) => {
+    mount()
+    await pickTextiles()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'منسوج' : 'Woven' }))
+    if (files.length) {
+      fireEvent.change(screen.getByTestId('photo-input'), { target: { files } })
+      await waitFor(() => expect(screen.getAllByTestId('photo-thumb')).toHaveLength(files.length))
+    }
+    await next()
+    await user.type(screen.getByLabelText(tr('wiz.qty')), '200')
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'متر' : 'Metre' }))
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
+    await next()
+    await user.click(btn(tr('wiz.send')))
+    await waitFor(() => expect(rfqService.create).toHaveBeenCalledTimes(1))
+  }
+  const photo = (name) => new File([new Uint8Array(50)], name, { type: 'image/jpeg' })
+
+  it('sends fine with zero photos and uploads none', async () => {
+    await sendWithPhotos([])
+    await screen.findByText('RFQ detail')
+    expect(photoService.uploadRfq).not.toHaveBeenCalled()
+  })
+
+  it('uploads the chosen photos to the new RFQ after it is created', async () => {
+    photoService.uploadRfq.mockResolvedValue({ id: 'p1' })
+    await sendWithPhotos([photo('a.jpg'), photo('b.jpg')])
+    await screen.findByText('RFQ detail')
+    expect(photoService.uploadRfq).toHaveBeenCalledTimes(2)
+    expect(photoService.uploadRfq.mock.calls[0][0]).toBe('new-1')
+    expect(photoService.uploadRfq.mock.calls[0][1].name).toBe('a.jpg')
+    expect(toastApi.warning).not.toHaveBeenCalled()
+  })
+
+  it('a failed photo never undoes the saved RFQ: it still opens, with a translated warning', async () => {
+    photoService.uploadRfq.mockRejectedValue(new Error('boom'))
+    await sendWithPhotos([photo('a.jpg')])
+    await screen.findByText('RFQ detail')
+    expect(toastApi.warning).toHaveBeenCalledWith(tr('photo.someFailed', { count: 1 }))
   })
 
   it('the second fabric is one tap away and gets its own quantity', async () => {

@@ -23,6 +23,7 @@ import { PageSpinner } from '../components/ui/Spinner'
 import { formatDate, formatDateTime, formatCurrency } from '../utils/format'
 import { statusMeta } from '../utils/statusLabels'
 import OfferComparisonCard from '../components/offers/OfferComparisonCard'
+import { RfqPhotos, OfferPhotos } from '../components/photos/ServerPhotos'
 
 export default function RfqDetailPage() {
   const { rfqId } = useParams()
@@ -342,6 +343,7 @@ export default function RfqDetailPage() {
               <p className="text-sm text-[#475569] whitespace-pre-wrap">{rfq.notes}</p>
             </div>
           )}
+          <RfqPhotos rfqId={rfq.id} />
         </Card>
 
         {/* Line items */}
@@ -387,7 +389,7 @@ export default function RfqDetailPage() {
             title={t('rfqDetail.mySubmittedOffer')}
             subtitle={t('rfqDetail.yourCurrentOfferFor')}
           />
-          <OfferComparisonCard offer={myOffer} />
+          <OfferComparisonCard offer={myOffer} extra={<OfferPhotos offerId={myOffer.id} />} />
           {myOffer.status === 'Submitted' && (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
@@ -434,6 +436,7 @@ export default function RfqDetailPage() {
                   canAccept={rfq.status === 'Published' || rfq.status === 'Closed'}
                   onAccept={() => setAcceptOfferId(offer.id)}
                   onReject={() => setRejectOfferId(offer.id)}
+                  extra={<OfferPhotos offerId={offer.id} />}
                 />
               ))}
             </div>

@@ -13,13 +13,16 @@ import { useToast } from '../hooks/useToast'
 import ClosedSectorNotice from '../components/rfq/ClosedSectorNotice'
 import { flattenCategories } from '../components/rfq/SpecFields'
 import {
-  ProgressBar, SectorCards, SpecField, QuantityControl, OptionalPhotoSlot, Chip, FieldShell, inputClass,
+  ProgressBar, SectorCards, SpecField, QuantityControl, Chip, FieldShell, inputClass,
 } from '../components/rfq/wizard/WizardFields'
 import {
   initialState, newItem, validate, specFieldsOf, autoTitle, buildPayload, readDraft, writeDraft, clearDraft,
   rootIdOf, stateFromRfq, toDateInput, addDays, effectiveValue, displayValue, materialNameOf, unitLabel,
   CLOSING_DAY_CHOICES,
 } from '../components/rfq/wizard/rfqWizard'
+import PhotoPicker from '../components/photos/PhotoPicker'
+import { usePhotoDrafts, uploadDrafts } from '../components/photos/usePhotoDrafts'
+import { photoService } from '../shared/api/services/photoService'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import { PageSpinner } from '../components/ui/Spinner'
@@ -178,11 +181,18 @@ function RfqWizard({ start, prefilled, templates, units }) {
 
   useEffect(() => { topRef.current?.scrollIntoView?.({ block: 'start' }) }, [state.step])
 
+  const photos = usePhotoDrafts()
   const createMutation = useMutation({
-    mutationFn: (data) => rfqService.create(data),
-    onSuccess: (rfq) => {
+    mutationFn: async (data) => {
+      const rfq = await rfqService.create(data)
+      // Photos are optional: a photo that fails never undoes the request that was just saved.
+      const failedPhotos = await uploadDrafts(photos, (file, onProgress) => photoService.uploadRfq(rfq.id, file, onProgress))
+      return { rfq, failedPhotos }
+    },
+    onSuccess: ({ rfq, failedPhotos }) => {
       clearDraft()
       toast.success(t('createRfq.rfqCreated'))
+      if (failedPhotos) toast.warning(t('photo.someFailed', { count: failedPhotos }))
       navigate(`/rfqs/${rfq.id}`)
     },
     onError: (err) => toast.error(err?.problem?.detail || t('createRfq.couldNotCreateThe')),
@@ -341,7 +351,15 @@ function RfqWizard({ start, prefilled, templates, units }) {
           />
         </FieldShell>
       )}
-      <OptionalPhotoSlot />
+      <PhotoPicker
+        items={photos.items}
+        max={5}
+        label={t('photo.rfq.label')}
+        hint={t('photo.rfq.hint')}
+        onAdd={photos.add}
+        onRemove={photos.remove}
+        disabled={createMutation.isPending}
+      />
     </div>
   )
 
