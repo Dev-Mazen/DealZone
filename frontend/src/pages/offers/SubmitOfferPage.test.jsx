@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route, Link } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
+import { photoService } from '../../shared/api/services/photoService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useUIStore } from '../../store/uiStore'
 import { translations } from '../../hooks/useTranslation'
@@ -12,7 +13,9 @@ import SubmitOfferPage from './SubmitOfferPage'
 
 const permission = vi.hoisted(() => ({ canSubmitOffers: true }))
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permission }))
-vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
+const toastApi = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
+vi.mock('../../hooks/useToast', () => ({ useToast: () => toastApi }))
+vi.mock('../../shared/api/services/photoService', () => ({ photoService: { uploadOffer: vi.fn(), listOffer: vi.fn(async () => []) } }))
 vi.mock('../../shared/api/services/rfqService', () => ({ rfqService: { get: vi.fn() } }))
 vi.mock('../../shared/api/services/offerService', () => ({ offerService: { create: vi.fn() } }))
 vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getUnits: vi.fn(async () => []) } }))
@@ -151,6 +154,44 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
         { rfqItemId: 'line-2', unitPrice: 30.25, offeredQuantity: 3, notes: undefined },
       ],
     })
+  })
+
+  const submitWithPhotos = async (files) => {
+    mount()
+    await pricingHeading()
+    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
+    fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
+    fireEvent.change(prices()[1], { target: { value: '30' } })
+    fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '100' } })
+    if (files.length) {
+      fireEvent.change(screen.getByTestId('photo-input'), { target: { files } })
+      await waitFor(() => expect(screen.getAllByTestId('photo-thumb')).toHaveLength(files.length))
+    }
+    fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
+    await screen.findByText('RFQ detail')
+  }
+  const photo = (name) => new File([new Uint8Array(50)], name, { type: 'image/png' })
+
+  it('the sample photos are optional: a quote with none uploads nothing', async () => {
+    await submitWithPhotos([])
+    expect(offerService.create).toHaveBeenCalledTimes(1)
+    expect(photoService.uploadOffer).not.toHaveBeenCalled()
+    expect(screen.queryByText(tr('photo.add'))).toBeNull()
+  })
+
+  it('uploads the sample photos to the new quote after it is submitted', async () => {
+    photoService.uploadOffer.mockResolvedValue({ id: 'ph-1' })
+    await submitWithPhotos([photo('sample.png'), photo('stock.png')])
+    expect(photoService.uploadOffer).toHaveBeenCalledTimes(2)
+    expect(photoService.uploadOffer.mock.calls[0][0]).toBe('offer-1')
+    expect(toastApi.warning).not.toHaveBeenCalled()
+  })
+
+  it('a photo that fails does not undo the submitted quote', async () => {
+    photoService.uploadOffer.mockRejectedValue(new Error('boom'))
+    await submitWithPhotos([photo('sample.png')])
+    expect(toastApi.warning).toHaveBeenCalledWith(tr('photo.someFailedQuote').replace('{count}', '1'))
   })
 
   it('warns when the selected governorates leave out the buyer, and for pickup', async () => {

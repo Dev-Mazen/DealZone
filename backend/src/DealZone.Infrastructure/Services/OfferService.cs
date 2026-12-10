@@ -423,6 +423,16 @@ public class OfferService : IOfferService
         }
 
         _context.Offers.Add(newRevision);
+
+        // Optional sample photos stay with the new revision (both rows point at the same stored file).
+        var carriedPhotos = await _context.OfferAttachments.AsNoTracking().Where(a => a.OfferId == offer.Id).ToListAsync(cancellationToken);
+        foreach (var photo in carriedPhotos)
+            _context.OfferAttachments.Add(new OfferAttachment
+            {
+                OfferId = newRevision.Id, StorageKey = photo.StorageKey, ContentType = photo.ContentType,
+                SizeBytes = photo.SizeBytes, SortOrder = photo.SortOrder,
+            });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Offer revision {OfferNumber} (rev {RevNum}) submitted by Supplier {SupplierId}",

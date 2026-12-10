@@ -16,6 +16,9 @@ import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
 import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import OfferPhotoField from '../../components/offers/OfferPhotoField'
+import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
+import { photoService } from '../../shared/api/services/photoService'
 import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
 
 const offerSchema = buildQuoteSchema()
@@ -100,10 +103,17 @@ function OfferForm({ rfqId, rfq, units }) {
 
   const { fields } = useFieldArray({ control, name: 'items' })
 
+  const photos = usePhotoDrafts()
   const submitMutation = useMutation({
-    mutationFn: (data) => offerService.create(rfqId, data),
-    onSuccess: () => {
+    mutationFn: async (data) => {
+      const offer = await offerService.create(rfqId, data)
+      // Photos are optional: a photo that fails never undoes the quote that was just submitted.
+      const failedPhotos = await uploadDrafts(photos, (file, onProgress) => photoService.uploadOffer(offer.id, file, onProgress))
+      return { offer, failedPhotos }
+    },
+    onSuccess: ({ failedPhotos }) => {
       toast.success(t('quote.submitted'))
+      if (failedPhotos) toast.warning(t('photo.someFailedQuote', { count: failedPhotos }))
       navigate(`/rfqs/${rfqId}`)
     },
     onError: (err) => toast.error(err?.message || t('quote.submitFailed')),
@@ -264,6 +274,8 @@ function OfferForm({ rfqId, rfq, units }) {
               maxLength={250}
               error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
             />
+
+            <OfferPhotoField drafts={photos}  disabled={submitMutation.isPending} />
           </div>
         </Card>
 

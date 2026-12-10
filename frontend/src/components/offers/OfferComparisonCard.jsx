@@ -24,7 +24,7 @@ function Field({ label, children }) {
  * Item 13 comparison card: price, delivery, deposit, MOQ, verification, rating, area, completed deals,
  * and where the quote delivers. Company name only; contact details stay hidden until the PO is confirmed.
  */
-export default function OfferComparisonCard({ offer, onAccept, onReject, canAccept }) {
+export default function OfferComparisonCard({ offer, onAccept, onReject, canAccept, extra = null }) {
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
   const { label: govLabel } = useGovernorates(isAr)
@@ -147,6 +147,8 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
           <p className="text-sm text-[#475569]">{offer.notes}</p>
         </div>
       )}
+
+      {extra}
 
       {canAccept && ACTIONABLE_OFFER_STATUSES.includes(offer.status) && (
         <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-[rgba(6,36,91,0.06)]">

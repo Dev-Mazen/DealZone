@@ -13,6 +13,9 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
 import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import OfferPhotoField from '../../components/offers/OfferPhotoField'
+import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
+import { photoService } from '../../shared/api/services/photoService'
 import QuoteTermsSummary from '../../components/offers/QuoteTermsSummary'
 import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
 
@@ -98,9 +101,10 @@ function ReviseForm({ offerId, offer }) {
   const scope = watch('deliveryScope')
   const deliveryCost = Number(watch('deliveryCost') || 0)
 
+  const photos = usePhotoDrafts()
   const reviseMutation = useMutation({
-    mutationFn: (data) =>
-      offerService.revise(offerId, {
+    mutationFn: async (data) => {
+      const newOffer = await offerService.revise(offerId, {
         deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
         paymentTerms: data.paymentTerms?.trim() || '',
         validityDateUtc: new Date(data.validityDateUtc).toISOString(),
@@ -113,9 +117,13 @@ function ReviseForm({ offerId, offer }) {
           offeredQuantity: Number(it.offeredQuantity),
           notes: it.notes?.trim() || undefined,
         })),
-      }),
-    onSuccess: (newOffer) => {
+      })
+      const failedPhotos = await uploadDrafts(photos, (file, onProgress) => photoService.uploadOffer(newOffer.id, file, onProgress))
+      return { newOffer, failedPhotos }
+    },
+    onSuccess: ({ newOffer, failedPhotos }) => {
       toast.success(t('quote.revise.done'))
+      if (failedPhotos) toast.warning(t('photo.someFailedQuote', { count: failedPhotos }))
       navigate(`/offers/${newOffer.id}/revisions`)
     },
     onError: (err) => toast.error(err?.message || t('quote.revise.failed')),
@@ -244,6 +252,8 @@ function ReviseForm({ offerId, offer }) {
               maxLength={250}
               error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
             />
+
+            <OfferPhotoField drafts={photos} carriedFromOfferId={offerId} disabled={reviseMutation.isPending} />
           </div>
         </Card>
 

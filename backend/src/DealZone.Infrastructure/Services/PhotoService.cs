@@ -134,7 +134,9 @@ public class PhotoService : IPhotoService
             ?? throw new NotFoundException("The photo was not found.");
         _db.OfferAttachments.Remove(photo);
         await _db.SaveChangesAsync(ct);
-        await _storage.DeleteAsync(photo.StorageKey, ct);
+        // A revision shares the stored file with the quote it replaced: keep the file while another quote still shows it.
+        if (!await _db.OfferAttachments.AnyAsync(a => a.StorageKey == photo.StorageKey, ct))
+            await _storage.DeleteAsync(photo.StorageKey, ct);
     }
 
     // ---------------------------------------------------------------------
