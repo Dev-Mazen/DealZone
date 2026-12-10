@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { invoicesText } from '../company/SupplierProfileFacts'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, ShieldCheck, Star } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -113,6 +114,7 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
         </Field>
         <Field label={t('quote.compare.completedDeals')}>{s ? s.completedDeals : '—'}</Field>
         <Field label={t('quote.compare.moq')}>{s?.minOrderQuantity || t('quote.compare.notStated')}</Field>
+        <Field label={t('profile.facts.invoices')}>{invoicesText(t, s?.issuesInvoices, s?.issuesInvoicesSource)}</Field>
         <Field label={t('quote.validity.label')}>{formatDate(offer.validityDateUtc, language)}</Field>
         <Field label={t('quote.compare.submitted')}>{formatDateTime(offer.submittedAtUtc, language)}</Field>
       </div>

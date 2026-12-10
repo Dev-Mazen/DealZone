@@ -34,6 +34,11 @@ describe.each(['ar', 'en'])('OfferComparisonCard in %s', (lang) => {
     useUIStore.setState({ language: lang })
   })
 
+  it('shows invoices with their source', () => {
+    show(offer({}, { issuesInvoices: false, issuesInvoicesSource: 'FieldVisit' }))
+    expect(screen.getByText(tr('profile.facts.withSource').replace('{value}', tr('profile.facts.no')).replace('{source}', tr('profile.facts.source.FieldVisit')))).toBeInTheDocument()
+  })
+
   it('shows the comparison fields and the default deposit, with no warning when it delivers to the buyer', () => {
     show(offer())
     expect(screen.getByText('Nile Textiles')).toBeInTheDocument()

@@ -23,10 +23,10 @@ const visit = (over = {}) => ({
   id: 'v1', companyId: 'c1', status: 'InProgress', startedAtUtc: '2026-12-01T10:00:00Z', completedAtUtc: null,
   hasPhoto: false, latitude: null, longitude: null, checks: [], missingPoints: FIELD_VISIT_POINTS, verificationLevel: 'None', ...over,
 })
-const show = (type = 'Supplier') =>
+const show = (type = 'Supplier', profileYears) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <FieldVisitPanel companyId="c1" companyType={type} />
+      <FieldVisitPanel companyId="c1" companyType={type} profileYears={profileYears} />
     </QueryClientProvider>
   )
 
@@ -70,6 +70,22 @@ describe.each(['ar', 'en'])('Item 14 verification UI in %s', (lang) => {
     fireEvent.click(btn)
     await waitFor(() => expect(adminService.completeFieldVisit).toHaveBeenCalledWith('c1'))
     expect(await screen.findByText(tr('fieldVisit.status.Completed'))).toBeInTheDocument()
+  })
+
+  it('pre-fills years active from the sign-up answer; the admin can just save to confirm', async () => {
+    adminService.getFieldVisit.mockResolvedValue(visit())
+    adminService.recordFieldVisitCheck.mockResolvedValue(visit())
+    show('Supplier', 7)
+    const row = await screen.findByTestId('fv-YearsActive')
+    expect(within(row).getByRole('spinbutton')).toHaveValue(7)
+    expect(within(row).getByText(tr('fieldVisit.yearsPrefilled'))).toBeInTheDocument()
+    fireEvent.click(within(row).getByRole('button', { name: tr('fieldVisit.save') }))
+    await waitFor(() => expect(adminService.recordFieldVisitCheck).toHaveBeenCalledWith('c1', { point: 'YearsActive', passed: true, value: '7' }))
+  })
+
+  it('shows the source next to the invoices value', () => {
+    render(<SupplierProfileFacts profile={{ issuesInvoices: true, issuesInvoicesSource: 'TaxCard' }} />)
+    expect(screen.getByText(tr('profile.facts.withSource').replace('{value}', tr('profile.facts.yes')).replace('{source}', tr('profile.facts.source.TaxCard')))).toBeInTheDocument()
   })
 
   it('buyers get the same 6-point checklist', async () => {

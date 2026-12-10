@@ -246,7 +246,7 @@ export default function AdminVerificationDetailPage() {
       </Card>
 
       {/* Level 2: field visit for suppliers (no commercial register needed) */}
-      <FieldVisitPanel companyId={companyId} companyType={detail.companyType} />
+      <FieldVisitPanel companyId={companyId} profileYears={detail.yearsActive} />
 
       {/* Uploaded Verification Documents */}
       <Card>

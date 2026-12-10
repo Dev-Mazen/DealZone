@@ -19,7 +19,7 @@ const inputClass =
  * Item 14, level 2: the admin records the field visit point by point (date and admin name are stored by the API),
  * uploads the shop photo, then completes the visit. The owner's ID is only ticked: no number, no image.
  */
-export default function FieldVisitPanel({ companyId, companyType }) {
+export default function FieldVisitPanel({ companyId, profileYears }) {
   const { t, language } = useTranslation()
   const toast = useToast()
   const qc = useQueryClient()
@@ -71,7 +71,8 @@ export default function FieldVisitPanel({ companyId, companyType }) {
       check.latitude = f.latitude !== undefined && f.latitude !== '' ? Number(f.latitude) : visit?.latitude ?? null
       check.longitude = f.longitude !== undefined && f.longitude !== '' ? Number(f.longitude) : visit?.longitude ?? null
     }
-    if (point === 'YearsActive' || point === 'CustomerReferences' || point === 'Sample') check.value = f.value ?? checks[point]?.value ?? ''
+    if (point === 'YearsActive') check.value = f.value ?? checks[point]?.value ?? (profileYears != null ? String(profileYears) : '')
+    if (point === 'CustomerReferences' || point === 'Sample') check.value = f.value ?? checks[point]?.value ?? ''
     if (point === 'Invoices') check.issuesInvoices = f.invoices === 'yes' ? true : f.invoices === 'no' ? false : checks.Invoices?.value === 'yes' ? true : checks.Invoices?.value === 'no' ? false : null
     saveCheck.mutate(check)
   }
@@ -144,7 +145,10 @@ export default function FieldVisitPanel({ companyId, companyType }) {
                   {point === 'OwnerIdentity' && <p className="text-xs text-amber-700">{t('fieldVisit.ownerIdNote')}</p>}
                   {point === 'YearsActive' && (
                     <input type="number" min="0" className={inputClass} aria-label={t('fieldVisit.years')} placeholder={t('fieldVisit.years')}
-                      value={field(point, 'value') || (form[point]?.value === undefined ? c?.value ?? '' : '')} onChange={(e) => set(point, 'value', e.target.value)} />
+                      value={field(point, 'value') || (form[point]?.value === undefined ? c?.value ?? (profileYears ?? '') : '')} onChange={(e) => set(point, 'value', e.target.value)} />
+                  )}
+                  {point === 'YearsActive' && c?.value == null && profileYears != null && (
+                    <p className="text-[11px] text-[#64748B]" data-testid="years-prefilled-note">{t('fieldVisit.yearsPrefilled')}</p>
                   )}
                   {point === 'CustomerReferences' && (
                     <textarea rows={3} className={inputClass} aria-label={t('fieldVisit.references')} placeholder={t('fieldVisit.references')}
