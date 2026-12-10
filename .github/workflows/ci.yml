@@ -1,0 +1,112 @@
+# P2 P-01: continuous integration. Runs on every push and pull request. Nothing here deploys anything.
+#
+# Secrets are referenced BY NAME ONLY; their values live in the repository's Actions secrets (Omar owns them):
+#   DEALZONE_TEST_SQL_CONNECTION  connection string to the throw-away SQL Server below, catalog DealZone_IntegrationAnchor,
+#                                 using the restricted login created by the bootstrap step (same login name and password)
+#   DEALZONE_TEST_SQL_SERVER      the SQL Server instance name the tests expect (SERVERPROPERTY('ServerName') of the container)
+#   DEALZONE_TEST_SQL_APPROVAL    a non-empty GUID (format D); stored on the anchor catalog as the isolation marker
+#   DEALZONE_CI_SQL_SA_PASSWORD   password for the service container's administrator login (used by the bootstrap only)
+#   DEALZONE_CI_SQL_TEST_PASSWORD password of the restricted login used by the tests (must match the connection string)
+#
+# The tests refuse to run unless the target looks like a disposable test instance (see DisposableSqlServerDatabase.cs),
+# so the database below is created fresh on every run and thrown away with the runner.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ secrets.DEALZONE_CI_SQL_SA_PASSWORD }}
+        ports:
+          - 1433:1433
+    env:
+      DEALZONE_TEST_SQL_CONNECTION: ${{ secrets.DEALZONE_TEST_SQL_CONNECTION }}
+      DEALZONE_TEST_SQL_SERVER: ${{ secrets.DEALZONE_TEST_SQL_SERVER }}
+      DEALZONE_TEST_SQL_APPROVAL: ${{ secrets.DEALZONE_TEST_SQL_APPROVAL }}
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Prepare the test catalog and the restricted test login
+        env:
+          SA_PASSWORD: ${{ secrets.DEALZONE_CI_SQL_SA_PASSWORD }}
+          TEST_PASSWORD: ${{ secrets.DEALZONE_CI_SQL_TEST_PASSWORD }}
+          APPROVAL: ${{ secrets.DEALZONE_TEST_SQL_APPROVAL }}
+        run: |
+          SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+          if [ ! -x "$SQLCMD" ]; then
+            curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo tee /etc/apt/trusted.gpg.d/microsoft.asc >/dev/null
+            curl -sSL https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list | sudo tee /etc/apt/sources.list.d/mssql-release.list >/dev/null
+            sudo apt-get update -qq && sudo ACCEPT_EULA=Y apt-get install -y -qq mssql-tools18 unixodbc-dev
+          fi
+          for i in $(seq 1 30); do "$SQLCMD" -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 5; done
+          run_sql() { "$SQLCMD" -C -S localhost -U sa -P "$SA_PASSWORD" -b -v TEST_PASSWORD="$TEST_PASSWORD" APPROVAL="$APPROVAL" "$@"; }
+          run_sql -Q "IF DB_ID(N'DealZone_IntegrationAnchor') IS NULL CREATE DATABASE [DealZone_IntegrationAnchor];"
+          run_sql -d DealZone_IntegrationAnchor -Q "IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 0 AND name = N'DealZoneIntegrationIsolation') EXEC sp_dropextendedproperty @name = N'DealZoneIntegrationIsolation'; EXEC sp_addextendedproperty @name = N'DealZoneIntegrationIsolation', @value = N'\$(APPROVAL)';"
+          run_sql -d master -Q "IF SUSER_ID(N'dz_ci_test') IS NULL CREATE LOGIN [dz_ci_test] WITH PASSWORD = N'\$(TEST_PASSWORD)', CHECK_POLICY = OFF;"
+          run_sql -d master -Q "IF USER_ID(N'dz_ci_test') IS NULL CREATE USER [dz_ci_test] FOR LOGIN [dz_ci_test]; GRANT CREATE ANY DATABASE TO [dz_ci_test];"
+          run_sql -d DealZone_IntegrationAnchor -Q "IF USER_ID(N'dz_ci_test') IS NULL CREATE USER [dz_ci_test] FOR LOGIN [dz_ci_test];"
+
+      - name: Restore
+        run: dotnet restore backend/DealZone.sln
+
+      - name: Build
+        run: dotnet build backend/DealZone.sln --no-restore -c Release
+
+      - name: Test (unit and integration)
+        run: dotnet test backend/DealZone.sln --no-build -c Release --logger "trx;LogFileName=results.trx" --results-directory backend/TestResults
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: backend/TestResults
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
