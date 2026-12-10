@@ -72,7 +72,7 @@ export default function PurchaseOrderCard({ dealId, enabled = true }) {
         </div>
         {po.previousNumbers?.length > 0 && (
           <p className="text-xs text-[#64748B]">
-            {t('po.card.replaced', { numbers: po.previousNumbers.map((p) => p.number).join('، ') })}
+            {t('po.card.replaced', { numbers: po.previousNumbers.map((p) => p.number).join(t('common.listSeparator')) })}
           </p>
         )}
       </div>

@@ -76,7 +76,7 @@ export default function AdminCatalogPage() {
       toast.success(tx('adminCatalog.categoryDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'categories'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete category'),
+    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteCategoryFailed')),
   })
 
   // Unit Mutations
@@ -88,7 +88,7 @@ export default function AdminCatalogPage() {
       setNewUnit({ nameEn: '', nameAr: '', code: '', symbolEn: '', symbolAr: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'units'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to create unit'),
+    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.createUnitFailed')),
   })
 
   const deleteUnitMutation = useMutation({
@@ -97,7 +97,7 @@ export default function AdminCatalogPage() {
       toast.success(tx('adminCatalog.unitDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'units'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete unit'),
+    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteUnitFailed')),
   })
 
   // Material Mutations
@@ -109,7 +109,7 @@ export default function AdminCatalogPage() {
       setNewMat({ nameEn: '', nameAr: '', code: '', categoryId: '', defaultUnitId: '' })
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to create material'),
+    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.createMaterialFailed')),
   })
 
   const deleteMaterialMutation = useMutation({
@@ -118,7 +118,7 @@ export default function AdminCatalogPage() {
       toast.success(tx('adminCatalog.materialDeleted'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'catalog', 'materials'] })
     },
-    onError: (err) => toast.error(err?.problem?.detail || 'Failed to delete material'),
+    onError: (err) => toast.error(err?.problem?.detail || tx('adminCatalog.deleteMaterialFailed')),
   })
 
   if (loadingCats || loadingUnits || loadingMats) return <PageSpinner />

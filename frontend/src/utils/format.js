@@ -6,6 +6,7 @@
  * When `lang` is omitted, the current UI language is used (never a hard-coded English default).
  */
 import { useUIStore } from '../store/uiStore'
+import { getTranslation } from '../hooks/useTranslation'
 import { useCurrencyStore } from '../store/currencyStore'
 
 /** Current UI language ('ar' | 'en'). */
@@ -121,7 +122,7 @@ export function formatRelativeTime(iso, lang = currentLang()) {
 
     const rtf = new Intl.RelativeTimeFormat(localeOf(lang), { numeric: 'auto' })
 
-    if (minutes < 1) return lang === 'ar' ? 'الآن' : 'just now'
+    if (minutes < 1) return getTranslation('format.justNow', lang)
     if (minutes < 60) return rtf.format(-minutes, 'minute')
     if (hours < 24) return rtf.format(-hours, 'hour')
     return rtf.format(-days, 'day')

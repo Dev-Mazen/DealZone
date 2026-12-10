@@ -359,7 +359,7 @@ export default function MyOffersPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="hover:text-[#1266D6] hover:underline"
                         >
-                          {offer.supplierCompanyName || 'Supplier Enterprise'}
+                          {offer.supplierCompanyName || tx('myOffers.supplierFallback')}
                         </Link>
                       </p>
                     </div>

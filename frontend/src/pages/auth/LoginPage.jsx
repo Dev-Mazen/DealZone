@@ -86,7 +86,7 @@ export default function LoginPage() {
                   to={`/confirm-email?email=${encodeURIComponent(unconfirmedEmail)}`}
                   className="mt-2 inline-block font-semibold text-[#1266D6] hover:underline"
                 >
-                  {t('auth.login.confirmEmailLink') || 'Click here to confirm your email'}
+                  {t('auth.login.confirmEmailLink')}
                 </Link>
               )}
             </div>

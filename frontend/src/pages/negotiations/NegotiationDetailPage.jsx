@@ -17,17 +17,10 @@ import Modal from '../../components/ui/Modal'
 import { PageSpinner } from '../../components/ui/Spinner'
 import { NumberField } from '../../components/ui/FormControls'
 import { formatDateTime } from '../../utils/format'
+import { statusMeta } from '../../utils/statusLabels'
 
 // The API returns BOTH a numeric `status` and a string `statusName`. Always use the name.
 const TERMINAL = ['Accepted', 'Rejected', 'Cancelled']
-
-const STATUS_META = {
-  PendingSupplierResponse: { key: 'negotiationDetail.status.PendingSupplierResponse', variant: 'warning' },
-  CounterofferPendingBuyerResponse: { key: 'negotiationDetail.status.CounterofferPendingBuyerResponse', variant: 'info' },
-  Accepted: { key: 'negotiationDetail.status.Accepted', variant: 'success' },
-  Rejected: { key: 'negotiationDetail.status.Rejected', variant: 'error' },
-  Cancelled: { key: 'negotiationDetail.status.Cancelled', variant: 'navy' },
-}
 
 function NoteHint({ text, lang }) {
   const err = negotiationNoteError(text)
@@ -159,7 +152,7 @@ export default function NegotiationDetailPage() {
 
   /* ---------- derived state (all from the real API fields) ---------- */
   const statusKey = neg.statusName || String(neg.status)
-  const statusInfo = STATUS_META[statusKey] || { key: null, variant: 'navy' }
+  const statusInfo = statusMeta('negotiation', statusKey, isAr)
   const isTerminal = TERMINAL.includes(statusKey)
 
   // Whose turn: the side that did NOT make the last action.
@@ -214,7 +207,7 @@ export default function NegotiationDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-xs font-mono font-bold text-slate-400">{neg.negotiationNumber}</span>
-              <Badge variant={statusInfo.variant}>{statusInfo.key ? t(statusInfo.key) : statusKey}</Badge>
+              <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
               <span className="text-xs text-slate-500 font-medium">{t('negotiationDetail.roundRound', { round })}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B]">{prodName}</h1>

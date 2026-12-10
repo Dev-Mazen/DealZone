@@ -151,7 +151,7 @@ export default function NegotiationOfferModal({
             <div className="p-3.5 bg-[#EAF4FF]/60 rounded-2xl border border-[#1266D6]/20 flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-bold text-[#1266D6] bg-white px-2 py-0.5 rounded-full border border-blue-200">
-                  {isAr ? product.categoryNameAr : (product.categoryNameEn || 'Category')}
+                  {isAr ? product.categoryNameAr : (product.categoryNameEn || t('negotiationOffer.categoryFallback'))}
                 </span>
                 <h4 className="font-extrabold text-[#06245B] text-sm mt-1">{prodName}</h4>
                 <p className="text-xs text-slate-500 font-medium">

@@ -1,29 +1,30 @@
 import { orderStatusLabel, orderStatusVariant } from './orderStatus'
+import { getTranslation } from '../hooks/useTranslation'
 
-const META = {
+const VARIANTS = {
   rfq: {
-    Draft: { ar: 'مسودة', en: 'Draft', variant: 'navy' },
-    Published: { ar: 'منشور', en: 'Published', variant: 'success' },
-    Closed: { ar: 'مغلق', en: 'Closed', variant: 'warning' },
-    Cancelled: { ar: 'ملغي', en: 'Cancelled', variant: 'error' },
-    Awarded: { ar: 'تمت الترسية', en: 'Awarded', variant: 'success' },
+    Draft: 'navy',
+    Published: 'success',
+    Closed: 'warning',
+    Cancelled: 'error',
+    Awarded: 'success',
   },
   offer: {
-    Submitted: { ar: 'مقدَّم', en: 'Submitted', variant: 'info' },
-    UnderReview: { ar: 'قيد المراجعة', en: 'Under review', variant: 'warning' },
-    Accepted: { ar: 'مقبول', en: 'Accepted', variant: 'success' },
-    Rejected: { ar: 'مرفوض', en: 'Rejected', variant: 'error' },
-    Superseded: { ar: 'تم استبداله', en: 'Superseded', variant: 'navy' },
-    Withdrawn: { ar: 'مسحوب', en: 'Withdrawn', variant: 'navy' },
-    Expired: { ar: 'منتهي', en: 'Expired', variant: 'error' },
+    Submitted: 'info',
+    UnderReview: 'warning',
+    Accepted: 'success',
+    Rejected: 'error',
+    Superseded: 'navy',
+    Withdrawn: 'navy',
+    Expired: 'error',
   },
   negotiation: {
-    PendingSupplierResponse: { ar: 'بانتظار رد المورد', en: 'Awaiting supplier', variant: 'warning' },
-    CounterofferPendingBuyerResponse: { ar: 'عرض مضاد بانتظار المشتري', en: 'Counteroffer awaiting buyer', variant: 'info' },
-    Accepted: { ar: 'تم الاتفاق', en: 'Accepted', variant: 'success' },
-    Rejected: { ar: 'مرفوض', en: 'Rejected', variant: 'error' },
-    Cancelled: { ar: 'ملغي', en: 'Cancelled', variant: 'navy' },
-    Expired: { ar: 'منتهي', en: 'Expired', variant: 'navy' },
+    PendingSupplierResponse: 'warning',
+    CounterofferPendingBuyerResponse: 'info',
+    Accepted: 'success',
+    Rejected: 'error',
+    Cancelled: 'navy',
+    Expired: 'navy',
   },
 }
 
@@ -47,7 +48,7 @@ export function statusMeta(kind, status, isAr) {
   if (kind === 'negotiation' && (typeof status === 'number' || (typeof status === 'string' && /^\d+$/.test(status)))) {
     key = NEGOTIATION_CODE_MAP[Number(status)] ?? status
   }
-  const m = META[kind]?.[key]
-  if (!m) return { label: String(status ?? ''), variant: 'navy' }
-  return { label: isAr ? m.ar : m.en, variant: m.variant }
+  const variant = VARIANTS[kind]?.[key]
+  if (!variant) return { label: String(status ?? ''), variant: 'navy' }
+  return { label: getTranslation(`status.${kind}.${key}`, isAr ? 'ar' : 'en'), variant }
 }

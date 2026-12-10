@@ -16,6 +16,10 @@ import {
     Store,
 } from 'lucide-react'
 import { FEATURES, isFeatureEnabled } from '../../hooks/useFeatureFlags'
+import { getTranslation } from '../../hooks/useTranslation'
+
+// These builders run outside React components, so they read the texts for the given language directly.
+const trFor = (isAr) => (key) => getTranslation(key, isAr ? 'ar' : 'en')
 
 // Nav items that only show when their feature flag is ON (by item key or path).
 const FEATURE_BY_KEY = {
@@ -34,12 +38,15 @@ const isItemVisible = (item, flags) => {
 
 export const getPublicLinks = (isAr, flags) => buildPublicLinks(isAr).filter((item) => isItemVisible(item, flags))
 
-const buildPublicLinks = (isAr) => [
-    { label: isAr ? 'الرئيسية' : 'Home', path: '/', icon: Home },
-    { label: isAr ? 'عن المنصة' : 'About', path: '/about', icon: Info },
-    { label: isAr ? 'السوق التجاري' : 'Marketplace', path: '/marketplace', icon: Store },
-    { label: isAr ? 'دليل الموردين' : 'Suppliers', path: '/suppliers', icon: Building2 },
-]
+const buildPublicLinks = (isAr) => {
+    const t = trFor(isAr)
+    return [
+        { label: t('nav.home'), path: '/', icon: Home },
+        { label: t('nav.about'), path: '/about', icon: Info },
+        { label: t('navConfig.marketplace'), path: '/marketplace', icon: Store },
+        { label: t('nav.suppliers'), path: '/suppliers', icon: Building2 },
+    ]
+}
 
 export function getRoleKey({ isSystemAdmin, isSupplierOnly, isBuyerOnly }) {
     if (isSystemAdmin) return 'admin'
@@ -49,11 +56,12 @@ export function getRoleKey({ isSystemAdmin, isSupplierOnly, isBuyerOnly }) {
 }
 
 export function getRoleLabel(roleKey, isAr) {
+    const t = trFor(isAr)
     const labels = {
-        admin: isAr ? 'مدير المنصة' : 'Platform Admin',
-        supplier: isAr ? 'مورد خامات' : 'Raw Material Supplier',
-        buyer: isAr ? 'مشتري (مصنع)' : 'Manufacturer Buyer',
-        dual: isAr ? 'مشتري ومورد' : 'Buyer & Supplier',
+        admin: t('navConfig.platformAdmin'),
+        supplier: t('navConfig.rawMaterialSupplier'),
+        buyer: t('navConfig.manufacturerBuyer'),
+        dual: t('navConfig.buyerSupplier'),
     }
     return labels[roleKey]
 }
@@ -65,9 +73,10 @@ export function getNavSections(roleKey, isAr, flags) {
 }
 
 function buildNavSections(roleKey, isAr) {
+    const t = trFor(isAr)
     const dashboard = {
         key: 'dashboard',
-        label: isAr ? 'لوحة التحكم' : 'Dashboard',
+        label: t('nav.dashboard'),
         icon: LayoutDashboard,
         path: '/dashboard',
     }
@@ -83,25 +92,25 @@ function buildNavSections(roleKey, isAr) {
             return [
                 {
                     key: 'overview',
-                    title: isAr ? 'نظرة عامة' : 'Overview',
+                    title: t('navConfig.overview'),
                     items: [
-                        { key: 'analytics', label: isAr ? 'لوحة التحليلات' : 'Analytics', icon: BarChart3, path: '/admin/analytics' },
+                        { key: 'analytics', label: t('navConfig.analytics'), icon: BarChart3, path: '/admin/analytics' },
                     ],
                 },
                 {
                     key: 'review',
-                    title: isAr ? 'المراجعة' : 'Review',
+                    title: t('navConfig.review'),
                     items: [
-                        { key: 'verification', label: isAr ? 'طلبات التوثيق' : 'Verification Queue', icon: ShieldCheck, path: '/admin/verification' },
-                        { key: 'disputes', label: isAr ? 'فض النزاعات' : 'Disputes', icon: Scale, path: '/admin/disputes' },
+                        { key: 'verification', label: t('navConfig.verificationQueue'), icon: ShieldCheck, path: '/admin/verification' },
+                        { key: 'disputes', label: t('navConfig.disputes'), icon: Scale, path: '/admin/disputes' },
                     ],
                 },
                 {
                     key: 'operations',
-                    title: isAr ? 'العمليات' : 'Operations',
+                    title: t('navConfig.operations'),
                     items: [
-                        { key: 'admin-catalog', label: isAr ? 'إدارة السوق والكتالوج' : 'Marketplace Management', icon: Package, path: '/admin/catalog' },
-                        { key: 'admin-shipping', label: isAr ? 'الشحن ومزوّدوه' : 'Shipping', icon: Truck, path: '/admin/shipping' },
+                        { key: 'admin-catalog', label: t('navConfig.marketplaceManagement'), icon: Package, path: '/admin/catalog' },
+                        { key: 'admin-shipping', label: t('navConfig.shipping'), icon: Truck, path: '/admin/shipping' },
                     ],
                 },
             ]
@@ -111,21 +120,21 @@ function buildNavSections(roleKey, isAr) {
                 { key: 'main', items: [dashboard] },
                 {
                     key: 'sourcing',
-                    title: isAr ? 'السوق والتوريد' : 'Market & Sourcing',
+                    title: t('navConfig.marketSourcing'),
                     items: [
-                        { key: 'marketplace', label: isAr ? 'السوق التجاري' : 'Marketplace', icon: Store, path: '/marketplace', match: ['/catalog'] },
-                        { key: 'my-products', label: isAr ? 'منتجاتي المعروضة' : 'My Listed Products', icon: Package, path: '/catalog/my-products' },
-                        { key: 'negotiations', label: isAr ? 'مفاوضات الأسعار' : 'Price Negotiations', icon: Handshake, path: '/negotiations' },
-                        { key: 'rfqs', label: isAr ? 'طلبات الأسعار المفتوحة' : 'Open Market RFQs', icon: FileText, path: '/rfqs' },
-                        { key: 'offers', label: isAr ? 'عروضي' : 'My Offers', icon: Send, path: '/offers' },
+                        { key: 'marketplace', label: t('navConfig.marketplace'), icon: Store, path: '/marketplace', match: ['/catalog'] },
+                        { key: 'my-products', label: t('navConfig.myListedProducts'), icon: Package, path: '/catalog/my-products' },
+                        { key: 'negotiations', label: t('navConfig.priceNegotiations'), icon: Handshake, path: '/negotiations' },
+                        { key: 'rfqs', label: t('navConfig.openMarketRfqs'), icon: FileText, path: '/rfqs' },
+                        { key: 'offers', label: t('nav.offers'), icon: Send, path: '/offers' },
                     ],
                 },
                 {
                     key: 'operations',
-                    title: isAr ? 'العمليات' : 'Operations',
+                    title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: isAr ? 'طلباتي' : 'Orders', icon: Handshake, path: '/deals' },
-                        shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
+                        { key: 'deals', label: t('navConfig.orders'), icon: Handshake, path: '/deals' },
+                        shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
             ]
@@ -135,21 +144,21 @@ function buildNavSections(roleKey, isAr) {
                 { key: 'main', items: [dashboard] },
                 {
                     key: 'sourcing',
-                    title: isAr ? 'التوريد والسوق' : 'Sourcing & Market',
+                    title: t('navConfig.sourcingMarket'),
                     items: [
-                        { key: 'marketplace', label: isAr ? 'السوق التجاري' : 'Marketplace', icon: Store, path: '/marketplace', match: ['/catalog'] },
-                        { key: 'negotiations', label: isAr ? 'مفاوضات الأسعار' : 'Price Negotiations', icon: Handshake, path: '/negotiations' },
-                        { key: 'suppliers', label: isAr ? 'دليل الموردين' : 'Supplier Directory', icon: Building2, path: '/suppliers' },
-                        { key: 'rfqs', label: isAr ? 'طلبات التوريد (RFQs)' : 'Procurement RFQs', icon: FileText, path: '/rfqs' },
-                        { key: 'offers', label: isAr ? 'العروض المستلمة' : 'Received Offers', icon: Inbox, path: '/offers' },
+                        { key: 'marketplace', label: t('navConfig.marketplace'), icon: Store, path: '/marketplace', match: ['/catalog'] },
+                        { key: 'negotiations', label: t('navConfig.priceNegotiations'), icon: Handshake, path: '/negotiations' },
+                        { key: 'suppliers', label: t('navConfig.supplierDirectory'), icon: Building2, path: '/suppliers' },
+                        { key: 'rfqs', label: t('navConfig.procurementRfqs'), icon: FileText, path: '/rfqs' },
+                        { key: 'offers', label: t('navConfig.receivedOffers'), icon: Inbox, path: '/offers' },
                     ],
                 },
                 {
                     key: 'operations',
-                    title: isAr ? 'العمليات' : 'Operations',
+                    title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: isAr ? 'طلباتي' : 'Orders', icon: Handshake, path: '/deals' },
-                        shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
+                        { key: 'deals', label: t('navConfig.orders'), icon: Handshake, path: '/deals' },
+                        shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
             ]
@@ -159,22 +168,22 @@ function buildNavSections(roleKey, isAr) {
                 { key: 'main', items: [dashboard] },
                 {
                     key: 'sourcing',
-                    title: isAr ? 'التوريد والسوق' : 'Sourcing & Market',
+                    title: t('navConfig.sourcingMarket'),
                     items: [
-                        { key: 'marketplace', label: isAr ? 'السوق التجاري' : 'Marketplace', icon: Store, path: '/marketplace', match: ['/catalog'] },
-                        { key: 'my-products', label: isAr ? 'منتجاتي المعروضة' : 'My Listed Products', icon: Package, path: '/catalog/my-products' },
-                        { key: 'negotiations', label: isAr ? 'مفاوضات الأسعار' : 'Price Negotiations', icon: Handshake, path: '/negotiations' },
-                        { key: 'suppliers', label: isAr ? 'دليل الموردين' : 'Supplier Directory', icon: Building2, path: '/suppliers' },
-                        { key: 'rfqs', label: isAr ? 'طلبات التوريد والأسعار' : 'RFQs', icon: FileText, path: '/rfqs' },
-                        { key: 'offers', label: isAr ? 'العروض' : 'Offers', icon: DollarSign, path: '/offers' },
+                        { key: 'marketplace', label: t('navConfig.marketplace'), icon: Store, path: '/marketplace', match: ['/catalog'] },
+                        { key: 'my-products', label: t('navConfig.myListedProducts'), icon: Package, path: '/catalog/my-products' },
+                        { key: 'negotiations', label: t('navConfig.priceNegotiations'), icon: Handshake, path: '/negotiations' },
+                        { key: 'suppliers', label: t('navConfig.supplierDirectory'), icon: Building2, path: '/suppliers' },
+                        { key: 'rfqs', label: t('navConfig.rfqs'), icon: FileText, path: '/rfqs' },
+                        { key: 'offers', label: t('rfq.offersCount'), icon: DollarSign, path: '/offers' },
                     ],
                 },
                 {
                     key: 'operations',
-                    title: isAr ? 'العمليات' : 'Operations',
+                    title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: isAr ? 'الطلبات' : 'Orders', icon: Handshake, path: '/deals' },
-                        shipments(isAr ? 'تتبع الشحنات' : 'Shipment Tracking'),
+                        { key: 'deals', label: t('deals.title.all'), icon: Handshake, path: '/deals' },
+                        shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
             ]

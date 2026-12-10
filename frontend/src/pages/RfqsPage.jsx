@@ -293,7 +293,7 @@ export default function RfqsPage() {
                           {rfq.rfqNumber}
                         </span>
                         <span className="text-[11px] font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
-                          {catName || 'Industrial Sourcing'}
+                          {catName || tx('rfqs.categoryFallback')}
                         </span>
                       </div>
 

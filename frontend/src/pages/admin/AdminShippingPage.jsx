@@ -112,7 +112,7 @@ export default function AdminShippingPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-base text-[#06245B]">{p.name}</h3>
-                    <p className="text-xs text-[#64748B]">{p.contactPerson || 'Logistics Team'}</p>
+                    <p className="text-xs text-[#64748B]">{p.contactPerson || t('adminShipping.teamFallback')}</p>
                   </div>
                 </div>
                 <Badge variant={p.isActive ? 'success' : 'gray'} dot>

@@ -385,7 +385,7 @@ export default function DealsListPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="text-[#06245B] hover:text-[#1266D6] hover:underline font-bold truncate"
                         >
-                          {counterparty || 'Egyptian Industrial Enterprise'}
+                          {counterparty || tx('dealsList.counterpartyFallback')}
                         </Link>
                       </div>
 
