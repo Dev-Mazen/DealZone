@@ -5,6 +5,16 @@ import { useUIStore } from '../store/uiStore'
 // ============================================================
 const en = {
   // Common
+  'sectorName.Textiles': "Textiles",
+  'sectorName.Metals': "Metals",
+  'sectorName.Food Commodities': "Food Commodities",
+  'sectorName.Food Processing': "Food Processing",
+  'sectorName.General Supplies': "General Supplies",
+  'sectorName.Metals & Steel': "Metals & Steel",
+  'sectorName.Textiles & Industrial Fibers': "Textiles & Industrial Fibers",
+  'adminCatalog.tab.categories': 'Categories ({count})',
+  'adminCatalog.tab.materials': 'Materials ({count})',
+  'adminCatalog.tab.units': 'Units of Measure ({count})',
   'common.sku': 'SKU',
   'offer.revisionShort': 'Rev.',
   'common.loading': 'Loading…',
@@ -2103,6 +2113,16 @@ const en = {
 
 const ar = {
   // Common
+  'sectorName.Textiles': "غزل ونسيج",
+  'sectorName.Metals': "معادن وصلب",
+  'sectorName.Food Commodities': "سلع غذائية",
+  'sectorName.Food Processing': "صناعات غذائية",
+  'sectorName.General Supplies': "مستلزمات عامة",
+  'sectorName.Metals & Steel': "معادن وصلب",
+  'sectorName.Textiles & Industrial Fibers': "غزل ونسيج وألياف",
+  'adminCatalog.tab.categories': 'التصنيفات ({count})',
+  'adminCatalog.tab.materials': 'الخامات ({count})',
+  'adminCatalog.tab.units': 'وحدات القياس ({count})',
   'common.sku': 'رمز المنتج',
   'offer.revisionShort': 'تعديل',
   'common.loading': 'جاري التحميل…',

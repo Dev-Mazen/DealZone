@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useSectorLabel } from '../../hooks/useLabels'
 import { useToast } from '../../hooks/useToast'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
@@ -29,6 +30,7 @@ import { useFormat } from '../../hooks/useFormat'
 
 export default function AdminAnalyticsPage() {
   const { language, t: tx } = useTranslation()
+  const sectorLabel = useSectorLabel()
   const isAr = language === 'ar'
   const fmt = useFormat()
   const toast = useToast()
@@ -118,7 +120,7 @@ export default function AdminAnalyticsPage() {
   // Transform sectors for DonutChart
   const sectorColors = ['#06245B', '#1266D6', '#00D9F5', '#10B981', '#F59E0B', '#8B5CF6']
   const sectorChartData = sectors.slice(0, 6).map((s, idx) => ({
-    label: s.sector,
+    label: sectorLabel(s.sector),
     value: s.companyCount || s.rfqCount || 1,
     color: sectorColors[idx % sectorColors.length],
   }))

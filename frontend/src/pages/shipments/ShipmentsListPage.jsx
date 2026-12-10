@@ -334,7 +334,7 @@ export default function ShipmentsListPage() {
                       <div className="flex items-center gap-2">
                         <MapPin size={14} className="text-slate-400 shrink-0" />
                         <span className="text-slate-400">{tx('shipmentsList.origin')}</span>
-                        <span className="text-slate-700 truncate">{shp.originLocation}</span>
+                        <span className="text-slate-700 truncate">{place(shp.originLocation)}</span>
                       </div>
                     )}
 

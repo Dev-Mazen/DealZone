@@ -135,7 +135,7 @@ export default function AdminCatalogPage() {
           }`}
         >
           <Layers size={16} />
-          Categories ({categories?.length || 0})
+          {tx('adminCatalog.tab.categories', { count: categories?.length || 0 })}
         </button>
 
         <button
@@ -147,7 +147,7 @@ export default function AdminCatalogPage() {
           }`}
         >
           <Package size={16} />
-          Materials ({materialsData?.totalCount || materialsData?.items?.length || 0})
+          {tx('adminCatalog.tab.materials', { count: materialsData?.totalCount || materialsData?.items?.length || 0 })}
         </button>
 
         <button
@@ -159,7 +159,7 @@ export default function AdminCatalogPage() {
           }`}
         >
           <Scale size={16} />
-          Units of Measure ({units?.length || 0})
+          {tx('adminCatalog.tab.units', { count: units?.length || 0 })}
         </button>
 
         <button
@@ -200,7 +200,7 @@ export default function AdminCatalogPage() {
                         {tx('adminCatalog.root')}
                       </span>
                     </div>
-                    <span className="text-xs font-mono text-[#64748B]">Code: {cat.code}</span>
+                    <span className="text-xs font-mono text-[#64748B]">{tx('adminCatalog.code')}: {cat.code}</span>
                   </div>
                   <button
                     onClick={() => setDeleteTarget({ type: 'category', id: cat.id, name: isAr ? cat.nameAr || cat.nameEn : cat.nameEn || cat.nameAr })}
@@ -221,7 +221,7 @@ export default function AdminCatalogPage() {
                           {tx('adminCatalog.sub')}
                         </span>
                       </div>
-                      <span className="text-xs font-mono text-slate-500 pl-4">Code: {sub.code}</span>
+                      <span className="text-xs font-mono text-slate-500 pl-4">{tx('adminCatalog.code')}: {sub.code}</span>
                     </div>
                     <button
                       onClick={() => setDeleteTarget({ type: 'category', id: sub.id, name: isAr ? sub.nameAr || sub.nameEn : sub.nameEn || sub.nameAr })}
@@ -257,7 +257,7 @@ export default function AdminCatalogPage() {
                 <div>
                   <p className="font-semibold text-sm text-[#06245B]">{mat.nameEn} · {mat.nameAr}</p>
                   <p className="text-xs text-[#64748B]">
-                    Code: <span className="font-mono">{mat.code}</span> · Category: {mat.categoryNameEn || '—'}
+                    {tx('adminCatalog.code')}: <span className="font-mono">{mat.code}</span> · {tx('adminCatalog.category')}: {mat.categoryNameEn || '—'}
                   </p>
                 </div>
                 <button
@@ -291,7 +291,7 @@ export default function AdminCatalogPage() {
               <div key={u.id} className="p-4 flex items-center justify-between hover:bg-[#F8FAFC]">
                 <div>
                   <p className="font-semibold text-sm text-[#06245B]">{u.nameEn} ({u.symbolEn}) · {u.nameAr} ({u.symbolAr})</p>
-                  <span className="text-xs font-mono text-[#64748B]">Code: {u.code}</span>
+                  <span className="text-xs font-mono text-[#64748B]">{tx('adminCatalog.code')}: {u.code}</span>
                 </div>
                 <button
                   onClick={() => setDeleteTarget({ type: 'unit', id: u.id, name: isAr ? u.nameAr || u.nameEn : u.nameEn || u.nameAr })}

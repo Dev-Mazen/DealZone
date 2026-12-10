@@ -41,7 +41,7 @@ export default function CompanyProfilePage() {
   const navigate = useNavigate()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const { label: govLabel } = useGovernorates(isAr)
+  const { place } = useGovernorates(isAr)
   const { isBuyer, hasCompany, canActAsBuyer } = usePermissions()
 
   // Fetch Public Profile
@@ -151,7 +151,7 @@ export default function CompanyProfilePage() {
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
                   <MapPin size={12} className="text-slate-400" />
-                  <span>{profile.city}{profile.governorate ? `, ${govLabel(profile.governorate)}` : ''}</span>
+                  <span>{place([profile.city, profile.governorate].filter(Boolean).join(', '))}</span>
                 </span>
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">
@@ -508,7 +508,7 @@ export default function CompanyProfilePage() {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center">
                 <span className="text-slate-500">{t('companyProfile.location')}</span>
                 <strong className="text-[#06245B] truncate max-w-[150px]">
-                  {profile.city}, {govLabel(profile.governorate)}
+                  {place([profile.city, profile.governorate].filter(Boolean).join(', '))}
                 </strong>
               </div>
 

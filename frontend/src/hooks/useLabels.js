@@ -52,7 +52,11 @@ export function useSectorLabel() {
     const v = String(value).trim().toLowerCase()
     const s = list.find((x) => x.value === value || x.nameEn === value)
       || list.find((x) => String(x.nameEn || '').toLowerCase().startsWith(v))
-    if (!s) return value
+    if (!s) {
+      const k = `sectorName.${value}`
+      const text = getTranslation(k, lang)
+      return text === k ? value : text
+    }
     return (lang === 'ar' ? s.nameAr : s.nameEn) || value
   }, [sectors, lang])
 }
