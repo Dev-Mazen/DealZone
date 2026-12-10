@@ -144,10 +144,10 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         await Assert.ThrowsAnyAsync<Exception>(() => Check("YearsActive", value: "3"));
         Assert.Empty(Db.SupplierFieldVisitChecks);
 
+        // A buyer company can be field-visited by the admin too (same checklist).
         AsAdmin();
-        var ex = await Assert.ThrowsAsync<ConflictException>(() =>
-            Visits().RecordCheckAsync(Buyer.Id, new RecordFieldVisitCheckRequest("YearsActive", true, "3")));
-        Assert.Equal(ErrorCodes.FieldVisitSupplierOnly, ex.Data[ErrorCodes.DataKey]);
+        await Visits().RecordCheckAsync(Buyer.Id, new RecordFieldVisitCheckRequest("YearsActive", true, "3"));
+        Assert.Single(Db.SupplierFieldVisitChecks.Where(c => c.Visit.CompanyId == Buyer.Id));
     }
 
     private void AddDoc(VerificationDocumentType type, Guid? companyId = null)
@@ -300,18 +300,13 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         Assert.Equal(VerificationLevel.Documents, c.VerificationLevel);
     }
 
-    // Buyers have no field-visit path: they still need one base document to submit.
+    // Buyers follow the same route as suppliers: no document is mandatory to submit.
     [Fact]
-    public async Task Buyer_WithNoBaseDocument_CannotSubmit_WithACode()
+    public async Task Buyer_WithNoDocuments_CanSubmit_ForAFieldVisit()
     {
         Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus = CompanyVerificationStatus.Pending;
         Db.SaveChanges();
         ActAsBuyer();
-        var ex = await Assert.ThrowsAsync<ValidationException>(() => Verification().SubmitForReviewAsync());
-        Assert.Contains(ErrorCodes.VerificationDocumentRequired, ex.ErrorCodes.Values.SelectMany(v => v));
-
-        AddDoc(VerificationDocumentType.CommercialRegister, Buyer.Id);
-        Db.SaveChanges();
         await Verification().SubmitForReviewAsync();
         Db.ChangeTracker.Clear();
         Assert.Equal(CompanyVerificationStatus.UnderReview, Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus);

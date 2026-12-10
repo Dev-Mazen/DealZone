@@ -72,10 +72,10 @@ describe.each(['ar', 'en'])('Item 14 verification UI in %s', (lang) => {
     expect(await screen.findByText(tr('fieldVisit.status.Completed'))).toBeInTheDocument()
   })
 
-  it('buyers get no checklist', () => {
+  it('buyers get the same 6-point checklist', async () => {
     show('Buyer')
-    expect(screen.getByText(tr('fieldVisit.buyerNote'))).toBeInTheDocument()
-    expect(adminService.getFieldVisit).not.toHaveBeenCalled()
+    await waitFor(() => expect(adminService.getFieldVisit).toHaveBeenCalledWith('c1'))
+    for (const p of FIELD_VISIT_POINTS) expect(await screen.findByTestId(`fv-${p}`)).toBeInTheDocument()
   })
 
   it('badge shows the level, and the profile facts show MOQ, invoices and years active', () => {

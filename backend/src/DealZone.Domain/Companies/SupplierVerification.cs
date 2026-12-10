@@ -37,12 +37,11 @@ public static class VerificationRules
     }
 
     /// <summary>
-    /// Suppliers: both documents → documents review (level 1); otherwise a field visit (level 2).
-    /// Buyers have no field-visit path, so they always follow the documents route.
+    /// Buyers and suppliers follow the same route: both documents → documents review (level 1);
+    /// otherwise a field visit (level 2). <paramref name="companyType"/> is kept for call-site compatibility.
     /// </summary>
     public static VerificationRoute RouteFor(CompanyType companyType, IEnumerable<VerificationDocumentType> uploaded)
     {
-        if (companyType != CompanyType.Supplier) return VerificationRoute.Documents;
         return HasBothBaseDocuments(uploaded) ? VerificationRoute.Documents : VerificationRoute.FieldVisit;
     }
 

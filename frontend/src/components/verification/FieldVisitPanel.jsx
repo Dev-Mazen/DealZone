@@ -29,7 +29,7 @@ export default function FieldVisitPanel({ companyId, companyType }) {
   const { data: visit } = useQuery({
     queryKey: key,
     queryFn: () => adminService.getFieldVisit(companyId),
-    enabled: !!companyId && companyType === 'Supplier',
+    enabled: !!companyId,
   })
 
   const onError = (err) => toast.error(err?.message)
@@ -57,15 +57,6 @@ export default function FieldVisitPanel({ companyId, companyType }) {
     },
     onError,
   })
-
-  if (companyType && companyType !== 'Supplier') {
-    return (
-      <Card>
-        <CardHeader title={t('fieldVisit.title')} />
-        <p className="text-sm text-[#64748B]">{t('fieldVisit.buyerNote')}</p>
-      </Card>
-    )
-  }
 
   const checks = Object.fromEntries((visit?.checks || []).map((c) => [c.point, c]))
   const done = visit?.status === 'Completed'

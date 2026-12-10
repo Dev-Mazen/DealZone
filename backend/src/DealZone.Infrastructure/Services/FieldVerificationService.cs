@@ -60,7 +60,6 @@ public class FieldVerificationService : IFieldVerificationService
     {
         var adminId = RequireAdmin();
         var company = await LoadCompanyAsync(companyId, cancellationToken);
-        RequireSupplier(company);
 
         if (!Enum.TryParse<FieldVisitPoint>(request.Point, ignoreCase: true, out var point) || !Enum.IsDefined(point))
             throw new ValidationException(nameof(request.Point), "Unknown checklist point.", ErrorCodes.FieldVisitPointInvalid);
@@ -99,7 +98,6 @@ public class FieldVerificationService : IFieldVerificationService
     {
         var adminId = RequireAdmin();
         var company = await LoadCompanyAsync(companyId, cancellationToken);
-        RequireSupplier(company);
 
         var (extension, contentType) = ValidatePhoto(content, fileName, length);
         var visit = await OpenVisitAsync(company, adminId, cancellationToken);
@@ -116,10 +114,9 @@ public class FieldVerificationService : IFieldVerificationService
     {
         var adminId = RequireAdmin();
         var company = await LoadCompanyAsync(companyId, cancellationToken);
-        RequireSupplier(company);
         var visit = await _context.SupplierFieldVisits.Include(v => v.Checks)
             .FirstOrDefaultAsync(v => v.CompanyId == companyId && v.Status == FieldVisitStatus.InProgress, cancellationToken)
-            ?? throw new ConflictException("There is no open field visit for this supplier.").WithCode(ErrorCodes.FieldVisitIncomplete);
+            ?? throw new ConflictException("There is no open field visit for this company.").WithCode(ErrorCodes.FieldVisitIncomplete);
 
         var missing = MissingPoints(visit);
         if (missing.Count > 0)
@@ -258,12 +255,6 @@ public class FieldVerificationService : IFieldVerificationService
     private async Task<Company> LoadCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken)
         ?? throw new NotFoundException($"Company {companyId} not found.");
-
-    private static void RequireSupplier(Company company)
-    {
-        if (company.CompanyType != CompanyType.Supplier)
-            throw new ConflictException("Field visits are for suppliers.").WithCode(ErrorCodes.FieldVisitSupplierOnly);
-    }
 
     private Guid RequireAdmin()
     {

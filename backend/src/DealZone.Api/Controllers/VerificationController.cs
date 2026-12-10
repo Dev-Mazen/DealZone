@@ -81,7 +81,8 @@ public class VerificationController : ApiControllerBase
 
     /// <summary>
     /// Submit uploaded documents for admin review.
-    /// Requires CommercialRegister and TaxCard to be present.
+    /// No document is mandatory: with both a commercial register and a tax card the request goes to the documents
+    /// review; otherwise it is queued for a field visit. Same rule for buyers and suppliers.
     /// </summary>
     [Authorize(Policy = "CompanyAdmin")]
     [HttpPost("verification/submit")]

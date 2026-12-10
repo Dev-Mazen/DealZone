@@ -155,18 +155,10 @@ public class AdminService : IAdminService
         if (company.VerificationStatus == CompanyVerificationStatus.Approved)
             throw new ConflictException("Company is already verified and approved.");
 
-        // P2 A-11: approval on documents needs both base documents for a supplier (otherwise a field visit,
-        // level 2); a buyer has no field-visit path and needs at least one of them.
+        // Approval on documents needs both base documents (buyer or supplier); otherwise a field visit (level 2).
         var types = company.VerificationDocuments.Select(d => d.DocumentType).ToList();
-        if (company.CompanyType == CompanyType.Supplier)
-        {
-            if (VerificationRules.RouteFor(company.CompanyType, types) != VerificationRoute.Documents)
-                throw new ConflictException("Cannot approve on documents: the commercial register and the tax card are both needed. Complete a field visit instead.").WithCode(ErrorCodes.VerificationFieldVisitRequired);
-        }
-        else if (!types.Any(VerificationRules.IsBaseDocument))
-        {
-            throw new ConflictException("Cannot approve: upload the commercial register or the tax card first.").WithCode(ErrorCodes.VerificationDocumentRequired);
-        }
+        if (VerificationRules.RouteFor(company.CompanyType, types) != VerificationRoute.Documents)
+            throw new ConflictException("Cannot approve on documents: the commercial register and the tax card are both needed. Complete a field visit instead.").WithCode(ErrorCodes.VerificationFieldVisitRequired);
 
         // Every uploaded document must physically exist; never approve on a missing file.
         var missing = new List<string>();

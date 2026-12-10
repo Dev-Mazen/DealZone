@@ -214,22 +214,9 @@ public class VerificationService : IVerificationService
                 $"Cannot submit for review. Current status: {company.VerificationStatus}.");
         }
 
-        // P2 A-11: the commercial register and the tax card are both optional. A supplier with both follows the
-        // documents review (level 1); with one or none, the request enters the admin queue as a field-visit
-        // candidate (level 2). Buyers have no field-visit path, so they still need at least one base document.
-        var docs = await _context.VerificationDocuments
-            .Where(d => d.CompanyId == companyId)
-            .ToListAsync(cancellationToken);
-
-        if (company.CompanyType != CompanyType.Supplier
-            && !docs.Any(d => VerificationRules.IsBaseDocument(d.DocumentType)))
-        {
-            throw new ValidationException(
-                "Documents",
-                "Upload the commercial register or the tax card before submission.",
-                ErrorCodes.VerificationDocumentRequired);
-        }
-
+        // The commercial register and the tax card are both optional, for buyers and suppliers alike. A company
+        // with both follows the documents review (level 1); with one or none, the request enters the admin queue
+        // as a field-visit candidate (level 2).
         company.VerificationStatus = CompanyVerificationStatus.UnderReview;
         await _context.SaveChangesAsync(cancellationToken);
 

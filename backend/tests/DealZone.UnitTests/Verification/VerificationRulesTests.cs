@@ -32,10 +32,11 @@ public class VerificationRulesTests
     }
 
     [Fact]
-    public void Buyer_HasNoFieldVisitPath_AndAlwaysFollowsTheDocumentsRoute()
+    public void Buyer_FollowsTheSameRouteAsASupplier()
     {
-        Assert.Equal(VerificationRoute.Documents, VerificationRules.RouteFor(CompanyType.Buyer, []));
-        Assert.Equal(VerificationRoute.Documents, VerificationRules.RouteFor(CompanyType.Buyer, [Tax]));
+        Assert.Equal(VerificationRoute.FieldVisit, VerificationRules.RouteFor(CompanyType.Buyer, []));
+        Assert.Equal(VerificationRoute.FieldVisit, VerificationRules.RouteFor(CompanyType.Buyer, [Tax]));
+        Assert.Equal(VerificationRoute.Documents, VerificationRules.RouteFor(CompanyType.Buyer, [CR, Tax]));
     }
 
     [Fact]
