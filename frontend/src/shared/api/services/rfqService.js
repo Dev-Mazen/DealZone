@@ -22,6 +22,9 @@ export const rfqService = {
   close: (id) =>
     api.post(`/rfqs/${id}/close`).then((r) => r.data),
 
+  confirmDemand: (id, data) =>
+    api.post(`/rfqs/${id}/confirm-demand`, data ?? {}).then((r) => r.data),
+
   cancel: (id) =>
     api.post(`/rfqs/${id}/cancel`).then((r) => r.data),
 }

@@ -571,7 +571,7 @@ export default function MarketplacePage() {
         {/* Products */}
         <section className="lg:col-span-3" aria-busy={isFetching}>
           {closedSector ? (
-            <ClosedSectorPanel sector={{ id: closedSector.id, name: isAr ? closedSector.nameAr : closedSector.nameEn || closedSector.nameAr }} />
+            <ClosedSectorPanel sector={{ id: closedSector.id, code: closedSector.code, name: isAr ? closedSector.nameAr : closedSector.nameEn || closedSector.nameAr }} />
           ) : (<>
           {!isLoading && !isError && (
             <p className="text-xs text-slate-500 mb-3" aria-live="polite">

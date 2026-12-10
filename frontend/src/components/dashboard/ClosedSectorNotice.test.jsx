@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useUIStore } from '../../store/uiStore'
@@ -14,7 +15,7 @@ const cats = [
 
 function mount(company) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><ClosedSectorNotice company={company} /></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter><ClosedSectorNotice company={company} /></MemoryRouter></QueryClientProvider>)
 }
 
 describe.each([
@@ -36,6 +37,20 @@ describe.each([
     mount({ sectorId: 'm', notifyOnSectorOpen: false })
     expect(await screen.findByText(withoutConsent)).toBeInTheDocument()
     expect(screen.queryByText(withConsent)).not.toBeInTheDocument()
+  })
+
+  it('tells a supplier what to do now (profile, verification, products hidden until opening)', async () => {
+    mount({ sectorId: 'm', notifyOnSectorOpen: true, companyType: 'Supplier' })
+    expect(await screen.findByTestId('closed-sector-supplier-todo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: lang === 'en' ? 'My products' : 'منتجاتي' })).toHaveAttribute('href', '/catalog/my-products')
+    expect(screen.getByRole('link', { name: lang === 'en' ? 'Verification' : 'التوثيق' })).toHaveAttribute('href', '/onboarding/verification')
+    expect(screen.queryByTestId('closed-sector-buyer-todo')).not.toBeInTheDocument()
+  })
+
+  it('tells a buyer the request is saved and not sent to suppliers yet', async () => {
+    mount({ sectorId: 'm', notifyOnSectorOpen: false, companyType: 'Buyer' })
+    expect(await screen.findByTestId('closed-sector-buyer-todo')).toBeInTheDocument()
+    expect(screen.queryByTestId('closed-sector-supplier-todo')).not.toBeInTheDocument()
   })
 
   it('shows nothing for an open sector or a company without a sector', async () => {

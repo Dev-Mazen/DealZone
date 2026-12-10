@@ -21,7 +21,7 @@ import Badge from '../components/ui/Badge'
 import Modal from '../components/ui/Modal'
 import { PageSpinner } from '../components/ui/Spinner'
 import { formatDate, formatDateTime, formatCurrency } from '../utils/format'
-import { statusMeta } from '../utils/statusLabels'
+import { statusMeta, rfqStatusOf } from '../utils/statusLabels'
 import OfferComparisonCard from '../components/offers/OfferComparisonCard'
 import { RfqPhotos, OfferPhotos } from '../components/photos/ServerPhotos'
 
@@ -68,6 +68,16 @@ export default function RfqDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['rfqs', rfqId] })
     queryClient.invalidateQueries({ queryKey: ['rfqs', 'mine'] })
   }
+
+  // A demand stored while its sector was closed: after the sector opens the buyer says whether they still need it.
+  const confirmDemandMutation = useMutation({
+    mutationFn: () => rfqService.confirmDemand(rfqId),
+    onSuccess: () => {
+      toast.success(t('rfqDetail.confirmDemand.done'))
+      invalidateRfq()
+    },
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.confirmDemand.failed'))),
+  })
 
   const publishMutation = useMutation({
     mutationFn: () => rfqService.publish(rfqId),
@@ -137,7 +147,8 @@ export default function RfqDetailPage() {
   }
 
   const canPublish = rfq.isOwner && rfq.status === 'Draft'
-  const canClose = rfq.isOwner && rfq.status === 'Published'
+  const waitingStatus = rfq.displayStatus === 'WaitingForSector' || rfq.displayStatus === 'WaitingForConfirmation' ? rfq.displayStatus : null
+  const canClose = rfq.isOwner && rfq.status === 'Published' && !waitingStatus
   const canCancel = rfq.isOwner && (rfq.status === 'Draft' || rfq.status === 'Published')
   const canEdit = rfq.isOwner && rfq.status === 'Draft'
   const isMutating =
@@ -155,7 +166,29 @@ export default function RfqDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
-      {rfq.isOwner && rfq.sectorClosed && <ClosedSectorNotice />}
+      {rfq.isOwner && waitingStatus === 'WaitingForSector' && (
+        <div role="status" data-testid="rfq-waiting-notice" className="rounded-xl border border-[#1266D6]/30 bg-[#EAF4FF] p-4">
+          <p className="text-sm font-semibold text-[#06245B]">{t('rfqDetail.waiting.title')}</p>
+          <p className="text-sm text-[#64748B] mt-0.5">{t('rfqDetail.waiting.body')}</p>
+        </div>
+      )}
+      {rfq.isOwner && waitingStatus === 'WaitingForConfirmation' && (
+        <div role="status" data-testid="rfq-confirm-demand" className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+          <div>
+            <p className="text-sm font-semibold text-[#06245B]">{t('rfqDetail.confirmDemand.title')}</p>
+            <p className="text-sm text-[#64748B] mt-0.5">{t('rfqDetail.confirmDemand.body')}</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button size="sm" loading={confirmDemandMutation.isPending} onClick={() => confirmDemandMutation.mutate()}>
+              {t('rfqDetail.confirmDemand.yes')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setConfirmAction('cancel')}>
+              {t('rfqDetail.confirmDemand.no')}
+            </Button>
+          </div>
+        </div>
+      )}
+      {rfq.isOwner && rfq.sectorClosed && !waitingStatus && <ClosedSectorNotice />}
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div className="flex items-start gap-3">
@@ -171,8 +204,8 @@ export default function RfqDetailPage() {
               <span className="text-xs font-mono text-[#64748B] bg-[#F4F7FB] px-2 py-1 rounded">
                 {rfq.rfqNumber}
               </span>
-              <Badge variant={statusMeta('rfq', rfq.status, isAr).variant}>
-                {statusMeta('rfq', rfq.status, isAr).label}
+              <Badge variant={statusMeta('rfq', rfqStatusOf(rfq), isAr).variant}>
+                {statusMeta('rfq', rfqStatusOf(rfq), isAr).label}
               </Badge>
               {rfq.targetSupplierCompanyId && !isOwnerBuyer && (
                 <Badge variant="info">

@@ -24,7 +24,7 @@ import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
 import { formatDate, formatCurrency } from '../utils/format'
-import { statusMeta } from '../utils/statusLabels'
+import { statusMeta, rfqStatusOf } from '../utils/statusLabels'
 import { ROUTES } from '../constants/routes'
 
 const statusOptions = [
@@ -278,7 +278,7 @@ export default function RfqsPage() {
                 ? rfq.targetCategoryNameAr || rfq.targetCategoryNameEn
                 : rfq.targetCategoryNameEn || rfq.targetCategoryNameAr
 
-              const statusInfo = statusMeta('rfq', rfq.status, isAr)
+              const statusInfo = statusMeta('rfq', rfqStatusOf(rfq), isAr)
 
               return (
                 <div

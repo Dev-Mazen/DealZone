@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { rfqService } from '../shared/api/services/rfqService'
 import { photoService } from '../shared/api/services/photoService'
+import { catalogService } from '../shared/api/services/catalogService'
 import { useUIStore } from '../store/uiStore'
 import { translations } from '../hooks/useTranslation'
 import { DRAFT_KEY } from '../components/rfq/wizard/rfqWizard'
@@ -23,6 +24,15 @@ vi.mock('../shared/api/services/catalogService', () => ({
       { id: 'met', code: 'METALS', nameEn: 'Metals', nameAr: 'معادن', parentCategoryId: null, isOpen: false, subCategories: [] },
     ]),
     getSectorTemplates: vi.fn(async () => [{
+      sectorId: 'met', sectorCode: 'METALS', isOpen: false,
+      fields: [
+        { key: 'form', type: 'select', required: true, labelEn: 'Form', labelAr: 'الشكل', options: [
+          { value: 'rebar', labelEn: 'Rebar', labelAr: 'حديد تسليح' }, { value: 'sheet', labelEn: 'Sheet', labelAr: 'ألواح' }] },
+        { key: 'grade', type: 'text', required: false, labelEn: 'Grade', labelAr: 'الدرجة' },
+        { key: 'quantityUnit', type: 'unit', required: true, labelEn: 'Quantity unit', labelAr: 'وحدة الكمية', options: [
+          { value: 'ton', labelEn: 'Ton', labelAr: 'طن' }, { value: 'kg', labelEn: 'Kilogram', labelAr: 'كيلوجرام' }] },
+      ],
+    }, {
       sectorId: 'tex', sectorCode: 'TEXTILES', isOpen: true,
       fields: [
         { key: 'fabricType', type: 'select', required: true, labelEn: 'Fabric type', labelAr: 'نوع القماش', options: [
@@ -140,12 +150,34 @@ describe.each(['en', 'ar'])('RFQ wizard in %s', (lang) => {
     expect(screen.getByLabelText(lang === 'ar' ? 'اللون' : 'Colour')).toHaveValue(tr('wiz.colour.navy'))
   })
 
-  it('a closed sector gets the notice and a free description instead of template fields', async () => {
+  it('a closed sector uses its own template and is sent as a normal request (stored as waiting demand by the backend)', async () => {
     mount()
     await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
     expect(screen.getByText(tr('sector.closed.title'))).toBeInTheDocument()
+    expect(screen.getByText(tr('wiz.sector.closedHint'))).toBeInTheDocument()
+    // the metals template fields, not the free description box
+    expect(screen.getByText(lang === 'ar' ? 'الشكل' : 'Form')).toBeInTheDocument()
+    expect(screen.queryByLabelText(tr('wiz.closed.describe'))).toBeNull()
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'حديد تسليح' : 'Rebar' }))
+    await next()
+    stepLabel(2)
+    await user.type(screen.getByLabelText(tr('wiz.qty')), '20')
+    await user.click(screen.getByRole('button', { name: lang === 'ar' ? 'طن' : 'Ton' }))
+    await user.selectOptions(screen.getByLabelText(tr('wiz.governorate')), 'Cairo')
+    await next()
+    await user.click(btn(tr('wiz.send')))
+    await waitFor(() => expect(rfqService.create).toHaveBeenCalledTimes(1))
+    const p = rfqService.create.mock.calls[0][0]
+    expect(p.targetCategoryId).toBe('met')
+    expect(p.items[0].specValues).toMatchObject({ form: 'rebar', quantityUnit: 'ton' })
+  })
+
+  it('a closed sector with no template at all still falls back to a free description', async () => {
+    const all = await catalogService.getSectorTemplates()
+    catalogService.getSectorTemplates.mockResolvedValueOnce(all.filter((t) => t.sectorCode === 'TEXTILES'))
+    mount()
+    await user.click(await screen.findByRole('radio', { name: new RegExp(lang === 'ar' ? 'معادن' : 'Metals') }))
     expect(screen.getByLabelText(tr('wiz.closed.describe'))).toBeInTheDocument()
-    expect(screen.queryByText(lang === 'ar' ? 'نوع القماش' : 'Fabric type')).toBeNull()
     await user.type(screen.getByLabelText(tr('wiz.closed.describe')), 'Rebar 12mm')
     await next()
     stepLabel(2)

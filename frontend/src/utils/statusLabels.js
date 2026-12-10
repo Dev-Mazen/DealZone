@@ -8,6 +8,8 @@ const VARIANTS = {
     Closed: 'warning',
     Cancelled: 'error',
     Awarded: 'success',
+    WaitingForSector: 'info',
+    WaitingForConfirmation: 'warning',
   },
   offer: {
     Submitted: 'info',
@@ -52,3 +54,6 @@ export function statusMeta(kind, status, isAr) {
   if (!variant) return { label: String(status ?? ''), variant: 'navy' }
   return { label: getTranslation(`status.${kind}.${key}`, isAr ? 'ar' : 'en'), variant }
 }
+
+/** The status an RFQ is shown with: the backend's display status (adds the waiting states) or the stored one. */
+export const rfqStatusOf = (rfq) => rfq?.displayStatus || rfq?.status

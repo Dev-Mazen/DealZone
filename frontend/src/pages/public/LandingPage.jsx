@@ -23,6 +23,7 @@ import { howItWorksSteps } from '../../components/public/howItWorks'
 import SiteImage from '../../components/public/SiteImage'
 import { useSectors } from '../../hooks/useSectors'
 import { ComingSoonBadge } from '../../components/sector/ClosedSectorPanel'
+import { ROUTES } from '../../constants/routes'
 
 export default function LandingPage() {
   const { language, t: tx } = useTranslation()
@@ -194,15 +195,18 @@ export default function LandingPage() {
               <p className="text-sm text-slate-500 mt-1">{tx('sector.landing.subtitle')}</p>
               <ul className="mt-4 flex flex-wrap justify-center gap-3">
                 {sectors.map((sec) => (
-                  <li
-                    key={sec.id}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm font-semibold ${
-                      sec.isOpen ? 'bg-[#EAF4FF] border-[#1266D6]/30 text-[#06245B]' : 'bg-slate-50 border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    <Layers size={16} className="text-[#1266D6]" />
-                    <span>{sec.name}</span>
-                    {!sec.isOpen && <ComingSoonBadge />}
+                  <li key={sec.id}>
+                    <Link
+                      to={ROUTES.SECTOR(sec.code)}
+                      data-testid={`sector-card-${sec.code}`}
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm font-semibold hover:border-[#1266D6] transition-colors ${
+                        sec.isOpen ? 'bg-[#EAF4FF] border-[#1266D6]/30 text-[#06245B]' : 'bg-slate-50 border-slate-200 text-slate-600'
+                      }`}
+                    >
+                      <Layers size={16} className="text-[#1266D6]" />
+                      <span>{sec.name}</span>
+                      {!sec.isOpen && <ComingSoonBadge />}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -4,6 +4,7 @@ export const ROUTES = {
   REGISTER: '/register',
   DASHBOARD: '/dashboard',
   MARKETPLACE: '/marketplace',
+  SECTOR: (code) => `/sectors/${encodeURIComponent(code)}`,
   PRODUCT_DETAIL: (id) => `/marketplace/${id}`,
   RFQS: '/rfqs',
   RFQ_CREATE: '/rfqs/create',

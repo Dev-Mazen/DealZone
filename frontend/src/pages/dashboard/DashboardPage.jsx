@@ -31,7 +31,7 @@ import { companyService } from '../../shared/api/services/companyService'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate } from '../../utils/format'
-import { statusMeta } from '../../utils/statusLabels'
+import { statusMeta, rfqStatusOf } from '../../utils/statusLabels'
 
 const STALE = 60_000
 const asItems = (d) => (Array.isArray(d) ? d : d?.items || d?.Items || [])
@@ -230,7 +230,7 @@ export default function DashboardPage() {
   const kpis = allKpis.filter((k) => showNegotiations || !k.to.startsWith('/negotiations'))
 
   const rfqRow = (rfq) => {
-    const meta = statusMeta('rfq', rfq.status, isAr)
+    const meta = statusMeta('rfq', rfqStatusOf(rfq), isAr)
     const direct = rfq.targetSupplierCompanyId && String(rfq.targetSupplierCompanyId).toLowerCase() === companyId
     return (
       <Link key={rfq.id} to={`/rfqs/${rfq.id}`} className={rowClass}>

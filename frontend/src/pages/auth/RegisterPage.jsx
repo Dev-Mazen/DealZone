@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -39,7 +39,8 @@ export default function RegisterPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
-  const [accountIntent, setAccountIntent] = useState('buyer') // 'buyer' | 'supplier'
+  const [searchParams] = useSearchParams()
+  const [accountIntent, setAccountIntent] = useState(searchParams.get('type') === 'supplier' ? 'supplier' : 'buyer') // 'buyer' | 'supplier'
 
   const {
     register,

@@ -87,7 +87,7 @@ export default function CreateRfqPage() {
     queryKey: ['catalog', 'categories'], queryFn: () => catalogService.getCategories(),
   })
   const { data: templates, isLoading: loadingTemplates } = useQuery({
-    queryKey: ['catalog', 'sector-templates'], queryFn: () => catalogService.getSectorTemplates(),
+    queryKey: ['catalog', 'sector-templates', 'signed-in'], queryFn: () => catalogService.getSectorTemplates(),
   })
   const { data: units, isLoading: loadingUnits } = useQuery({
     queryKey: ['catalog', 'units'], queryFn: () => catalogService.getUnits(),
@@ -161,7 +161,8 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const sector = sectors.find((s) => s.id === state.sectorId)
   const closed = sector ? !sector.isOpen : false
   const template = templates.find((tpl) => tpl.sectorId === state.sectorId) || null
-  const freeText = Boolean(state.sectorId) && (closed || !template)
+  // A closed sector uses its own template like an open one; only a sector without any template falls back to free text.
+  const freeText = Boolean(state.sectorId) && !template
 
   const generated = useMemo(
     () => autoTitle(state, template, freeText, isAr, t, (n) => fmt.number(n)),

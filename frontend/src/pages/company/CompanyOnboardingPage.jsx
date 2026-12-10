@@ -26,6 +26,7 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { useGovernorates } from '../../hooks/useGovernorates'
 import { useSectors } from '../../hooks/useSectors'
+import { readSectorIntent, clearSectorIntent } from '../../components/sector/sectorIntent'
 import { SectorCards } from '../../components/rfq/wizard/WizardFields'
 
 const getCompanySchema = (isAr, t) =>
@@ -134,6 +135,17 @@ export default function CompanyOnboardingPage() {
     setValue('industrySector', sec?.nameEn || '', { shouldValidate: true })
     if (sec?.isOpen) setValue('notifyOnSectorOpen', false)
   }
+
+  // A visitor who chose a closed sector on its public page arrives here with that sector preselected.
+  useEffect(() => {
+    if (sectorsLoading || currentSectorId) return
+    const code = readSectorIntent()
+    if (!code) return
+    const sec = sectors.find((s) => s.code?.toLowerCase() === code.toLowerCase())
+    if (sec) chooseSector(sec.id)
+    clearSectorIntent()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectorsLoading, sectors])
 
   if (user?.isSystemAdmin) {
     return <Navigate to="/admin/verification" replace />

@@ -733,6 +733,14 @@ export default function SupplierProductsPage() {
     staleTime: 10_000,
   })
 
+  // Products of a sector that is not open yet are kept but hidden from the marketplace (the backend enforces it).
+  const closedCategoryIds = useMemo(() => {
+    const ids = new Set()
+    const walk = (c) => { ids.add(c.id); (c.subCategories || []).forEach(walk) }
+    ;(categories || []).filter((c) => !c.parentCategoryId && c.isOpen === false).forEach(walk)
+    return ids
+  }, [categories])
+
   const allowedCategories = useMemo(() => (categories || []).filter((c) => c.isMarketplaceAllowed ?? true), [categories])
   const unitList = units || []
   const products = useMemo(() => productsData?.items || [], [productsData])
@@ -956,6 +964,7 @@ export default function SupplierProductsPage() {
                     ) : <span />}
                     <div className="flex items-center gap-1.5 shrink-0">
                       {!active && <Badge variant="navy">{t('supplierProducts.archived')}</Badge>}
+                      {closedCategoryIds.has(p.categoryId) && <Badge variant="info" data-testid={`product-hidden-${p.id}`}>{t('supplierProducts.hiddenUntilOpen')}</Badge>}
                       <Badge variant={fixed ? 'success' : 'warning'}>{fixed ? t('supplierProducts.fixedPrice') : t('supplierProducts.negotiable')}</Badge>
                     </div>
                   </div>

@@ -16,6 +16,7 @@ import { FEATURES } from './hooks/useFeatureFlags'
 
 // Lazy-loaded pages
 const LandingPage = lazy(() => import('./pages/public/LandingPage'))
+const SectorPage = lazy(() => import('./pages/public/SectorPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
@@ -146,6 +147,7 @@ function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/sectors/:code" element={<SectorPage />} />
                 <Route path="/marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><MarketplacePage /></FeatureRoute>} />
                 {!isAuthenticated && (
                   <>
