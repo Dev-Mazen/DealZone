@@ -58,6 +58,9 @@ export const adminService = {
   // Sector gate: list sectors with demand, open or close one
   getSectors: () => api.get('/admin/sectors').then((r) => r.data),
   getClosedSectorDemand: (params) => api.get('/admin/sectors/demand', { params }).then((r) => r.data),
+  getSectorOpenPreview: (id) => api.get(`/admin/sectors/${id}/open-preview`).then((r) => r.data),
+  // CSV of the waiting companies that agreed to be contacted (never the others); returned as a Blob
+  getWaitingCompaniesCsv: (id) => api.get(`/admin/sectors/${id}/waiting-companies.csv`, { responseType: 'blob' }).then((r) => r.data),
   setSectorOpen: (id, isOpen) => api.put(`/admin/sectors/${id}/open`, { isOpen }).then((r) => r.data),
 
   // Commission settings (rate, min, max, free deals) with audit
