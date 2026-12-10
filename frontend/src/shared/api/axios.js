@@ -2,6 +2,10 @@ import { getInitialLanguage } from '../../utils/language'
 import { getTranslation, hasTranslation } from '../../hooks/useTranslation'
 import axios from 'axios'
 
+/** Fired when the server refuses an action because the caller's company is not verified yet. */
+export const VERIFICATION_REQUIRED_EVENT = 'dz:verification-required'
+export const COMPANY_NOT_APPROVED_CODE = 'company.notApproved'
+
 // ============================================================
 // Configuration
 // ============================================================
@@ -150,7 +154,13 @@ api.interceptors.response.use(
       }
     }
 
-    return Promise.reject(buildApiError(error))
+    const apiError = buildApiError(error)
+    // Browse mode: a rejected commercial action opens the "complete verification" prompt.
+    if (apiError.status === 403 && apiError.code === COMPANY_NOT_APPROVED_CODE) {
+      apiError.verificationRequired = true
+      window.dispatchEvent(new CustomEvent(VERIFICATION_REQUIRED_EVENT))
+    }
+    return Promise.reject(apiError)
   },
 )
 

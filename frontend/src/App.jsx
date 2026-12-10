@@ -1,6 +1,7 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { VerificationPromptProvider } from './components/verification/VerificationPrompt'
 import { useAuthStore } from './store/authStore'
 import { authService } from './shared/api/services/authService'
 import { tokenStore } from './shared/api/axios'
@@ -137,6 +138,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <VerificationPromptProvider>
         <ScrollToTop />
         <RouteMeta />
         <PlatformBootstrap />
@@ -243,6 +245,7 @@ function App() {
         </ErrorBoundary>
 
         <ToastContainer />
+        </VerificationPromptProvider>
       </BrowserRouter>
     </QueryClientProvider>
   )
