@@ -15,7 +15,7 @@ const statusVariant = {
 
 export default function OfferRevisionsPage() {
   const { offerId } = useParams()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const navigate = useNavigate()
 
@@ -44,7 +44,7 @@ export default function OfferRevisionsPage() {
         </button>
         <div>
           <h1 className="text-xl font-bold text-[#06245B]">
-            {isAr ? 'سجل مراجعات العرض' : 'Offer Revision History'}
+            {t('offerRevisions.offerRevisionHistory')}
           </h1>
           {offer && (
             <p className="text-sm text-[#64748B] mt-0.5">
@@ -57,7 +57,7 @@ export default function OfferRevisionsPage() {
       {!revisions || revisions.length === 0 ? (
         <Card>
           <div className="text-center py-8 text-[#64748B]">
-            {isAr ? 'لا توجد مراجعات بعد' : 'No revisions yet'}
+            {t('offerRevisions.noRevisionsYet')}
           </div>
         </Card>
       ) : (
@@ -82,11 +82,11 @@ export default function OfferRevisionsPage() {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-semibold text-[#06245B]">
-                            {isAr ? `المراجعة ${rev.revisionNumber}` : `Revision ${rev.revisionNumber}`}
+                            {t('offerRevisions.revisionRevisionnumber', { revisionNumber: rev.revisionNumber })}
                           </span>
                           {isLatest && (
                             <span className="text-xs bg-[#EAF4FF] text-[#1266D6] px-2 py-0.5 rounded font-medium">
-                              {isAr ? 'الحالية' : 'Current'}
+                              {t('offerRevisions.current')}
                             </span>
                           )}
                           <span className="text-xs font-mono text-[#64748B]">{rev.offerNumber}</span>
@@ -100,24 +100,24 @@ export default function OfferRevisionsPage() {
 
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                       <div>
-                        <p className="text-[#94A3B8] text-xs">{isAr ? 'المبلغ' : 'Total'}</p>
+                        <p className="text-[#94A3B8] text-xs">{t('offerRevisions.total')}</p>
                         <p className="font-bold text-[#06245B]">{formatCurrency(rev.totalAmount)}</p>
                       </div>
                       <div>
-                        <p className="text-[#94A3B8] text-xs">{isAr ? 'مهلة التسليم' : 'Lead Time'}</p>
+                        <p className="text-[#94A3B8] text-xs">{t('offerRevisions.leadTime')}</p>
                         <p className="font-medium text-[#1E293B]">{rev.deliveryLeadTimeDays}d</p>
                       </div>
                       <div>
-                        <p className="text-[#94A3B8] text-xs">{isAr ? 'الشحن' : 'Shipping'}</p>
+                        <p className="text-[#94A3B8] text-xs">{t('offerRevisions.shipping')}</p>
                         <p className="font-medium text-[#1E293B]">
-                          {rev.shippingIncluded ? (isAr ? 'مشمول' : 'Included') : (isAr ? 'غير مشمول' : 'Excluded')}
+                          {rev.shippingIncluded ? (t('myOffers.included')) : (t('myOffers.excluded'))}
                         </p>
                       </div>
                     </div>
 
                     {rev.changeSummary && (
                       <div className="mt-3 pt-3 border-t border-[rgba(6,36,91,0.06)]">
-                        <p className="text-xs text-[#64748B] mb-1">{isAr ? 'ملخص التغييرات:' : 'Change Summary:'}</p>
+                        <p className="text-xs text-[#64748B] mb-1">{t('offerRevisions.changeSummary')}</p>
                         <p className="text-sm text-[#475569]">{rev.changeSummary}</p>
                       </div>
                     )}

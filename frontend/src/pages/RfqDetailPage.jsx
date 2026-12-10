@@ -25,7 +25,7 @@ import OfferComparisonCard from '../components/offers/OfferComparisonCard'
 
 export default function RfqDetailPage() {
   const { rfqId } = useParams()
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -38,8 +38,7 @@ export default function RfqDetailPage() {
   const [rejectOfferId, setRejectOfferId] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
 
-  const errorText = (err, fallbackAr, fallbackEn) =>
-    err?.problem?.detail || (isAr ? fallbackAr : fallbackEn)
+  const errorText = (err, fallback) => err?.problem?.detail || fallback
 
   const { data: rfq, isLoading, error } = useQuery({
     queryKey: ['rfqs', rfqId],
@@ -70,55 +69,55 @@ export default function RfqDetailPage() {
   const publishMutation = useMutation({
     mutationFn: () => rfqService.publish(rfqId),
     onSuccess: () => {
-      toast.success(isAr ? 'تم نشر طلب السعر' : 'RFQ published successfully')
+      toast.success(t('rfqDetail.rfqPublishedSuccessfully'))
       invalidateRfq()
       setConfirmAction(null)
     },
-    onError: (err) => toast.error(errorText(err, 'تعذّر نشر طلب السعر', 'Failed to publish RFQ')),
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.failedToPublishRfq'))),
   })
 
   const closeMutation = useMutation({
     mutationFn: () => rfqService.close(rfqId),
     onSuccess: () => {
-      toast.success(isAr ? 'تم إغلاق طلب السعر' : 'RFQ closed')
+      toast.success(t('rfqDetail.rfqClosed'))
       invalidateRfq()
       setConfirmAction(null)
     },
-    onError: (err) => toast.error(errorText(err, 'تعذّر إغلاق طلب السعر', 'Failed to close RFQ')),
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.failedToCloseRfq'))),
   })
 
   const cancelMutation = useMutation({
     mutationFn: () => rfqService.cancel(rfqId),
     onSuccess: () => {
-      toast.success(isAr ? 'تم إلغاء طلب السعر' : 'RFQ cancelled')
+      toast.success(t('rfqDetail.rfqCancelled'))
       invalidateRfq()
       setConfirmAction(null)
     },
-    onError: (err) => toast.error(errorText(err, 'تعذّر إلغاء طلب السعر', 'Failed to cancel RFQ')),
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.failedToCancelRfq'))),
   })
 
   const acceptOfferMutation = useMutation({
     mutationFn: (offerId) => offerService.accept(offerId),
     onSuccess: (res) => {
-      toast.success(isAr ? 'تم قبول العرض وإنشاء الصفقة' : 'Offer accepted and deal created')
+      toast.success(t('rfqDetail.offerAcceptedAndDeal'))
       invalidateRfq()
       queryClient.invalidateQueries({ queryKey: ['offers'] })
       queryClient.invalidateQueries({ queryKey: ['deals'] })
       setAcceptOfferId(null)
       if (res?.dealId) navigate(`/deals/${res.dealId}`)
     },
-    onError: (err) => toast.error(errorText(err, 'تعذّر قبول العرض', 'Failed to accept offer')),
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.failedToAcceptOffer'))),
   })
 
   const rejectOfferMutation = useMutation({
     mutationFn: ({ offerId, reason }) => offerService.reject(offerId, reason),
     onSuccess: () => {
-      toast.success(isAr ? 'تم رفض العرض' : 'Offer rejected')
+      toast.success(t('rfqDetail.offerRejected'))
       queryClient.invalidateQueries({ queryKey: ['offers'] })
       setRejectOfferId(null)
       setRejectReason('')
     },
-    onError: (err) => toast.error(errorText(err, 'تعذّر رفض العرض', 'Failed to reject offer')),
+    onError: (err) => toast.error(errorText(err, t('rfqDetail.failedToRejectOffer'))),
   })
 
   if (isLoading) return <PageSpinner />
@@ -126,9 +125,9 @@ export default function RfqDetailPage() {
   if (error || !rfq) {
     return (
       <div className="text-center py-16">
-        <p className="text-[#EF4444] mb-4">{isAr ? 'طلب السعر غير موجود' : 'RFQ not found'}</p>
+        <p className="text-[#EF4444] mb-4">{t('rfqDetail.rfqNotFound')}</p>
         <Button variant="outline" onClick={() => navigate('/rfqs')}>
-          {isAr ? 'العودة' : 'Back to RFQs'}
+          {t('rfqDetail.backToRfqs')}
         </Button>
       </div>
     )
@@ -160,7 +159,7 @@ export default function RfqDetailPage() {
           <button
             onClick={() => navigate('/rfqs')}
             className="mt-1 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"
-            aria-label={isAr ? 'رجوع' : 'Back'}
+            aria-label={t('common.back')}
           >
             <ArrowLeft size={20} className="rtl:rotate-180" />
           </button>
@@ -174,22 +173,22 @@ export default function RfqDetailPage() {
               </Badge>
               {rfq.targetSupplierCompanyId && !isOwnerBuyer && (
                 <Badge variant="info">
-                  {isAr ? 'موجه إليك' : 'Sent directly to you'}
+                  {t('rfqDetail.sentDirectlyToYou')}
                 </Badge>
               )}
               {rfq.targetSupplierCompanyId && isOwnerBuyer && (
                 <Badge variant="purple">
-                  {isAr ? `موجه إلى: ${rfq.targetSupplierCompanyName || 'مورد محدد'}` : `Targeted: ${rfq.targetSupplierCompanyName || 'Selected Supplier'}`}
+                  {t('rfqDetail.targetedTo', { name: rfq.targetSupplierCompanyName || t('rfqDetail.selectedSupplier') })}
                 </Badge>
               )}
             </div>
             <h1 className="text-xl font-bold text-[#06245B] mt-1">{rfq.title}</h1>
             <p className="text-sm text-[#64748B] mt-0.5">
-              {isAr ? 'المشتري:' : 'Buyer:'}{' '}
+              {t('rfqDetail.buyer')}{' '}
               <Link to={`/buyers/${rfq.buyerCompanyId}`} className="hover:text-[#1266D6] hover:underline font-semibold">
                 {rfq.buyerCompanyName}
               </Link>
-              {rfq.publishedAtUtc && ` · ${isAr ? 'نُشر:' : 'Published:'} ${formatDate(rfq.publishedAtUtc)}`}
+              {rfq.publishedAtUtc && ` · ${t('rfqDetail.published')} ${formatDate(rfq.publishedAtUtc)}`}
             </p>
           </div>
         </div>
@@ -202,7 +201,7 @@ export default function RfqDetailPage() {
               icon={<Edit size={16} />}
               onClick={() => navigate(`/rfqs/${rfqId}/edit`)}
             >
-              {isAr ? 'تعديل' : 'Edit'}
+              {t('common.edit')}
             </Button>
           )}
           {canPublish && (
@@ -213,7 +212,7 @@ export default function RfqDetailPage() {
               onClick={() => setConfirmAction('publish')}
               loading={publishMutation.isPending}
             >
-              {isAr ? 'نشر' : 'Publish'}
+              {t('rfqDetail.publish')}
             </Button>
           )}
           {canClose && (
@@ -224,7 +223,7 @@ export default function RfqDetailPage() {
               onClick={() => setConfirmAction('close')}
               loading={closeMutation.isPending}
             >
-              {isAr ? 'إغلاق' : 'Close'}
+              {t('common.close')}
             </Button>
           )}
           {canCancel && (
@@ -235,7 +234,7 @@ export default function RfqDetailPage() {
               onClick={() => setConfirmAction('cancel')}
               loading={cancelMutation.isPending}
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t('common.cancel')}
             </Button>
           )}
           {/* Supplier submit offer button */}
@@ -245,7 +244,7 @@ export default function RfqDetailPage() {
               size="sm"
               onClick={() => navigate(`/rfqs/${rfqId}/submit-offer`)}
             >
-              {isAr ? 'تقديم عرض' : 'Submit Offer'}
+              {t('rfqDetail.submitOffer')}
             </Button>
           )}
         </div>
@@ -255,13 +254,13 @@ export default function RfqDetailPage() {
       <div className="grid md:grid-cols-2 gap-5">
         {/* Details */}
         <Card>
-          <CardHeader title={isAr ? 'تفاصيل الطلب' : 'Request Details'} />
+          <CardHeader title={t('rfqDetail.requestDetails')} />
           <dl className="space-y-3 text-sm">
             {categoryName && (
               <div className="flex items-start gap-2">
                 <FileText size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
                 <div>
-                  <dt className="text-[#64748B] text-xs">{isAr ? 'الفئة المستهدفة' : 'Target Category'}</dt>
+                  <dt className="text-[#64748B] text-xs">{t('rfqDetail.targetCategory')}</dt>
                   <dd className="font-medium text-[#1E293B]">{categoryName}</dd>
                 </div>
               </div>
@@ -269,7 +268,7 @@ export default function RfqDetailPage() {
             <div className="flex items-start gap-2">
               <MapPin size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
               <div>
-                <dt className="text-[#64748B] text-xs">{isAr ? 'عنوان التسليم' : 'Delivery Address'}</dt>
+                <dt className="text-[#64748B] text-xs">{t('rfqDetail.deliveryAddress')}</dt>
                 <dd className="font-medium text-[#1E293B]">
                   {[rfq.deliveryAddress, rfq.deliveryCity, govLabel(rfq.deliveryGovernorate)].filter(Boolean).join(', ')}
                 </dd>
@@ -278,7 +277,7 @@ export default function RfqDetailPage() {
             <div className="flex items-start gap-2">
               <Calendar size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
               <div>
-                <dt className="text-[#64748B] text-xs">{isAr ? 'تاريخ إغلاق العروض' : 'Closing Date'}</dt>
+                <dt className="text-[#64748B] text-xs">{t('rfqDetail.closingDate')}</dt>
                 <dd className="font-medium text-[#1E293B]">{formatDate(rfq.closingDateUtc)}</dd>
               </div>
             </div>
@@ -286,7 +285,7 @@ export default function RfqDetailPage() {
               <div className="flex items-start gap-2">
                 <Calendar size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
                 <div>
-                  <dt className="text-[#64748B] text-xs">{isAr ? 'تاريخ التسليم المطلوب' : 'Required Delivery Date'}</dt>
+                  <dt className="text-[#64748B] text-xs">{t('rfqDetail.requiredDeliveryDate')}</dt>
                   <dd className="font-medium text-[#1E293B]">{formatDate(rfq.requiredDeliveryDateUtc)}</dd>
                 </div>
               </div>
@@ -295,7 +294,7 @@ export default function RfqDetailPage() {
               <div className="flex items-start gap-2">
                 <Banknote size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
                 <div>
-                  <dt className="text-[#64748B] text-xs">{isAr ? 'الميزانية المستهدفة' : 'Target Budget'}</dt>
+                  <dt className="text-[#64748B] text-xs">{t('rfqDetail.targetBudget')}</dt>
                   <dd className="font-medium text-[#1E293B]">{formatCurrency(rfq.targetBudget)}</dd>
                 </div>
               </div>
@@ -304,13 +303,13 @@ export default function RfqDetailPage() {
               <div className="flex items-start gap-2 col-span-full bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
                 <Building2 size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
                 <div>
-                  <dt className="text-[#64748B] text-xs">{isAr ? 'المورد الموجه إليه الطلب' : 'Directly Targeted Supplier'}</dt>
+                  <dt className="text-[#64748B] text-xs">{t('rfqDetail.directlyTargetedSupplier')}</dt>
                   <dd className="font-semibold text-[#06245B]">
                     {rfq.targetSupplierCompanyName || rfq.targetSupplierCompanyId}
                     <span className="ms-2 text-xs font-normal text-slate-500">
                       {offers && offers.some((o) => o.supplierCompanyId === rfq.targetSupplierCompanyId)
-                        ? (isAr ? '· تم تقديم عرض من المورد' : '· Offer received from supplier')
-                        : (isAr ? '· بانتظار تقديم العرض' : '· Awaiting supplier proposal')}
+                        ? (t('rfqDetail.offerReceivedFromSupplier'))
+                        : (t('rfqDetail.awaitingSupplierProposal'))}
                     </span>
                   </dd>
                 </div>
@@ -320,9 +319,9 @@ export default function RfqDetailPage() {
               <div className="flex items-start gap-2 col-span-full bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
                 <CheckCircle size={15} className="text-[#1266D6] mt-0.5 shrink-0" />
                 <div>
-                  <dt className="text-[#64748B] text-xs">{isAr ? 'طلب حصري' : 'Exclusive Request'}</dt>
+                  <dt className="text-[#64748B] text-xs">{t('rfqDetail.exclusiveRequest')}</dt>
                   <dd className="font-semibold text-[#06245B]">
-                    {isAr ? 'هذا الطلب موجه خصيصاً إلى شركتكم مباشرة من المشتري.' : 'This RFQ was sent directly and exclusively to your company by the buyer.'}
+                    {t('rfqDetail.thisRfqWasSent')}
                   </dd>
                 </div>
               </div>
@@ -331,13 +330,13 @@ export default function RfqDetailPage() {
 
           {rfq.description && (
             <div className="mt-4 pt-4 border-t border-[rgba(6,36,91,0.06)]">
-              <p className="text-xs text-[#64748B] mb-1">{isAr ? 'الوصف' : 'Description'}</p>
+              <p className="text-xs text-[#64748B] mb-1">{t('rfqDetail.description')}</p>
               <p className="text-sm text-[#475569] whitespace-pre-wrap">{rfq.description}</p>
             </div>
           )}
           {rfq.notes && (
             <div className="mt-3">
-              <p className="text-xs text-[#64748B] mb-1">{isAr ? 'ملاحظات' : 'Notes'}</p>
+              <p className="text-xs text-[#64748B] mb-1">{t('shipmentPage.notes')}</p>
               <p className="text-sm text-[#475569] whitespace-pre-wrap">{rfq.notes}</p>
             </div>
           )}
@@ -346,7 +345,7 @@ export default function RfqDetailPage() {
         {/* Line items */}
         <Card>
           <CardHeader
-            title={isAr ? `بنود الطلب (${rfqItems.length})` : `Line Items (${rfqItems.length})`}
+            title={t('rfqDetail.lineItemsCount', { count: rfqItems.length })}
           />
           <div className="space-y-3">
             {rfqItems.map((item) => (
@@ -359,12 +358,12 @@ export default function RfqDetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-[#64748B] mt-2">
                   <div>
-                    <span className="text-[#94A3B8]">{isAr ? 'الكمية:' : 'Qty:'} </span>
+                    <span className="text-[#94A3B8]">{t('rfqDetail.qty')} </span>
                     <span className="text-[#1E293B] font-medium">{item.quantity} {item.unitCode}</span>
                   </div>
                   {item.targetPricePerUnit && (
                     <div>
-                      <span className="text-[#94A3B8]">{isAr ? 'السعر المستهدف:' : 'Target:'} </span>
+                      <span className="text-[#94A3B8]">{t('rfqDetail.target')} </span>
                       <span className="text-[#1E293B] font-medium">{formatCurrency(item.targetPricePerUnit)}</span>
                     </div>
                   )}
@@ -383,8 +382,8 @@ export default function RfqDetailPage() {
       {canSubmitOffers && !canManageRfqs && myOffer && (
         <Card>
           <CardHeader
-            title={isAr ? 'عرضي المقدّم' : 'My Submitted Offer'}
-            subtitle={isAr ? 'عرضك الحالي لهذا الطلب' : 'Your current offer for this RFQ'}
+            title={t('rfqDetail.mySubmittedOffer')}
+            subtitle={t('rfqDetail.yourCurrentOfferFor')}
           />
           <OfferComparisonCard offer={myOffer} />
           {myOffer.status === 'Submitted' && (
@@ -394,11 +393,11 @@ export default function RfqDetailPage() {
                 size="sm"
                 onClick={() => navigate(`/offers/${myOffer.id}/revise`)}
               >
-                {isAr ? 'مراجعة العرض' : 'Revise Offer'}
+                {t('rfqDetail.reviseOffer')}
               </Button>
               <Link to={`/offers/${myOffer.id}/revisions`}>
                 <Button variant="ghost" size="sm">
-                  {isAr ? 'سجل المراجعات' : 'Revision History'}
+                  {t('rfqDetail.revisionHistory')}
                 </Button>
               </Link>
             </div>
@@ -410,18 +409,18 @@ export default function RfqDetailPage() {
       {isOwnerBuyer && (
         <Card>
           <CardHeader
-            title={isAr ? 'العروض الواردة' : 'Incoming Offers'}
-            subtitle={isAr ? 'عروض الموردين لهذا الطلب' : 'Supplier offers for this RFQ'}
+            title={t('rfqDetail.incomingOffers')}
+            subtitle={t('rfqDetail.supplierOffersForThis')}
           />
           {offersLoading ? (
             <div className="text-center py-8 text-[#64748B] text-sm">
-              {isAr ? 'جاري التحميل...' : 'Loading offers...'}
+              {t('rfqDetail.loadingOffers')}
             </div>
           ) : !offers || offers.length === 0 ? (
             <div className="text-center py-8">
               <Package size={40} className="mx-auto text-[#CBD5E1] mb-3" />
               <p className="text-[#64748B] text-sm">
-                {isAr ? 'لا توجد عروض بعد' : 'No offers yet'}
+                {t('rfqDetail.noOffersYet')}
               </p>
             </div>
           ) : (
@@ -444,19 +443,17 @@ export default function RfqDetailPage() {
       <Modal
         open={confirmAction === 'publish'}
         onClose={() => setConfirmAction(null)}
-        title={isAr ? 'نشر طلب السعر' : 'Publish RFQ'}
+        title={t('rfqDetail.publishRfq')}
       >
         <p className="text-[#475569] mb-6">
-          {isAr
-            ? 'سيصبح طلب السعر مرئياً للموردين الموثّقين. هل أنت متأكد؟'
-            : 'This RFQ will become visible to approved suppliers. Are you sure?'}
+          {t('rfqDetail.thisRfqWillBecome')}
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmAction(null)} disabled={isMutating}>
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" onClick={() => publishMutation.mutate()} loading={publishMutation.isPending}>
-            {isAr ? 'نشر' : 'Publish'}
+            {t('rfqDetail.publish')}
           </Button>
         </div>
       </Modal>
@@ -465,19 +462,17 @@ export default function RfqDetailPage() {
       <Modal
         open={confirmAction === 'close'}
         onClose={() => setConfirmAction(null)}
-        title={isAr ? 'إغلاق طلب السعر' : 'Close RFQ'}
+        title={t('rfqDetail.closeRfq')}
       >
         <p className="text-[#475569] mb-6">
-          {isAr
-            ? 'سيتم إغلاق الطلب ولن يتمكن الموردون من تقديم عروض جديدة.'
-            : 'The RFQ will be closed and suppliers cannot submit new offers.'}
+          {t('rfqDetail.theRfqWillBe')}
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmAction(null)} disabled={isMutating}>
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button variant="secondary" onClick={() => closeMutation.mutate()} loading={closeMutation.isPending}>
-            {isAr ? 'إغلاق الطلب' : 'Close RFQ'}
+            {t('rfq.close')}
           </Button>
         </div>
       </Modal>
@@ -486,19 +481,17 @@ export default function RfqDetailPage() {
       <Modal
         open={confirmAction === 'cancel'}
         onClose={() => setConfirmAction(null)}
-        title={isAr ? 'إلغاء طلب السعر' : 'Cancel RFQ'}
+        title={t('rfqDetail.cancelRfq')}
       >
         <p className="text-[#475569] mb-6">
-          {isAr
-            ? 'هذا الإجراء لا يمكن التراجع عنه. سيتم رفض جميع العروض المقدمة.'
-            : 'This action cannot be undone. All submitted offers will be rejected.'}
+          {t('rfqDetail.thisActionCannotBe')}
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmAction(null)} disabled={isMutating}>
-            {isAr ? 'تراجع' : 'Go back'}
+            {t('rfqDetail.goBack')}
           </Button>
           <Button variant="danger" onClick={() => cancelMutation.mutate()} loading={cancelMutation.isPending}>
-            {isAr ? 'إلغاء الطلب' : 'Cancel RFQ'}
+            {t('rfq.cancel')}
           </Button>
         </div>
       </Modal>
@@ -507,12 +500,10 @@ export default function RfqDetailPage() {
       <Modal
         open={!!acceptOfferId}
         onClose={() => setAcceptOfferId(null)}
-        title={isAr ? 'قبول العرض' : 'Accept Offer'}
+        title={t('rfqDetail.acceptOffer')}
       >
         <p className="text-[#475569] mb-6">
-          {isAr
-            ? 'عند قبول هذا العرض سيتم إنشاء صفقة بانتظار تأكيد الطرفين (المشتري والمورد)، وسيتم رفض باقي العروض تلقائياً وإغلاق طلب السعر.'
-            : 'Accepting this offer will create a deal awaiting confirmation from both parties, automatically reject all other offers, and close the RFQ.'}
+          {t('rfqDetail.acceptingThisOfferWill')}
         </p>
         <div className="flex justify-end gap-3">
           <Button
@@ -520,14 +511,14 @@ export default function RfqDetailPage() {
             onClick={() => setAcceptOfferId(null)}
             disabled={acceptOfferMutation.isPending}
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="primary"
             onClick={() => acceptOfferId && acceptOfferMutation.mutate(acceptOfferId)}
             loading={acceptOfferMutation.isPending}
           >
-            {isAr ? 'قبول وإنشاء الصفقة' : 'Accept & Create Deal'}
+            {t('rfqDetail.acceptCreateDeal')}
           </Button>
         </div>
       </Modal>
@@ -536,16 +527,16 @@ export default function RfqDetailPage() {
       <Modal
         open={!!rejectOfferId}
         onClose={() => { setRejectOfferId(null); setRejectReason('') }}
-        title={isAr ? 'رفض العرض' : 'Reject Offer'}
+        title={t('rfqDetail.rejectOffer')}
       >
         <div className="space-y-4 mb-6">
           <p className="text-[#475569]">
-            {isAr ? 'يرجى تقديم سبب الرفض (اختياري).' : 'Please provide a reason for rejection (optional).'}
+            {t('rfqDetail.pleaseProvideAReason')}
           </p>
           <textarea
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            placeholder={isAr ? 'سبب الرفض...' : 'Rejection reason...'}
+            placeholder={t('rfqDetail.rejectionReason')}
             rows={3}
             className="w-full px-3 py-2 rounded-lg border border-[rgba(6,36,91,0.12)] text-sm
                        focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/10
@@ -558,7 +549,7 @@ export default function RfqDetailPage() {
             onClick={() => { setRejectOfferId(null); setRejectReason('') }}
             disabled={rejectOfferMutation.isPending}
           >
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('common.cancel')}
           </Button>
           <Button
             variant="danger"
@@ -568,7 +559,7 @@ export default function RfqDetailPage() {
             }
             loading={rejectOfferMutation.isPending}
           >
-            {isAr ? 'رفض العرض' : 'Reject Offer'}
+            {t('rfqDetail.rejectOffer')}
           </Button>
         </div>
       </Modal>

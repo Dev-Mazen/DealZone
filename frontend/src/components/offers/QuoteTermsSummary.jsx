@@ -8,7 +8,7 @@ export default function QuoteTermsSummary({ terms, className = '' }) {
   if (!terms) return null
 
   const scope = terms.deliveryScope
-  const govNames = (terms.deliveryGovernorates || []).map((g) => (isAr ? g.nameAr : g.nameEn)).join(isAr ? '، ' : ', ')
+  const govNames = (terms.deliveryGovernorates || []).map((g) => (isAr ? g.nameAr : g.nameEn)).join(t('common.listSeparator'))
   const deposit = terms.effectiveDepositPercent
   const depositText =
     deposit == null

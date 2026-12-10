@@ -36,14 +36,14 @@ import { statusMeta } from '../../utils/statusLabels'
 import { useFormat } from '../../hooks/useFormat'
 
 const statusOptions = [
-  { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  { value: 'Submitted', label: 'Submitted', labelAr: 'مقدّم' },
-  { value: 'UnderReview', label: 'Under Review', labelAr: 'قيد المراجعة' },
-  { value: 'Accepted', label: 'Accepted', labelAr: 'مقبول' },
-  { value: 'Rejected', label: 'Rejected', labelAr: 'مرفوض' },
-  { value: 'Superseded', label: 'Superseded', labelAr: 'تمت مراجعته' },
-  { value: 'Withdrawn', label: 'Withdrawn', labelAr: 'مسحوب' },
-  { value: 'Expired', label: 'Expired', labelAr: 'منتهي الصلاحية' },
+  { value: '', labelKey: 'rfqs.allStatuses' },
+  { value: 'Submitted', labelKey: 'myOffers.submitted' },
+  { value: 'UnderReview', labelKey: 'company.verification.underReview' },
+  { value: 'Accepted', labelKey: 'offer.status.accepted' },
+  { value: 'Rejected', labelKey: 'offer.status.rejected' },
+  { value: 'Superseded', labelKey: 'myOffers.superseded' },
+  { value: 'Withdrawn', labelKey: 'myOffers.withdrawn' },
+  { value: 'Expired', labelKey: 'offer.status.expired' },
 ]
 
 export default function MyOffersPage() {
@@ -149,7 +149,7 @@ export default function MyOffersPage() {
       }
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || err?.message || (isAr ? 'فشل قبول العرض' : 'Failed to accept offer'))
+      toast.error(err?.problem?.detail || err?.message || (tx('myOffers.failedToAcceptOffer')))
     },
   })
 
@@ -157,14 +157,14 @@ export default function MyOffersPage() {
   const rejectMutation = useMutation({
     mutationFn: () => offerService.reject(selectedOfferId, rejectReason || 'Commercial terms not accepted'),
     onSuccess: () => {
-      toast.success(isAr ? 'تم تسجيل رفض العرض' : 'Offer rejected')
+      toast.success(tx('myOffers.offerRejected'))
       queryClient.invalidateQueries({ queryKey: ['offers'] })
       setSelectedOfferId(null)
       setShowRejectInput(false)
       setRejectReason('')
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || err?.message || (isAr ? 'فشل رفض العرض' : 'Failed to reject offer'))
+      toast.error(err?.problem?.detail || err?.message || (tx('myOffers.failedToRejectOffer')))
     },
   })
 
@@ -172,14 +172,14 @@ export default function MyOffersPage() {
   const withdrawMutation = useMutation({
     mutationFn: () => offerService.withdraw(selectedOfferId, withdrawReason),
     onSuccess: () => {
-      toast.success(isAr ? 'تم سحب العرض التجاري بنجاح' : 'Offer withdrawn successfully')
+      toast.success(tx('myOffers.offerWithdrawnSuccessfully'))
       queryClient.invalidateQueries({ queryKey: ['offers'] })
       setSelectedOfferId(null)
       setShowWithdrawConfirm(false)
       setWithdrawReason('')
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || err?.message || (isAr ? 'فشل سحب العرض' : 'Failed to withdraw offer'))
+      toast.error(err?.problem?.detail || err?.message || (tx('myOffers.failedToWithdrawOffer')))
     },
   })
 
@@ -191,13 +191,13 @@ export default function MyOffersPage() {
           <AlertCircle size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'التحقق من الشركة مطلوب للوصول إلى العروض' : 'Company Verification Required'}
+          {tx('myOffers.companyVerificationRequired')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
           {tx('verification.gateBody')}
         </p>
         <Button as={Link} to="/onboarding/verification" variant="primary" size="md">
-          {isAr ? 'استكمال التحقق الآن' : 'Complete Verification'}
+          {tx('rfqs.completeVerification')}
         </Button>
       </div>
     )
@@ -213,21 +213,14 @@ export default function MyOffersPage() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">
               {activeTab === 'received'
-                ? isAr
-                  ? 'عروض الأسعار المستلمة من الموردين'
-                  : 'Incoming Supplier Quotations & Offers'
-                : isAr
-                ? 'عروضي المقدمة في السوق'
-                : 'My Submitted Quotes & Offers'}
+                ? tx('myOffers.incomingSupplierQuotationsOffers'): tx('myOffers.mySubmittedQuotesOffers')}
             </h1>
             <p className="text-sm text-slate-500 mt-1 max-w-xl">
               {activeTab === 'received'
                 ? isAr
                   ? tx('offers.received.subtitle')
                   : 'Compare supplier quotes, lead times, and payment terms to accept and close deals.'
-                : isAr
-                ? 'تابع حالة عروضك المقدمة، وقم بتعديل الأسعار للفوز بطلبات التوريد الصناعي.'
-                : 'Monitor your submitted offers and revise prices.'}
+                : tx('myOffers.monitorYourSubmittedOffers')}
             </p>
           </div>
 
@@ -248,7 +241,7 @@ export default function MyOffersPage() {
                   }`}
                 >
                   <Inbox size={15} />
-                  <span>{isAr ? 'عروض مستلمة (مشتري)' : 'Received (Buyer)'}</span>
+                  <span>{tx('myOffers.receivedBuyer')}</span>
                 </button>
               )}
 
@@ -266,7 +259,7 @@ export default function MyOffersPage() {
                   }`}
                 >
                   <Send size={15} />
-                  <span>{isAr ? 'عروضي المقدّمة (مورّد)' : 'Submitted (Supplier)'}</span>
+                  <span>{tx('myOffers.submittedSupplier')}</span>
                 </button>
               )}
             </div>
@@ -277,7 +270,7 @@ export default function MyOffersPage() {
         <div className="mt-6 pt-6 border-t border-slate-100 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-500">
-              {isAr ? 'تصفية حسب الحالة:' : 'Filter by Status:'}
+              {tx('myOffers.filterByStatus')}
             </span>
             <select
               value={statusFilter}
@@ -289,14 +282,14 @@ export default function MyOffersPage() {
             >
               {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {isAr ? opt.labelAr : opt.label}
+                  {tx(opt.labelKey)}
                 </option>
               ))}
             </select>
           </div>
 
           <span className="text-xs text-slate-400 font-mono">
-            {currentQuery.isLoading ? '...' : `${offerList.length} ${isAr ? 'عروض مسجلة' : 'offers listed'}`}
+            {currentQuery.isLoading ? '...' : `${offerList.length} ${tx('myOffers.offersListed')}`}
           </span>
         </div>
       </div>
@@ -309,13 +302,13 @@ export default function MyOffersPage() {
       {!currentQuery.isLoading && currentQuery.error && (
         <div className="bg-rose-50 border border-rose-200 rounded-3xl p-6 text-center">
           <p className="text-sm font-bold text-rose-800 mb-2">
-            {isAr ? 'حدث خطأ أثناء تحميل العروض' : 'Failed to load offers'}
+            {tx('myOffers.failedToLoadOffers')}
           </p>
           <p className="text-xs text-rose-600 mb-4">
             {currentQuery.error?.problem?.detail || currentQuery.error?.message}
           </p>
           <Button size="sm" variant="outline" onClick={() => currentQuery.refetch()}>
-            {isAr ? 'إعادة المحاولة' : 'Retry'}
+            {tx('myOffers.retry')}
           </Button>
         </div>
       )}
@@ -326,31 +319,14 @@ export default function MyOffersPage() {
             icon={Package}
             title={
               activeTab === 'submitted'
-                ? isAr
-                  ? 'لا توجد عروض مقدمة بعد'
-                  : 'No Submitted Offers Yet'
-                : isAr
-                ? 'لا توجد عروض أسعار مستلمة بعد'
-                : 'No Incoming Quotes Yet'
-            }
+                ? tx('myOffers.noSubmittedOffersYet'): tx('myOffers.noIncomingQuotesYet')}
             description={
               activeTab === 'submitted'
-                ? isAr
-                  ? 'استعرض طلبات عروض أسعار السوق المفتوحة وقدم عروضك التنافسية للعملاء الصناعيين.'
-                  : 'Explore open market RFQs and submit competitive pricing to buyers.'
-                : isAr
-                ? 'عندما تنشر طلبات الأسعار، ستظهر عروض الموردين الموثّقين هنا للمقارنة والترسية.'
-                : 'When you publish RFQs, quotes from verified suppliers will appear here for evaluation.'
-            }
+                ? tx('myOffers.exploreOpenMarketRfqs'): tx('myOffers.whenYouPublishRfqs')}
             action={
               <Button as={Link} to="/rfqs" variant="primary">
                 {activeTab === 'submitted'
-                  ? isAr
-                    ? 'تصفح طلبات الأسعار المفتوحة'
-                    : 'Explore Open RFQs'
-                  : isAr
-                  ? 'إدارة طلبات الأسعار'
-                  : 'Manage Your RFQs'}
+                  ? tx('myOffers.exploreOpenRfqs'): tx('myOffers.manageYourRfqs')}
               </Button>
             }
           />
@@ -404,7 +380,7 @@ export default function MyOffersPage() {
                   <div className="grid grid-cols-3 gap-2 py-3 my-3 border-y border-slate-100 text-xs">
                     <div>
                       <span className="text-slate-400 block mb-0.5">
-                        {isAr ? 'إجمالي القيمة' : 'Total Value'}
+                        {tx('myOffers.totalValue')}
                       </span>
                       <span className="font-extrabold text-[#06245B] text-sm">
                         {fmt.currency(offer.totalAmount, offer.currency)}
@@ -413,16 +389,16 @@ export default function MyOffersPage() {
 
                     <div>
                       <span className="text-slate-400 block mb-0.5">
-                        {isAr ? 'مدة التوريد' : 'Lead Time'}
+                        {tx('myOffers.leadTime')}
                       </span>
                       <span className="font-bold text-slate-700">
-                        {offer.deliveryLeadTimeDays} {isAr ? 'يوم' : 'days'}
+                        {offer.deliveryLeadTimeDays} {tx('myOffers.days')}
                       </span>
                     </div>
 
                     <div>
                       <span className="text-slate-400 block mb-0.5">
-                        {isAr ? 'صلاحية العرض' : 'Valid Until'}
+                        {tx('myOffers.validUntil2')}
                       </span>
                       <span className="font-bold text-slate-700">
                         {formatDate(offer.validityDateUtc)}
@@ -444,7 +420,7 @@ export default function MyOffersPage() {
                     <Link
                       to={`/rfqs/${offer.rfqId}`}
                       className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-[#06245B] transition-colors"
-                      title={isAr ? 'عرض طلب عرض السعر الأصلي' : 'View RFQ Details'}
+                      title={tx('myOffers.viewRfqDetails')}
                     >
                       <ExternalLink size={15} />
                     </Link>
@@ -455,10 +431,10 @@ export default function MyOffersPage() {
                         <Link
                           to={`/offers/${offer.id}/revise`}
                           className="px-2.5 py-1.5 rounded-xl bg-blue-50 text-[#1266D6] hover:bg-blue-100 font-bold transition-colors flex items-center gap-1"
-                          title={isAr ? 'تقديم عرض معدل' : 'Revise Offer'}
+                          title={tx('myOffers.reviseOffer2')}
                         >
                           <Edit3 size={13} />
-                          <span>{isAr ? 'تعديل السعر' : 'Revise'}</span>
+                          <span>{tx('myOffers.revise')}</span>
                         </Link>
                       )}
 
@@ -474,7 +450,7 @@ export default function MyOffersPage() {
                             setShowWithdrawConfirm(true)
                           }}
                         >
-                          {isAr ? 'سحب العرض' : 'Withdraw'}
+                          {tx('myOffers.withdraw')}
                         </Button>
                       )}
 
@@ -486,7 +462,7 @@ export default function MyOffersPage() {
                           variant="primary"
                           onClick={() => setSelectedOfferId(offer.id)}
                         >
-                          {isAr ? 'تقييم وترسية' : 'Evaluate & Accept'}
+                          {tx('myOffers.evaluateAccept')}
                         </Button>
                       )}
 
@@ -495,7 +471,7 @@ export default function MyOffersPage() {
                       variant="outline"
                       onClick={() => setSelectedOfferId(offer.id)}
                     >
-                      {isAr ? 'التفاصيل' : 'Details'}
+                      {tx('myOffers.details')}
                     </Button>
                   </div>
                 </div>
@@ -512,10 +488,10 @@ export default function MyOffersPage() {
                 disabled={pageNumber <= 1}
                 onClick={() => setPageNumber((p) => p - 1)}
               >
-                {isAr ? 'السابق' : 'Previous'}
+                {tx('common.previous')}
               </Button>
               <span className="text-xs text-slate-500 font-mono">
-                {isAr ? `${pageNumber} من ${totalPages}` : `${pageNumber} / ${totalPages}`}
+                {tx('myOffers.pagenumberTotalpages', { pageNumber, totalPages })}
               </span>
               <Button
                 variant="outline"
@@ -524,7 +500,7 @@ export default function MyOffersPage() {
                 disabled={pageNumber >= totalPages}
                 onClick={() => setPageNumber((p) => p + 1)}
               >
-                {isAr ? 'التالي' : 'Next'}
+                {tx('common.next')}
               </Button>
             </div>
           )}
@@ -545,10 +521,7 @@ export default function MyOffersPage() {
         title={
           offerDetail
             ? `${offerDetail.offerNumber} · ${offerDetail.supplierCompanyName}`
-            : isAr
-            ? 'تفاصيل العرض التجاري'
-            : 'Commercial Offer Details'
-        }
+            : tx('myOffers.commercialOfferDetails')}
         size="lg"
       >
         {offerDetail && (
@@ -556,25 +529,25 @@ export default function MyOffersPage() {
             {/* Snapshot */}
             <div className="bg-slate-50 p-4 rounded-3xl border border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 block mb-0.5">{isAr ? 'إجمالي القيمة' : 'Total Price'}</span>
+                <span className="text-slate-400 block mb-0.5">{tx('myOffers.totalPrice')}</span>
                 <span className="font-extrabold text-[#06245B] text-base">
                   {fmt.currency(offerDetail.totalAmount, offerDetail.currency)}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block mb-0.5">{isAr ? 'مدة التوريد' : 'Lead Time'}</span>
+                <span className="text-slate-400 block mb-0.5">{tx('myOffers.leadTime')}</span>
                 <span className="font-bold text-slate-800">
-                  {offerDetail.deliveryLeadTimeDays} {isAr ? 'يوم' : 'days'}
+                  {offerDetail.deliveryLeadTimeDays} {tx('myOffers.days')}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block mb-0.5">{isAr ? 'الشحن والتوصيل' : 'Shipping'}</span>
+                <span className="text-slate-400 block mb-0.5">{tx('myOffers.shipping')}</span>
                 <span className="font-bold text-slate-800">
-                  {offerDetail.shippingIncluded ? (isAr ? 'مشمول' : 'Included') : (isAr ? 'غير مشمول' : 'Excluded')}
+                  {offerDetail.shippingIncluded ? (tx('myOffers.included')) : (tx('myOffers.excluded'))}
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block mb-0.5">{isAr ? 'صالح حتى' : 'Valid Until'}</span>
+                <span className="text-slate-400 block mb-0.5">{tx('myOffers.validUntil')}</span>
                 <span className="font-bold text-slate-800">
                   {formatDate(offerDetail.validityDateUtc)}
                 </span>
@@ -584,16 +557,16 @@ export default function MyOffersPage() {
             {/* Line items quoted */}
             <div>
               <h4 className="font-bold text-[#06245B] text-sm mb-2">
-                {isAr ? 'بنود المواد والأسعار المسعرة' : 'Quoted Material Items'}
+                {tx('myOffers.quotedMaterialItems')}
               </h4>
               <div className="border border-slate-200 rounded-2xl overflow-hidden">
                 <table className="w-full text-xs text-start">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                     <tr>
-                      <th className="py-2.5 px-3">{isAr ? 'المادة' : 'Material'}</th>
-                      <th className="py-2.5 px-3 text-end">{isAr ? 'الكمية' : 'Qty'}</th>
-                      <th className="py-2.5 px-3 text-end">{isAr ? 'سعر الوحدة' : 'Unit Price'}</th>
-                      <th className="py-2.5 px-3 text-end">{isAr ? 'الإجمالي' : 'Total'}</th>
+                      <th className="py-2.5 px-3">{tx('catalog.material')}</th>
+                      <th className="py-2.5 px-3 text-end">{tx('quote.compare.qty')}</th>
+                      <th className="py-2.5 px-3 text-end">{tx('myOffers.unitPrice')}</th>
+                      <th className="py-2.5 px-3 text-end">{tx('po.card.total')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -622,13 +595,13 @@ export default function MyOffersPage() {
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-xs space-y-1.5">
                 {offerDetail.paymentTerms && (
                   <p>
-                    <strong className="text-slate-700">{isAr ? 'شروط السداد: ' : 'Payment Terms: '}</strong>
+                    <strong className="text-slate-700">{tx('myOffers.paymentTerms')}</strong>
                     <span className="text-slate-600">{offerDetail.paymentTerms}</span>
                   </p>
                 )}
                 {offerDetail.notes && (
                   <p>
-                    <strong className="text-slate-700">{isAr ? 'ملاحظات العرض: ' : 'Notes: '}</strong>
+                    <strong className="text-slate-700">{tx('myOffers.notes')}</strong>
                     <span className="text-slate-600">{offerDetail.notes}</span>
                   </p>
                 )}
@@ -639,13 +612,13 @@ export default function MyOffersPage() {
             {showRejectInput && (
               <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
                 <label className="block text-xs font-bold text-rose-800">
-                  {isAr ? 'سبب رفض العرض:' : 'Reason for rejection:'}
+                  {tx('myOffers.reasonForRejection')}
                 </label>
                 <input
                   type="text"
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder={isAr ? 'اكتب سبب الرفض...' : 'State reason for rejection...'}
+                  placeholder={tx('myOffers.stateReasonForRejection')}
                   className="w-full px-3 py-1.5 rounded-xl border border-rose-300 text-xs focus:outline-none bg-white text-slate-800"
                 />
               </div>
@@ -657,16 +630,14 @@ export default function MyOffersPage() {
                 <div className="flex items-center gap-2 text-amber-800 text-xs font-bold">
                   <AlertCircle size={15} />
                   <span>
-                    {isAr
-                      ? 'هل أنت متأكد من رغبتك في سحب هذا العرض؟ لا يمكن التراجع عن هذا الإجراء.'
-                      : 'Are you sure you want to withdraw this offer? This action cannot be undone.'}
+                    {tx('myOffers.areYouSureYou')}
                   </span>
                 </div>
                 <input
                   type="text"
                   value={withdrawReason}
                   onChange={(e) => setWithdrawReason(e.target.value)}
-                  placeholder={isAr ? 'سبب السحب (اختياري)...' : 'Reason for withdrawal (optional)...'}
+                  placeholder={tx('myOffers.reasonForWithdrawalOptional')}
                   className="w-full px-3 py-1.5 rounded-xl border border-amber-300 text-xs focus:outline-none bg-white text-slate-800"
                 />
               </div>
@@ -678,7 +649,7 @@ export default function MyOffersPage() {
                 to={`/rfqs/${offerDetail.rfqId}`}
                 className="text-xs font-semibold text-[#1266D6] hover:underline flex items-center gap-1"
               >
-                <span>{isAr ? 'الانتقال إلى طلب السعر (RFQ)' : 'Open RFQ Details'}</span>
+                <span>{tx('myOffers.openRfqDetails')}</span>
                 <ExternalLink size={13} />
               </Link>
 
@@ -694,7 +665,7 @@ export default function MyOffersPage() {
                           className="!text-rose-600 hover:!bg-rose-50"
                           onClick={() => setShowRejectInput(true)}
                         >
-                          {isAr ? 'رفض العرض' : 'Reject'}
+                          {tx('myOffers.reject')}
                         </Button>
                       ) : (
                         <Button
@@ -703,7 +674,7 @@ export default function MyOffersPage() {
                           onClick={() => rejectMutation.mutate()}
                           loading={rejectMutation.isPending}
                         >
-                          {isAr ? 'تأكيد الرفض' : 'Confirm Rejection'}
+                          {tx('myOffers.confirmRejection')}
                         </Button>
                       )}
 
@@ -714,7 +685,7 @@ export default function MyOffersPage() {
                         onClick={() => acceptMutation.mutate()}
                         loading={acceptMutation.isPending}
                       >
-                        {isAr ? 'قبول وترسية الصفقة' : 'Accept & Close Deal'}
+                        {tx('myOffers.acceptCloseDeal')}
                       </Button>
                     </>
                   )}
@@ -730,7 +701,7 @@ export default function MyOffersPage() {
                           className="!text-amber-700 hover:!bg-amber-50"
                           onClick={() => setShowWithdrawConfirm(true)}
                         >
-                          {isAr ? 'سحب العرض' : 'Withdraw Offer'}
+                          {tx('myOffers.withdrawOffer')}
                         </Button>
                       ) : (
                         <Button
@@ -739,7 +710,7 @@ export default function MyOffersPage() {
                           onClick={() => withdrawMutation.mutate()}
                           loading={withdrawMutation.isPending}
                         >
-                          {isAr ? 'تأكيد سحب العرض' : 'Confirm Withdrawal'}
+                          {tx('myOffers.confirmWithdrawal')}
                         </Button>
                       )}
 
@@ -750,7 +721,7 @@ export default function MyOffersPage() {
                         size="sm"
                         icon={<Edit3 size={15} />}
                       >
-                        {isAr ? 'تقديم مراجعة بسعر أقل' : 'Revise Offer'}
+                        {tx('myOffers.reviseOffer')}
                       </Button>
                     </>
                   )}
@@ -765,7 +736,7 @@ export default function MyOffersPage() {
                     setWithdrawReason('')
                   }}
                 >
-                  {isAr ? 'إغلاق' : 'Close'}
+                  {tx('common.close')}
                 </Button>
               </div>
             </div>

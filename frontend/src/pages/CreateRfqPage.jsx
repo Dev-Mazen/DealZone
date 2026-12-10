@@ -42,67 +42,62 @@ const emptyToUndefined = (v) =>
 const optionalPositive = (msg) =>
   z.preprocess(emptyToUndefined, z.coerce.number({ invalid_type_error: msg }).positive(msg).optional())
 
-const buildSchema = (isAr) => {
-  const t = (ar, en) => (isAr ? ar : en)
+const buildSchema = (t) => {
 
   const item = z.object({
-    categoryId: z.string().min(1, t('اختر الفئة', 'Select a category')),
+    categoryId: z.string().min(1, t('createRfq.selectACategory')),
     materialId: z.string().optional(),
-    materialName: z.string().min(2, t('اسم المادة مطلوب', 'Material name is required')),
-    specifications: z.string().min(5, t('اكتب المواصفات (5 أحرف على الأقل)', 'Add specifications (min 5 chars)')),
+    materialName: z.string().min(2, t('createRfq.materialNameIsRequired')),
+    specifications: z.string().min(5, t('createRfq.addSpecificationsMin5')),
     quantity: z.coerce
-      .number({ invalid_type_error: t('أدخل كمية رقمية', 'Enter a numeric quantity') })
-      .positive(t('الكمية يجب أن تكون أكبر من صفر', 'Quantity must be greater than 0')),
+      .number({ invalid_type_error: t('createRfq.enterANumericQuantity') })
+      .positive(t('createRfq.quantityMustBeGreater')),
     unitOfMeasureId: z.string().optional(),
     specValues: z.record(z.string(), z.string().nullish()).optional(),
-    targetPricePerUnit: optionalPositive(t('السعر يجب أن يكون أكبر من صفر', 'Price must be greater than 0')),
+    targetPricePerUnit: optionalPositive(t('createRfq.priceMustBeGreater')),
   })
 
   return z
     .object({
-      title: z.string().min(5, t('العنوان 5 أحرف على الأقل', 'Title must be at least 5 characters')),
-      deliveryGovernorate: z.string().min(1, t('اختر المحافظة', 'Select a governorate')),
+      title: z.string().min(5, t('createRfq.titleMustBeAt')),
+      deliveryGovernorate: z.string().min(1, t('createRfq.selectAGovernorate')),
       deliveryCity: z.string().optional(),
-      deliveryAddress: z.string().min(5, t('اكتب عنوان التسليم', 'Enter the delivery address')),
-      closingDateUtc: z.string().min(1, t('اختر تاريخ إغلاق العروض', 'Select a closing date')),
+      deliveryAddress: z.string().min(5, t('createRfq.enterTheDeliveryAddress')),
+      closingDateUtc: z.string().min(1, t('createRfq.selectAClosingDate')),
       requiredDeliveryDateUtc: z.string().optional(),
-      targetBudget: optionalPositive(t('الميزانية يجب أن تكون أكبر من صفر', 'Budget must be greater than 0')),
+      targetBudget: optionalPositive(t('createRfq.budgetMustBeGreater')),
       notes: z.string().optional(),
-      items: z.array(item).min(1, t('أضف بنداً واحداً على الأقل', 'Add at least one line item')),
+      items: z.array(item).min(1, t('createRfq.addAtLeastOne')),
     })
     .refine((d) => !d.requiredDeliveryDateUtc || !d.closingDateUtc || d.requiredDeliveryDateUtc >= d.closingDateUtc, {
       path: ['requiredDeliveryDateUtc'],
-      message: t('تاريخ التسليم يجب أن يكون بعد إغلاق العروض', 'Delivery date must be after the closing date'),
+      message: t('createRfq.deliveryDateMustBe'),
     })
 }
 
 /* ----------------------------- prefill ------------------------------- */
 
 // Everything prefilled goes into defaultValues once, so later re-renders never overwrite user edits.
-const buildDefaults = (prefilled, isAr) => {
-  const t = (ar, en) => (isAr ? ar : en)
+const buildDefaults = (prefilled, t) => {
   const matDisplay = prefilled?.materialName || prefilled?.materialCode || ''
   const supplier = prefilled?.targetSupplierName
 
   let title = ''
   if (matDisplay) {
     title = supplier
-      ? t(`طلب عرض سعر موجه إلى ${supplier}: ${matDisplay}`, `RFQ to ${supplier}: ${matDisplay}`)
-      : t(`طلب توريد: ${matDisplay}`, `RFQ: Supply of ${matDisplay}`)
+      ? t('createRfq.rfqToSupplierMatdisplay', { supplier, matDisplay })
+      : t('createRfq.rfqSupplyOfMatdisplay', { matDisplay })
   }
 
   const specifications =
     prefilled?.specifications ||
     (matDisplay
-      ? t(
-          `توريد ${matDisplay} مطابق للمواصفات القياسية مع شهادة الجودة.`,
-          `Supply of ${matDisplay} conforming to industry standards, with quality certificate.`
-        )
+      ? t('createRfq.supplyOfMatdisplayConforming', { matDisplay })
       : '')
 
   return {
     title,
-    notes: supplier ? t(`طلب موجه إلى المورد: ${supplier}`, `Targeted RFQ for supplier: ${supplier}`) : '',
+    notes: supplier ? t('createRfq.targetedRfqForSupplier', { supplier }) : '',
     deliveryGovernorate: prefilled?.governorate || '',
     deliveryCity: prefilled?.city || '',
     deliveryAddress: prefilled?.deliveryAddress || '',
@@ -138,7 +133,7 @@ function cleanSpecValues(item, templates, flatCategories) {
 }
 
 function LineItemRow({ index, canRemove, onRemove, categories, templates, units, isAr, register, errors, setValue, watch }) {
-  const t = (ar, en) => (isAr ? ar : en)
+  const { t } = useTranslation()
   const itemErrors = errors.items?.[index]
   const categoryId = watch(`items.${index}.categoryId`)
 
@@ -157,14 +152,14 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
   return (
     <div className="p-4 bg-[#F4F7FB] rounded-xl border border-[rgba(6,36,91,0.08)] space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-[#06245B]">{t(`البند ${index + 1}`, `Item ${index + 1}`)}</span>
+        <span className="text-sm font-semibold text-[#06245B]">{t('createRfq.itemIndex', { index: index + 1 })}</span>
         {canRemove && (
           <button
             type="button"
             onClick={onRemove}
             className="p-1.5 rounded-lg hover:bg-red-50 text-[#EF4444] transition-colors"
-            title={t('حذف', 'Remove')}
-            aria-label={t('حذف البند', 'Remove item')}
+            title={t('createRfq.remove')}
+            aria-label={t('createRfq.removeItem')}
           >
             <Trash2 size={16} />
           </button>
@@ -174,7 +169,7 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Category */}
         <div>
-          <label className={labelClass}>{t('الفئة', 'Category')} *</label>
+          <label className={labelClass}>{t('catalog.category')} *</label>
           <select
             {...categoryReg}
             onChange={(e) => {
@@ -187,7 +182,7 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
             }}
             className={selectClass}
           >
-            <option value="">{t('اختر الفئة', 'Select category')}</option>
+            <option value="">{t('createRfq.selectCategory')}</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {'—'.repeat(cat._depth)}
@@ -202,8 +197,8 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
         {/* Material: ONE field. Type freely, or pick a catalog suggestion. */}
         <div>
           <Input
-            label={`${t('المادة', 'Material')} *`}
-            placeholder={materialItems.length ? t('اكتب أو اختر من القائمة', 'Type or pick from the list') : t('اسم المادة', 'Material name')}
+            label={`${t('catalog.material')} *`}
+            placeholder={materialItems.length ? t('createRfq.typeOrPickFrom') : t('createRfq.materialName')}
             list={`materials-${index}`}
             autoComplete="off"
             {...materialReg}
@@ -227,15 +222,15 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
           inputMode="decimal"
           step="any"
           min="0"
-          label={`${t('الكمية', 'Quantity')} *`}
+          label={`${t('rfq.quantity')} *`}
           {...register(`items.${index}.quantity`)}
           error={itemErrors?.quantity?.message}
         />
 
         <div>
-          <label className={labelClass}>{t('وحدة القياس', 'Unit')}</label>
+          <label className={labelClass}>{t('createRfq.unit')}</label>
           <select {...register(`items.${index}.unitOfMeasureId`)} className={selectClass}>
-            <option value="">{t('اختر الوحدة', 'Select unit')}</option>
+            <option value="">{t('createRfq.selectUnit')}</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {isAr
@@ -251,7 +246,7 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
           inputMode="decimal"
           step="any"
           min="0"
-          label={t('السعر المستهدف للوحدة (اختياري)', 'Target unit price (optional)')}
+          label={t('createRfq.targetUnitPriceOptional')}
           {...register(`items.${index}.targetPricePerUnit`)}
           error={itemErrors?.targetPricePerUnit?.message}
         />
@@ -262,11 +257,11 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
 
       {/* Specifications */}
       <div>
-        <label className={labelClass}>{t('المواصفات', 'Specifications')} *</label>
+        <label className={labelClass}>{t('rfq.specifications')} *</label>
         <textarea
           {...register(`items.${index}.specifications`)}
           rows={3}
-          placeholder={t('الدرجة، المقاس، المعايير المطلوبة...', 'Grade, size, required standards...')}
+          placeholder={t('createRfq.gradeSizeRequiredStandards')}
           className={textareaClass}
         />
         {itemErrors?.specifications && <p className="text-[#EF4444] text-xs mt-1">{itemErrors.specifications.message}</p>}
@@ -278,9 +273,8 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
 /* -------------------------------- page ------------------------------- */
 
 export default function CreateRfqPage() {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const t = (ar, en) => (isAr ? ar : en)
   const { options: governorateOptions } = useGovernorates(isAr)
   const navigate = useNavigate()
   const location = useLocation()
@@ -317,7 +311,7 @@ export default function CreateRfqPage() {
 
   const isPrefilled = Boolean(prefilled?.materialName || prefilled?.materialCode || prefilled?.targetSupplierName)
 
-  const schema = useMemo(() => buildSchema(isAr), [isAr])
+  const schema = useMemo(() => buildSchema(t), [isAr])
 
   const {
     register,
@@ -329,7 +323,7 @@ export default function CreateRfqPage() {
   } = useForm({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: buildDefaults(prefilled, isAr),
+    defaultValues: buildDefaults(prefilled, t),
   })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
@@ -384,11 +378,11 @@ export default function CreateRfqPage() {
   const createMutation = useMutation({
     mutationFn: (data) => rfqService.create(data),
     onSuccess: (rfq) => {
-      toast.success(t('تم إنشاء طلب السعر', 'RFQ created'))
+      toast.success(t('createRfq.rfqCreated'))
       navigate(`/rfqs/${rfq.id}`)
     },
     onError: (err) => {
-      toast.error(err?.problem?.detail || t('تعذّر إنشاء الطلب', 'Could not create the RFQ'))
+      toast.error(err?.problem?.detail || t('createRfq.couldNotCreateThe'))
     },
   })
 
@@ -430,13 +424,10 @@ export default function CreateRfqPage() {
     return (
       <div className="text-center py-16">
         <p className="text-[#EF4444] mb-4 font-bold">
-          {t(
-            'الموردون لا يمكنهم إنشاء طلبات شراء. يمكنك تصفح طلبات الأسعار وتقديم عروضك.',
-            'Suppliers cannot create RFQs. You can browse open RFQs and submit offers.'
-          )}
+          {t('createRfq.suppliersCannotCreateRfqs')}
         </p>
         <Button variant="primary" onClick={() => navigate('/rfqs')}>
-          {t('تصفح طلبات الأسعار', 'Browse RFQs')}
+          {t('createRfq.browseRfqs')}
         </Button>
       </div>
     )
@@ -456,14 +447,14 @@ export default function CreateRfqPage() {
           type="button"
           onClick={() => navigate('/rfqs')}
           className="mt-1 p-2 rounded-lg hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"
-          aria-label={t('رجوع', 'Back')}
+          aria-label={t('common.back')}
         >
           <ArrowLeft size={20} className="rtl:rotate-180" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-[#06245B]">{t('طلب سعر جديد', 'New RFQ')}</h1>
+          <h1 className="text-2xl font-bold text-[#06245B]">{t('createRfq.newRfq')}</h1>
           <p className="text-sm text-[#64748B] mt-1">
-            {t('حدد ما تحتاجه واستقبل عروض الموردين.', 'Tell suppliers what you need and receive offers.')}
+            {t('createRfq.tellSuppliersWhatYou')}
           </p>
         </div>
       </div>
@@ -482,7 +473,7 @@ export default function CreateRfqPage() {
               )}
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">
                 <CheckCircle2 size={12} />
-                {t('معبأ تلقائياً', 'Pre-filled')}
+                {t('createRfq.preFilled')}
               </span>
               {prefilled.targetSupplierName && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#06245B] bg-white px-2 py-0.5 rounded-md border border-blue-200">
@@ -492,7 +483,7 @@ export default function CreateRfqPage() {
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              {t('راجع البيانات وعدّل أي حقل تريده.', 'Review the details and change anything you need.')}
+              {t('createRfq.reviewTheDetailsAnd')}
             </p>
           </div>
         </div>
@@ -501,19 +492,19 @@ export default function CreateRfqPage() {
       <form onSubmit={handleSubmit(submit(false))} className="space-y-6" noValidate>
         {/* Basics */}
         <Card>
-          <CardHeader title={t('الطلب', 'Request')} />
+          <CardHeader title={t('createRfq.request')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <Input
-                label={`${t('عنوان الطلب', 'Title')} *`}
-                placeholder={t('مثال: خام بولي إيثيلين للربع الرابع', 'e.g., Polyethylene raw material Q4')}
+                label={`${t('createRfq.title')} *`}
+                placeholder={t('createRfq.eGPolyethyleneRaw')}
                 {...register('title')}
                 error={errors.title?.message}
               />
             </div>
             <Input
               type="date"
-              label={`${t('آخر موعد لاستقبال العروض', 'Offers close on')} *`}
+              label={`${t('createRfq.offersCloseOn')} *`}
               min={minDate}
               {...register('closingDateUtc')}
               error={errors.closingDateUtc?.message}
@@ -523,12 +514,12 @@ export default function CreateRfqPage() {
 
         {/* Delivery */}
         <Card>
-          <CardHeader title={t('التسليم', 'Delivery')} />
+          <CardHeader title={t('createRfq.delivery')} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>{t('المحافظة', 'Governorate')} *</label>
+              <label className={labelClass}>{t('company.governorate')} *</label>
               <select {...register('deliveryGovernorate')} className={selectClass}>
-                <option value="">{t('اختر المحافظة', 'Select governorate')}</option>
+                <option value="">{t('createRfq.selectGovernorate')}</option>
                 {governorateOptions.map((g) => (
                   <option key={g.key} value={g.value}>
                     {g.label}
@@ -541,14 +532,14 @@ export default function CreateRfqPage() {
             </div>
 
             <Input
-              label={t('المدينة / المنطقة (اختياري)', 'City / area (optional)')}
+              label={t('createRfq.cityAreaOptional')}
               {...register('deliveryCity')}
             />
 
             <div className="md:col-span-2">
               <Input
-                label={`${t('عنوان التسليم', 'Delivery address')} *`}
-                placeholder={t('الشارع، الحي، أو بوابة المصنع', 'Street, district, or factory gate')}
+                label={`${t('rfq.deliveryAddress')} *`}
+                placeholder={t('createRfq.streetDistrictOrFactory')}
                 {...register('deliveryAddress')}
                 error={errors.deliveryAddress?.message}
               />
@@ -560,8 +551,8 @@ export default function CreateRfqPage() {
         <Card>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="font-semibold text-[#06245B]">{t('البنود', 'Items')}</h2>
-              <p className="text-sm text-[#64748B] mt-0.5">{t('أضف المواد المطلوبة', 'Add the materials you need')}</p>
+              <h2 className="font-semibold text-[#06245B]">{t('createRfq.items')}</h2>
+              <p className="text-sm text-[#64748B] mt-0.5">{t('createRfq.addTheMaterialsYou')}</p>
             </div>
             <Button
               type="button"
@@ -570,7 +561,7 @@ export default function CreateRfqPage() {
               icon={<Plus size={16} />}
               onClick={() => append({ categoryId: '', materialId: '', materialName: '', specifications: '', quantity: '', unitOfMeasureId: '', targetPricePerUnit: '' })}
             >
-              {t('إضافة بند', 'Add item')}
+              {t('createRfq.addItem')}
             </Button>
           </div>
 
@@ -605,13 +596,13 @@ export default function CreateRfqPage() {
         <Card>
           <details className="group" open={Boolean(prefilled?.targetSupplierName)}>
             <summary className="cursor-pointer select-none font-semibold text-[#06245B] list-none flex items-center justify-between">
-              <span>{t('خيارات إضافية (اختيارية)', 'More options (optional)')}</span>
-              <span className="text-xs text-[#64748B] group-open:hidden">{t('إظهار', 'Show')}</span>
+              <span>{t('createRfq.moreOptionsOptional')}</span>
+              <span className="text-xs text-[#64748B] group-open:hidden">{t('createRfq.show')}</span>
             </summary>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
               <Input
                 type="date"
-                label={t('تاريخ التسليم المطلوب', 'Required delivery date')}
+                label={t('createRfq.requiredDeliveryDate')}
                 min={minDate}
                 {...register('requiredDeliveryDateUtc')}
                 error={errors.requiredDeliveryDateUtc?.message}
@@ -621,16 +612,16 @@ export default function CreateRfqPage() {
                 inputMode="decimal"
                 step="any"
                 min="0"
-                label={t('الميزانية الإجمالية (جنيه)', 'Total budget (EGP)')}
+                label={t('createRfq.totalBudgetEgp')}
                 {...register('targetBudget')}
                 error={errors.targetBudget?.message}
               />
               <div className="md:col-span-2">
-                <label className={labelClass}>{t('ملاحظات للموردين', 'Notes for suppliers')}</label>
+                <label className={labelClass}>{t('createRfq.notesForSuppliers')}</label>
                 <textarea
                   {...register('notes')}
                   rows={3}
-                  placeholder={t('أي متطلبات خاصة...', 'Any special requirements...')}
+                  placeholder={t('createRfq.anySpecialRequirements')}
                   className={textareaClass}
                 />
               </div>
@@ -643,7 +634,7 @@ export default function CreateRfqPage() {
         {/* Actions: two explicit buttons instead of a checkbox */}
         <div className="sticky bottom-3 bg-white/95 backdrop-blur rounded-xl border border-[rgba(6,36,91,0.08)] shadow-lg p-4 flex flex-wrap items-center justify-end gap-3">
           <Button type="button" variant="ghost" onClick={() => navigate('/rfqs')} disabled={isPending}>
-            {t('إلغاء', 'Cancel')}
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -652,7 +643,7 @@ export default function CreateRfqPage() {
             loading={isPending && !publishingNow}
             disabled={isPending}
           >
-            {t('حفظ كمسودة', 'Save as draft')}
+            {t('createRfq.saveAsDraft')}
           </Button>
           <Button
             type="button"
@@ -661,7 +652,7 @@ export default function CreateRfqPage() {
             loading={publishingNow}
             disabled={isPending}
           >
-            {t('نشر الطلب', 'Publish RFQ')}
+            {t('rfq.publish')}
           </Button>
         </div>
       </form>

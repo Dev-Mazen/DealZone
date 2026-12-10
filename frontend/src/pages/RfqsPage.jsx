@@ -27,11 +27,11 @@ import { statusMeta } from '../utils/statusLabels'
 import { ROUTES } from '../constants/routes'
 
 const statusOptions = [
-  { value: '', label: 'All Statuses', labelAr: 'جميع الحالات' },
-  { value: 'Published', label: 'Published / Open for quotes', labelAr: 'منشور / مفتوح لعروض الأسعار' },
-  { value: 'Draft', label: 'Draft', labelAr: 'مسودة' },
-  { value: 'Closed', label: 'Closed', labelAr: 'مغلق' },
-  { value: 'Cancelled', label: 'Cancelled', labelAr: 'ملغي' },
+  { value: '', labelKey: 'rfqs.allStatuses' },
+  { value: 'Published', labelKey: 'rfqs.publishedOpenForQuotes' },
+  { value: 'Draft', labelKey: 'rfq.status.draft' },
+  { value: 'Closed', labelKey: 'rfq.status.closed' },
+  { value: 'Cancelled', labelKey: 'rfq.status.cancelled' },
 ]
 
 export default function RfqsPage() {
@@ -95,13 +95,13 @@ export default function RfqsPage() {
           <AlertCircle size={32} />
         </div>
         <h2 className="text-xl font-bold text-[#06245B] mb-2">
-          {isAr ? 'التحقق من الشركة مطلوب للوصول إلى طلبات الأسعار' : 'Company Verification Required'}
+          {tx('rfqs.companyVerificationRequired')}
         </h2>
         <p className="text-sm text-[#64748B] mb-6 leading-relaxed">
           {tx('verification.gateBody')}
         </p>
         <Button as={Link} to={ROUTES.VERIFICATION} variant="primary" size="md">
-          {isAr ? 'استكمال التحقق الآن' : 'Complete Verification'}
+          {tx('rfqs.completeVerification')}
         </Button>
       </div>
     )
@@ -118,12 +118,7 @@ export default function RfqsPage() {
             <div className="flex items-center gap-3 flex-wrap mb-2">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] tracking-tight">
                 {isSupplierView
-                  ? isAr
-                    ? 'طلبات الأسعار المفتوحة'
-                    : 'Open RFQs'
-                  : isAr
-                  ? 'إدارة طلبات الأسعار الخاصة بي'
-                  : 'My RFQs'}
+                  ? tx('rfqs.openRfqs'): tx('rfqs.myRfqs')}
               </h1>
 
               {/* Dual Capability View Toggle */}
@@ -141,7 +136,7 @@ export default function RfqsPage() {
                         : 'text-slate-600 hover:text-[#06245B]'
                     }`}
                   >
-                    {isAr ? '🛒 مشتري: طلباتي' : '🛒 Buyer: My RFQs'}
+                    {tx('rfqs.buyerMyRfqs')}
                   </button>
                   <button
                     type="button"
@@ -155,7 +150,7 @@ export default function RfqsPage() {
                         : 'text-slate-600 hover:text-[#06245B]'
                     }`}
                   >
-                    {isAr ? '🏭 مورد: طلبات الأسعار المفتوحة' : '🏭 Supplier: Open RFQs'}
+                    {tx('rfqs.supplierOpenRfqs')}
                   </button>
                 </div>
               )}
@@ -163,12 +158,7 @@ export default function RfqsPage() {
 
             <p className="text-sm text-slate-500 max-w-2xl">
               {isSupplierView
-                ? isAr
-                  ? 'استعرض طلبات الأسعار المفتوحة وقدّم عروض أسعارك.'
-                  : 'Explore active open RFQs and submit competitive quotes to win supply deals.'
-                : isAr
-                ? 'اطرح طلب أسعار، حدد الكميات والمواصفات، وقارن عروض الموردين الموثّقين.'
-                : 'Publish an RFQ, define quantities and specs, and compare quotes from verified suppliers.'}
+                ? tx('rfqs.exploreActiveOpenRfqs'): tx('rfqs.publishAnRfqDefine')}
             </p>
           </div>
 
@@ -182,7 +172,7 @@ export default function RfqsPage() {
               icon={<Plus size={18} />}
               className="shrink-0"
             >
-              {isAr ? 'طرح طلب سعر جديد' : 'Create New RFQ'}
+              {tx('rfqs.createNewRfq')}
             </Button>
           )}
         </div>
@@ -195,10 +185,7 @@ export default function RfqsPage() {
             <input
               type="search"
               placeholder={
-                isAr
-                  ? 'بحث برقم الطلب، اسم المادة، المحافظة، أو الشركة...'
-                  : 'Search by RFQ number, material, governorate, or company...'
-              }
+                tx('rfqs.searchByRfqNumber')}
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value)
@@ -223,7 +210,7 @@ export default function RfqsPage() {
             >
               {statusOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {isAr ? opt.labelAr : opt.label}
+                  {tx(opt.labelKey)}
                 </option>
               ))}
             </select>
@@ -269,26 +256,14 @@ export default function RfqsPage() {
             icon={FileText}
             title={
               isSupplierView
-                ? isAr
-                  ? 'لا توجد طلبات أسعار مفتوحة مطابقة لبحثك حالياً'
-                  : 'No Open RFQs Found'
-                : isAr
-                ? 'لم تقم بإنشاء أي طلبات أسعار بعد'
-                : 'No RFQs Created Yet'
-            }
+                ? tx('rfqs.noOpenRfqsFound'): tx('rfqs.noRfqsCreatedYet')}
             description={
               isSupplierView
-                ? isAr
-                  ? 'حاول تعديل شروط البحث لمتابعة طلبات الأسعار المتاحة.'
-                  : 'Try adjusting your search terms or check back soon for newly published RFQs.'
-                : isAr
-                ? 'ابدأ بطرح أول طلب سعر لتلقي عروض الأسعار التنافسية من كبرى المصانع والموردين في مصر.'
-                : 'Publish your first procurement RFQ to start receiving competitive quotes from verified suppliers.'
-            }
+                ? tx('rfqs.tryAdjustingYourSearch'): tx('rfqs.publishYourFirstProcurement')}
             action={
               canManageRfqs && !isSupplierView ? (
                 <Button as={Link} to={ROUTES.RFQ_CREATE} variant="primary">
-                  {isAr ? 'إنشاء أول طلب سعر' : 'Create Your First RFQ'}
+                  {tx('rfqs.createYourFirstRfq')}
                 </Button>
               ) : undefined
             }
@@ -344,7 +319,7 @@ export default function RfqsPage() {
                       <div className="flex items-center gap-2">
                         <Clock size={14} className="text-amber-600 shrink-0" />
                         <span>
-                          {isAr ? 'ينتهي في: ' : 'Closes: '}
+                          {tx('rfqs.closes')}
                           <strong>{formatDate(rfq.closingDateUtc)}</strong>
                         </span>
                       </div>
@@ -352,7 +327,7 @@ export default function RfqsPage() {
                       <div className="flex items-center gap-2">
                         <Building2 size={14} className="text-slate-400 shrink-0" />
                         <span className="truncate">
-                          {isAr ? 'المشتري: ' : 'Buyer: '}
+                          {tx('rfqs.buyer')}
                           <strong className="text-slate-700">{rfq.buyerCompanyName}</strong>
                         </span>
                       </div>
@@ -364,7 +339,7 @@ export default function RfqsPage() {
                         <div>
                           <span className="text-[11px] font-semibold text-emerald-800 block flex items-center gap-1">
                             <TrendingDown size={13} />
-                            <span>{isAr ? 'أدنى سعر مسجل حالياً' : 'Current Lowest Bid'}</span>
+                            <span>{tx('rfqs.currentLowestBid')}</span>
                           </span>
                           <span className="text-base font-extrabold text-emerald-900">
                             {formatCurrency(rfq.currentLowestUnitPrice)}
@@ -376,20 +351,20 @@ export default function RfqsPage() {
 
                         <div className="text-end">
                           <span className="text-[10px] font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
-                            {rfq.offersCount} {isAr ? 'عروض مقدمة' : 'bids'}
+                            {rfq.offersCount} {tx('rfqs.bids')}
                           </span>
                         </div>
                       </div>
                     ) : !isSupplierView && (
                       <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between mb-4 text-xs">
                         <span className="text-slate-500">
-                          {isAr ? 'عروض الأسعار المستلمة: ' : 'Quotes Received: '}
+                          {tx('rfqs.quotesReceived')}
                           <strong className="text-[#06245B] font-bold">{rfq.offersCount ?? 0}</strong>
                         </span>
 
                         {rfq.lowestBidAmount && (
                           <span className="font-bold text-[#1266D6]">
-                            {isAr ? 'أفضل عرض: ' : 'Best: '}
+                            {tx('rfqs.best')}
                             {formatCurrency(rfq.lowestBidAmount)}
                           </span>
                         )}
@@ -400,7 +375,7 @@ export default function RfqsPage() {
                   {/* Card Bottom CTA */}
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-xs text-slate-400">
-                      {rfq.itemCount} {isAr ? 'أصناف مطلوبة' : 'line items'}
+                      {rfq.itemCount} {tx('rfqs.lineItems')}
                     </span>
 
                     {isSupplierView ? (
@@ -413,7 +388,7 @@ export default function RfqsPage() {
                           navigate(`/rfqs/${rfq.id}/submit-offer`)
                         }}
                       >
-                        {isAr ? 'تقديم عرض أسعار' : 'Submit Offer'}
+                        {tx('rfqs.submitOffer')}
                       </Button>
                     ) : (
                       <Button
@@ -425,7 +400,7 @@ export default function RfqsPage() {
                           navigate(ROUTES.RFQ_DETAIL(rfq.id))
                         }}
                       >
-                        {isAr ? 'إدارة الطلب' : 'Manage RFQ'}
+                        {tx('rfqs.manageRfq')}
                       </Button>
                     )}
                   </div>
@@ -438,9 +413,7 @@ export default function RfqsPage() {
           {apiData && apiData.totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 pt-4">
               <p className="text-xs text-slate-500">
-                {isAr
-                  ? `عرض صفحة ${apiData.pageNumber} من ${apiData.totalPages} (${apiData.totalCount} طلب إجمالي)`
-                  : `Showing page ${apiData.pageNumber} of ${apiData.totalPages} (${apiData.totalCount} total RFQs)`}
+                {tx('rfqs.showingPagePagenumberOf', { pageNumber: apiData.pageNumber, totalPages: apiData.totalPages, totalCount: apiData.totalCount })}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -450,7 +423,7 @@ export default function RfqsPage() {
                   disabled={apiData.pageNumber <= 1}
                   onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
                 >
-                  {isAr ? 'السابق' : 'Previous'}
+                  {tx('common.previous')}
                 </Button>
                 <Button
                   variant="outline"
@@ -459,7 +432,7 @@ export default function RfqsPage() {
                   disabled={apiData.pageNumber >= apiData.totalPages}
                   onClick={() => setPageNumber((p) => p + 1)}
                 >
-                  {isAr ? 'التالي' : 'Next'}
+                  {tx('common.next')}
                 </Button>
               </div>
             </div>

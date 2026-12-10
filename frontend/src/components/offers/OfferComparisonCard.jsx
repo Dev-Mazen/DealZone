@@ -33,7 +33,7 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
   const terms = offer.terms
   const s = offer.supplier
   const meta = statusMeta('offer', offer.status, isAr)
-  const area = [s?.city ?? offer.supplierCity, govLabel(s?.governorate ?? offer.supplierGovernorate)].filter(Boolean).join(isAr ? '، ' : ', ')
+  const area = [s?.city ?? offer.supplierCity, govLabel(s?.governorate ?? offer.supplierGovernorate)].filter(Boolean).join(t('common.listSeparator'))
   const verification = !s?.isVerified
     ? t('quote.compare.notVerified')
     : s.verificationLevel
