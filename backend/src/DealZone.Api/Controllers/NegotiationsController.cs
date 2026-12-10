@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Api.Infrastructure;
 using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
@@ -27,6 +29,7 @@ public class NegotiationsController : ApiControllerBase
     [RequireFeature(FeatureFlagNames.ProductNegotiation)]
     [HttpPost]
     [Authorize(Policy = "BuyerProcurement")]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<IActionResult> Create(
         [FromBody] CreateProductNegotiationRequest request,
         CancellationToken cancellationToken)

@@ -1,3 +1,5 @@
+using DealZone.Api.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Validation;
@@ -30,6 +32,7 @@ public class VerificationController : ApiControllerBase
     [Authorize(Policy = "CompanyAdmin")]
     [HttpPost("verification-documents")]
     [HttpPost("verification/documents")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<IActionResult> UploadDocument(

@@ -73,9 +73,9 @@ app.UseCors(CorsOptions.PolicyName);
 
 app.UseHttpsRedirection();
 
-app.UseRateLimiter();
-
+// Authentication first, so the limiter can tell one signed-in user from another (P2 S-02).
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 // Health checks

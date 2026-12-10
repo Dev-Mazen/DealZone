@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Api.Infrastructure;
 using DealZone.Application.Common.Features;
 using DealZone.Application.Catalog.DTOs;
@@ -31,6 +33,7 @@ public class CatalogController : ApiControllerBase
     /// Get hierarchical raw material categories.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories(
         [FromQuery] bool? marketplaceOnly,
@@ -48,6 +51,7 @@ public class CatalogController : ApiControllerBase
     /// Spec templates for the RFQ form. Open sectors only: a closed sector shows no template.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("sector-templates")]
     public async Task<IActionResult> GetSectorTemplates(
         [FromServices] DealZone.Application.Rfqs.DTOs.ISectorSpecTemplateService templates,
@@ -58,6 +62,7 @@ public class CatalogController : ApiControllerBase
     /// Get raw material category by ID.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("categories/{id:guid}")]
     public async Task<IActionResult> GetCategoryById(Guid id, CancellationToken cancellationToken)
     {
@@ -69,6 +74,7 @@ public class CatalogController : ApiControllerBase
     /// Search, filter, and paginate industrial raw materials.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("materials")]
     public async Task<IActionResult> GetMaterials(
         [FromQuery] CatalogMaterialFilter filter,
@@ -82,6 +88,7 @@ public class CatalogController : ApiControllerBase
     /// Get material definition by ID.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("materials/{id:guid}")]
     public async Task<IActionResult> GetMaterialById(Guid id, CancellationToken cancellationToken)
     {
@@ -93,6 +100,7 @@ public class CatalogController : ApiControllerBase
     /// Get active standard units of measure (ton, kg, liter, meter, piece, etc.).
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("units")]
     public async Task<IActionResult> GetUnits(CancellationToken cancellationToken)
     {
@@ -104,6 +112,7 @@ public class CatalogController : ApiControllerBase
     /// Get unit of measure by ID.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("units/{id:guid}")]
     public async Task<IActionResult> GetUnitById(Guid id, CancellationToken cancellationToken)
     {
@@ -136,6 +145,7 @@ public class CatalogController : ApiControllerBase
     /// Restricted to the three official marketplace categories (Textiles, Food, Metals).
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpGet("products")]
     public async Task<IActionResult> GetProducts(
@@ -150,6 +160,7 @@ public class CatalogController : ApiControllerBase
     /// Get details of an eligible catalog product.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [RequireFeature(FeatureFlagNames.ProductCatalog)]
     [HttpGet("products/{id:guid}")]
     public async Task<IActionResult> GetProductById(Guid id, CancellationToken cancellationToken)

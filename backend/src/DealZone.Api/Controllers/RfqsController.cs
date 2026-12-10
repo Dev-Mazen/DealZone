@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Validation;
 using DealZone.Application.Rfqs.DTOs;
@@ -30,6 +32,7 @@ public class RfqsController : ApiControllerBase
     /// </summary>
     [HttpPost]
     [Authorize(Policy = "BuyerProcurement")]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<IActionResult> CreateRfq(
         [FromBody] CreateRfqRequest request,
         [FromServices] IValidator<CreateRfqRequest> validator,

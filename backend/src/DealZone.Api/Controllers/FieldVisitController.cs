@@ -1,3 +1,5 @@
+using DealZone.Api.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Companies.DTOs;
@@ -37,6 +39,7 @@ public class FieldVisitController : ApiControllerBase
 
     /// <summary>Upload the shop photo (JPG or PNG, max 5 MB).</summary>
     [HttpPost("photo")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]

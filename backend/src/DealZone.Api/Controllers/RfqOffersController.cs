@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Validation;
 using DealZone.Application.Offers.DTOs;
@@ -28,6 +30,7 @@ public class RfqOffersController : ApiControllerBase
     /// </summary>
     [HttpPost]
     [Authorize(Policy = "SupplierSales")]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<IActionResult> SubmitOffer(
         Guid rfqId,
         [FromBody] CreateOfferRequest request,

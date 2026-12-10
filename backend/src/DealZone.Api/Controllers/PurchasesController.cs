@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Api.Infrastructure;
 using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
@@ -34,6 +36,7 @@ public class PurchasesController : ApiControllerBase
     /// </summary>
     [RequireFeature(FeatureFlagNames.DirectPurchase)]
     [HttpPost("direct")]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     [Authorize(Policy = "BuyerProcurement")]
     [ProducesResponseType(typeof(DirectPurchaseResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

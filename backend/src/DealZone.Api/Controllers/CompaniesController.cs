@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Common.Validation;
 using DealZone.Application.Companies.DTOs;
@@ -103,6 +105,7 @@ public class CompaniesController : ApiControllerBase
     // ─── Phase B: Supplier Directory & Public Company Profile ────────────────
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("")]
     public async Task<IActionResult> GetPublicSuppliers(
         [FromQuery] CompanyDirectoryFilter filter,
@@ -117,12 +120,14 @@ public class CompaniesController : ApiControllerBase
     /// Off-scope sectors are included only when the OffScopeSupplierSectors flag is ON.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("industry-sectors")]
     [ProducesResponseType(typeof(IReadOnlyList<IndustrySectorResponse>), StatusCodes.Status200OK)]
     public IActionResult GetIndustrySectors([FromServices] IIndustrySectorCatalog sectorCatalog)
         => Ok(sectorCatalog.GetVisible());
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicRead)]
     [HttpGet("{companyId:guid}")]
     [HttpGet("{companyId:guid}/profile")]
     public async Task<IActionResult> GetPublicCompanyProfile(

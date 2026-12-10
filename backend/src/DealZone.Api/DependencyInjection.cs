@@ -170,6 +170,28 @@ public static class ApiServiceRegistration
                 });
             });
 
+            // P2 S-02: a broad net per user / IP, and tighter policies for uploads, writes and public reads. All numbers are settings.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+                RateLimitPolicies.Global(httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value, httpContext));
+
+            options.AddPolicy(RateLimitPolicies.Upload, httpContext =>
+            {
+                var opt = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
+                return RateLimitPolicies.Partition(opt, RateLimitPolicies.Upload, RateLimitPolicies.UserOrIp(httpContext), opt.UploadPermitLimit);
+            });
+
+            options.AddPolicy(RateLimitPolicies.Write, httpContext =>
+            {
+                var opt = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
+                return RateLimitPolicies.Partition(opt, RateLimitPolicies.Write, RateLimitPolicies.UserOrIp(httpContext), opt.WritePermitLimit);
+            });
+
+            options.AddPolicy(RateLimitPolicies.PublicRead, httpContext =>
+            {
+                var opt = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
+                return RateLimitPolicies.Partition(opt, RateLimitPolicies.PublicRead, GetClientIpAddress(httpContext), opt.PublicReadPermitLimit);
+            });
+
             options.AddPolicy(RateLimitPolicies.ShippingWebhook, httpContext =>
                 RateLimitPolicies.Webhook(
                     httpContext.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value,

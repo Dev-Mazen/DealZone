@@ -1,3 +1,5 @@
+using DealZone.Api.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Globalization;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Common.Interfaces;
@@ -34,6 +36,7 @@ public class PaymentReceiptsController : ApiControllerBase
 
     /// <summary>Buyer uploads a deposit or balance receipt (JPG, PNG or PDF, max 5 MB).</summary>
     [HttpPost("receipts")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]

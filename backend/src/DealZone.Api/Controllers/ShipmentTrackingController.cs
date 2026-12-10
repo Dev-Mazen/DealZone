@@ -36,6 +36,7 @@ public class ShipmentTrackingController : ApiControllerBase
 
     /// <summary>One-tap status change (with driver details on OutForDelivery, an optional goods photo and live link).</summary>
     [HttpPost("/api/v1/shipments/{shipmentId:guid}/tracking-events")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]

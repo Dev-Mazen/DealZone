@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using DealZone.Api.Options;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Deals.DTOs;
 using DealZone.Domain.Deals;
@@ -166,6 +168,7 @@ public class DealsController : ApiControllerBase
     /// <summary>Either party adds an evidence file (JPG, PNG or PDF, same limit as receipts) with an optional note.</summary>
     [Authorize(Policy = "VerifiedCompany")]
     [HttpPost("{id:guid}/disputes/{disputeId:guid}/evidence")]
+    [EnableRateLimiting(RateLimitPolicies.Upload)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
