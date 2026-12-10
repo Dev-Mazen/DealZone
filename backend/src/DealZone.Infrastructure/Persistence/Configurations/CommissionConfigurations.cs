@@ -14,6 +14,8 @@ public class CommissionSettingConfiguration : IEntityTypeConfiguration<Commissio
         builder.Property(x => x.RatePercent).HasPrecision(5, 2);
         builder.Property(x => x.MinAmount).HasPrecision(18, 2);
         builder.Property(x => x.MaxAmount).HasPrecision(18, 2);
+        builder.Property(x => x.VatRegistered).HasDefaultValue(false);
+        builder.Property(x => x.VatRatePercent).HasPrecision(5, 2);
     }
 }
 

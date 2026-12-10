@@ -18,22 +18,27 @@ public class CommissionSettingsProvider : ICommissionSettingsProvider
 {
     private readonly DealZoneDbContext _db;
     private readonly CommissionSettings _config;
+    private readonly PricingSettings _pricing;
 
-    public CommissionSettingsProvider(DealZoneDbContext db, IOptions<CommissionSettings> config)
+    public CommissionSettingsProvider(DealZoneDbContext db, IOptions<CommissionSettings> config, IOptions<PricingSettings>? pricing = null)
     {
         _db = db;
         _config = config.Value;
+        _pricing = pricing?.Value ?? new PricingSettings();
     }
 
     public async Task<CommissionValues> GetEffectiveAsync(CancellationToken cancellationToken = default)
     {
+        var defaultVat = _pricing.VatRate * 100m;
         var row = await _db.CommissionSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
         if (row is not null)
-            return new CommissionValues(row.RatePercent, row.MinAmount, row.MaxAmount, row.FreeDeals, CommissionSource.Table);
+            return new CommissionValues(row.RatePercent, row.MinAmount, row.MaxAmount, row.FreeDeals, CommissionSource.Table,
+                row.CommissionEnabled, row.VatRegistered, row.VatRatePercent ?? _config.VatRatePercent ?? defaultVat);
 
         var any = _config.RatePercent.HasValue || _config.MinAmount.HasValue || _config.MaxAmount.HasValue || _config.FreeDeals.HasValue;
         return new CommissionValues(_config.RatePercent, _config.MinAmount, _config.MaxAmount, _config.FreeDeals,
-            any ? CommissionSource.Config : CommissionSource.None);
+            any ? CommissionSource.Config : CommissionSource.None,
+            null, _config.VatRegistered, _config.VatRatePercent ?? defaultVat);
     }
 }
 
@@ -62,7 +67,8 @@ public class CommissionAdminService : ICommissionAdminService
         var v = await _provider.GetEffectiveAsync(cancellationToken);
         var updated = await _db.CommissionSettings.AsNoTracking().Select(x => x.UpdatedAtUtc).FirstOrDefaultAsync(cancellationToken);
         return new CommissionSettingsResponse(v.RatePercent, v.MinAmount, v.MaxAmount, v.FreeDeals, v.Source,
-            _features.IsEnabled(FeatureFlagNames.Commission), updated);
+            v.IsEnabled(_features.IsEnabled(FeatureFlagNames.Commission)), updated,
+            v.EnabledOverride, v.VatRegistered, v.VatRatePercent);
     }
 
     public async Task<CommissionSettingsResponse> UpdateAsync(UpdateCommissionSettingsRequest r, CancellationToken cancellationToken = default)
@@ -80,6 +86,9 @@ public class CommissionAdminService : ICommissionAdminService
         row.MinAmount = r.MinAmount;
         row.MaxAmount = r.MaxAmount;
         row.FreeDeals = r.FreeDeals;
+        row.CommissionEnabled = r.CommissionEnabled;
+        row.VatRegistered = r.VatRegistered;
+        row.VatRatePercent = r.VatRatePercent;
         row.UpdatedAtUtc = now;
         row.UpdatedByUserId = _currentUser.Id;
 
@@ -87,8 +96,10 @@ public class CommissionAdminService : ICommissionAdminService
         {
             ChangedByUserId = _currentUser.Id,
             ChangedAtUtc = now,
-            BeforeJson = Serialize(before.RatePercent, before.MinAmount, before.MaxAmount, before.FreeDeals),
-            AfterJson = Serialize(r.RatePercent, r.MinAmount, r.MaxAmount, r.FreeDeals),
+            BeforeJson = Serialize(before.RatePercent, before.MinAmount, before.MaxAmount, before.FreeDeals,
+                before.EnabledOverride, before.VatRegistered, before.VatRatePercent),
+            AfterJson = Serialize(r.RatePercent, r.MinAmount, r.MaxAmount, r.FreeDeals,
+                r.CommissionEnabled, r.VatRegistered, r.VatRatePercent ?? before.VatRatePercent),
         });
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Commission settings changed by admin {AdminId}", _currentUser.Id);
@@ -102,8 +113,12 @@ public class CommissionAdminService : ICommissionAdminService
             .Select(a => new CommissionAuditRow(a.Id, a.ChangedByUserId, a.ChangedAtUtc, a.BeforeJson, a.AfterJson))
             .ToListAsync(cancellationToken);
 
-    private static string Serialize(decimal? rate, decimal? min, decimal? max, int? free) =>
-        JsonSerializer.Serialize(new { ratePercent = rate, minAmount = min, maxAmount = max, freeDeals = free });
+    private static string Serialize(decimal? rate, decimal? min, decimal? max, int? free, bool? enabled, bool vatRegistered, decimal? vatRate) =>
+        JsonSerializer.Serialize(new
+        {
+            ratePercent = rate, minAmount = min, maxAmount = max, freeDeals = free,
+            commissionEnabled = enabled, vatRegistered, vatRatePercent = vatRate,
+        });
 
     private static void Validate(UpdateCommissionSettingsRequest r)
     {
@@ -117,6 +132,8 @@ public class CommissionAdminService : ICommissionAdminService
             throw new ValidationException(nameof(r.MinAmount), "The minimum must not exceed the maximum.", ErrorCodes.CommissionMinGreaterThanMax);
         if (r.FreeDeals is < 0)
             throw new ValidationException(nameof(r.FreeDeals), "Free deals cannot be negative.", ErrorCodes.CommissionFreeDealsInvalid);
+        if (r.VatRatePercent is { } vat && (vat < 0 || vat > 100 || decimal.Round(vat, 2) != vat))
+            throw new ValidationException(nameof(r.VatRatePercent), "The VAT rate must be between 0 and 100 (2 decimals at most).", ErrorCodes.CommissionRateInvalid);
     }
 }
 
@@ -140,7 +157,8 @@ public class CommissionRecorder : ICommissionRecorder
         if (await _db.CommissionRecords.AnyAsync(r => r.DealId == deal.Id, cancellationToken)) return;
         if (_db.ChangeTracker.Entries<CommissionRecord>().Any(e => e.State == EntityState.Added && e.Entity.DealId == deal.Id)) return;
 
-        var enabled = _features.IsEnabled(FeatureFlagNames.Commission);
+        var v = await _provider.GetEffectiveAsync(cancellationToken);
+        var enabled = v.IsEnabled(_features.IsEnabled(FeatureFlagNames.Commission));
         var record = new CommissionRecord
         {
             DealId = deal.Id,
@@ -153,7 +171,6 @@ public class CommissionRecorder : ICommissionRecorder
 
         if (enabled)
         {
-            var v = await _provider.GetEffectiveAsync(cancellationToken);
             record.RatePercent = v.RatePercent;
             record.MinAmount = v.MinAmount;
             record.MaxAmount = v.MaxAmount;

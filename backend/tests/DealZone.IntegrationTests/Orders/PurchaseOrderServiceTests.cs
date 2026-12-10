@@ -33,12 +33,11 @@ public class PurchaseOrderServiceTests : OrderFlowTestBase
         Db.ChangeTracker.Clear();
     }
 
-    private PurchaseOrderService Po(DealZoneDbContext? db = null, IFeatureFlags? flags = null, decimal? commissionRate = null) => new(
+    private PurchaseOrderService Po(DealZoneDbContext? db = null, IFeatureFlags? flags = null, decimal? commissionRate = null, bool vatRegistered = false) => new(
         db ?? Db, User, Clock, flags ?? new Flags(),
         MsOptions.Create(new PurchaseOrderSettings()),
         MsOptions.Create(new PaymentSettings()),
-        new CommissionSettingsProvider(db ?? Db, MsOptions.Create(new CommissionSettings { RatePercent = commissionRate })),
-        MsOptions.Create(new PricingSettings()),
+        new CommissionSettingsProvider(db ?? Db, MsOptions.Create(new CommissionSettings { RatePercent = commissionRate, VatRegistered = vatRegistered })),
         NullLogger<PurchaseOrderService>.Instance);
 
     private DealService DealServiceWithPo() => new(Db, User, TestServiceKit.NoOp<INotificationService>(), TestServiceKit.NoOp<IEmailService>(),
@@ -165,10 +164,34 @@ public class PurchaseOrderServiceTests : OrderFlowTestBase
     {
         Assert.Null(await Po().BuildCommissionAsync(100_000m));                                         // flag OFF
         Assert.Null(await Po(flags: new Flags(FeatureFlagNames.Commission)).BuildCommissionAsync(100_000m)); // no rate configured
-        var c = (await Po(flags: new Flags(FeatureFlagNames.Commission), commissionRate: 2m).BuildCommissionAsync(100_000m))!;
+        var c = (await Po(flags: new Flags(FeatureFlagNames.Commission), commissionRate: 2m, vatRegistered: true).BuildCommissionAsync(100_000m))!;
         Assert.Equal(2_000m, c.Amount);
         Assert.Equal(14m, c.VatPercent);
         Assert.Equal(280m, c.VatAmount);  // 14% of the commission, not of the goods
+    }
+
+    [Fact]
+    public async Task Commission_NotVatRegistered_NoVatAtAll()
+    {
+        var c = (await Po(flags: new Flags(FeatureFlagNames.Commission), commissionRate: 2m).BuildCommissionAsync(100_000m))!;
+        Assert.Equal(2_000m, c.Amount);
+        Assert.Equal(0m, c.VatPercent);
+        Assert.Equal(0m, c.VatAmount);
+    }
+
+    [Fact]
+    public async Task Commission_AdminSwitchBeatsTheConfigFlag()
+    {
+        ActAsAdmin();
+        var admin = new CommissionAdminService(Db, new CommissionSettingsProvider(Db, MsOptions.Create(new CommissionSettings())), new Flags(), User, Clock, NullLogger<CommissionAdminService>.Instance);
+        await admin.UpdateAsync(new DealZone.Application.Admin.DTOs.UpdateCommissionSettingsRequest(2m, null, null, null, CommissionEnabled: true, VatRegistered: true, VatRatePercent: 10m));
+        var c = (await Po(flags: new Flags()).BuildCommissionAsync(100_000m))!;   // config flag is OFF, admin switch is ON
+        Assert.Equal(2_000m, c.Amount);
+        Assert.Equal(10m, c.VatPercent);
+        Assert.Equal(200m, c.VatAmount);
+
+        await admin.UpdateAsync(new DealZone.Application.Admin.DTOs.UpdateCommissionSettingsRequest(2m, null, null, null, CommissionEnabled: false));
+        Assert.Null(await Po(flags: new Flags(FeatureFlagNames.Commission)).BuildCommissionAsync(100_000m)); // admin OFF beats config ON
     }
 
     [Fact]

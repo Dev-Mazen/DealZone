@@ -218,8 +218,10 @@ public static class PurchaseOrderPdfRenderer
                     if (po.Commission is { } cm)
                     {
                         TotalRow(t, T("po.commission", new Dictionary<string, string> { ["rate"] = Num(cm.RatePercent) }), Money(cm.Amount));
-                        TotalRow(t, T("po.commissionVat", new Dictionary<string, string> { ["rate"] = Num(cm.VatPercent) }), Money(cm.VatAmount));
-                        t.Item().Text(T("po.commissionNote")).FontSize(7).FontColor("#64748B");
+                        // No VAT line while the company is not VAT-registered (the VAT percent is then 0).
+                        if (cm.VatPercent > 0)
+                            TotalRow(t, T("po.commissionVat", new Dictionary<string, string> { ["rate"] = Num(cm.VatPercent) }), Money(cm.VatAmount));
+                        t.Item().Text(T(cm.VatPercent > 0 ? "po.commissionNote" : "po.commissionNoteNoVat")).FontSize(7).FontColor("#64748B");
                     }
                 });
 

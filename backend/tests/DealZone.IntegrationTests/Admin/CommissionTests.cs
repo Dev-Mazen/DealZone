@@ -115,6 +115,57 @@ public class CommissionTests : OrderFlowTestBase
         Assert.Contains("\"ratePercent\":2", second.BeforeJson);
     }
 
+    // ---- VAT on the commission ----
+
+    [Fact]
+    public async Task Vat_DefaultsToNotRegistered_WithTheSystemDefaultRate()
+    {
+        ActAsAdmin();
+        var s = await Admin(Off).GetAsync();
+        Assert.False(s.VatRegistered);
+        Assert.Equal(14m, s.VatRatePercent);   // PricingSettings default, used only once registered
+        Assert.Null(s.CommissionEnabled);
+    }
+
+    [Fact]
+    public async Task Vat_SavedAndAudited()
+    {
+        ActAsAdmin();
+        var saved = await Admin(Off).UpdateAsync(new UpdateCommissionSettingsRequest(2m, null, null, null, true, true, 10m));
+        Assert.True(saved.VatRegistered);
+        Assert.Equal(10m, saved.VatRatePercent);
+        Assert.True(saved.CommissionEnabled);
+        Assert.True(saved.FeatureEnabled);   // the admin switch wins although the config flag is OFF
+        var row = Assert.Single(await Admin(Off).ListAuditAsync(5));
+        Assert.Contains("\"vatRegistered\":false", row.BeforeJson);
+        Assert.Contains("\"vatRegistered\":true", row.AfterJson);
+        Assert.Contains("\"vatRatePercent\":10", row.AfterJson);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(100.5)]
+    public async Task Vat_RateOutOfRange_Rejected(double vat)
+    {
+        ActAsAdmin();
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Admin(Off).UpdateAsync(
+            new UpdateCommissionSettingsRequest(2m, null, null, null, null, true, (decimal)vat)));
+        Assert.Contains(ErrorCodes.CommissionRateInvalid, ex.ErrorCodes.Values.SelectMany(v => v));
+    }
+
+    [Fact]
+    public async Task AdminSwitchOn_RecordsCommissionEvenWithConfigFlagOff()
+    {
+        ActAsAdmin();
+        await Admin(Off).UpdateAsync(new UpdateCommissionSettingsRequest(2m, null, null, null, CommissionEnabled: true));
+        var deal = NewDeal(OrderStatus.DepositPaid, poConfirmed: true, price: 10_000m);
+        ActAsBuyer();
+        await Deals(Off).MarkDeliveredAsync(deal.Id);
+        var r = Db.CommissionRecords.AsNoTracking().Single();
+        Assert.True(r.CommissionEnabled);
+        Assert.Equal(200m, r.CommissionAmount);
+    }
+
     // ---- records at Delivered ----
 
     [Fact]

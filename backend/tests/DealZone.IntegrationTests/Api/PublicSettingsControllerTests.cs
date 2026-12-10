@@ -13,7 +13,7 @@ public class PublicSettingsControllerTests
     [InlineData(0.10)]
     public void ReturnsTheConfiguredVatRate(double rate)
     {
-        var controller = new PublicSettingsController(MsOptions.Create(new PricingSettings { VatRate = (decimal)rate }), MsOptions.Create(new PlatformSettings()));
+        var controller = new PublicSettingsController(MsOptions.Create(new PricingSettings { DirectOrderVatRate = (decimal)rate }), MsOptions.Create(new PlatformSettings()));
         var ok = Assert.IsType<OkObjectResult>(controller.Get().Result);
         Assert.Equal((decimal)rate, Assert.IsType<PublicSettingsResponse>(ok.Value).VatRate);
     }

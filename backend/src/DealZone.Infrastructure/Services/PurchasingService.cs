@@ -165,7 +165,8 @@ public class PurchasingService : IPurchasingService
         }
 
         // Server-side calculation — NEVER trust client-submitted prices
-        var vatRate = _pricingSettings.VatRate;
+        // The buyer pays the supplier's price as it is (same as a deal from a quote); 0 unless configured.
+        var vatRate = _pricingSettings.DirectOrderVatRate;
         var unitPrice = product.UnitPrice.Value;
         var subtotal = Math.Round(unitPrice * request.Quantity, 2);
         var vatAmount = Math.Round(subtotal * vatRate, 2);

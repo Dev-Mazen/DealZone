@@ -56,6 +56,7 @@
   "po.commission": "DealZone commission ({rate}%)",
   "po.commissionVat": "VAT on commission ({rate}%)",
   "po.commissionNote": "Commission and its VAT are invoiced to the supplier separately; they are not part of the goods price.",
+  "po.commissionNoteNoVat": "Commission is invoiced to the supplier separately; it is not part of the goods price.",
   "po.line.alternative": "Alternative offered (changed spec)",
   "po.delivery": "Delivery terms",
   "po.delivery.bySupplier": "Delivered by the supplier",

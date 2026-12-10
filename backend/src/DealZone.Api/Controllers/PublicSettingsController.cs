@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace DealZone.Api.Controllers;
 
 /// <summary>Non-secret settings the frontend needs to show estimates. The server still computes every amount.</summary>
-/// <param name="VatRate">VAT as a fraction (0.14 = 14%), from <c>PricingSettings:VatRate</c>.</param>
+/// <param name="VatRate">VAT added to a direct order's goods price, as a fraction (0 = none), from <c>PricingSettings:DirectOrderVatRate</c>.</param>
 /// <param name="Currency">Platform currency code, from <c>Platform:Currency</c>.</param>
 public record PublicSettingsResponse(decimal VatRate, string Currency = "EGP");
 
@@ -30,5 +30,5 @@ public class PublicSettingsController : ApiControllerBase
 
     [HttpGet("public")]
     [ProducesResponseType(typeof(PublicSettingsResponse), StatusCodes.Status200OK)]
-    public ActionResult<PublicSettingsResponse> Get() => Ok(new PublicSettingsResponse(_pricing.Value.VatRate, _platform.Value.CurrencyOr(null)));
+    public ActionResult<PublicSettingsResponse> Get() => Ok(new PublicSettingsResponse(_pricing.Value.DirectOrderVatRate, _platform.Value.CurrencyOr(null)));
 }

@@ -262,10 +262,13 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
                     <span>{t('order.modal.subtotal')}</span>
                     <span className="font-semibold">{fmt.currency(subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>{t('order.modal.vat')}</span>
-                    <span className="font-semibold">{vat == null ? '—' : fmt.currency(vat)}</span>
-                  </div>
+                  {/* No VAT row when none is added: the buyer pays the supplier's price as it is. */}
+                  {vat !== 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>{t('order.modal.vat')}</span>
+                      <span className="font-semibold">{vat == null ? '—' : fmt.currency(vat)}</span>
+                    </div>
+                  )}
                   <div className="pt-2 mt-1 border-t border-slate-200 flex justify-between items-center font-bold text-[#06245B]">
                     <span>{t('order.modal.total')}</span>
                     <span className="text-base text-[#1266D6]">{total == null ? '—' : fmt.currency(total)}</span>

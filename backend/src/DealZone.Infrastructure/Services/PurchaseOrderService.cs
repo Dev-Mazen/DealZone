@@ -35,7 +35,6 @@ public class PurchaseOrderService : IPurchaseOrderService
     private readonly PurchaseOrderSettings _settings;
     private readonly PaymentSettings _payments;
     private readonly DealZone.Application.Admin.DTOs.ICommissionSettingsProvider _commission;
-    private readonly PricingSettings _pricing;
     private readonly ILogger<PurchaseOrderService> _logger;
 
     public PurchaseOrderService(
@@ -46,7 +45,6 @@ public class PurchaseOrderService : IPurchaseOrderService
         IOptions<PurchaseOrderSettings> settings,
         IOptions<PaymentSettings> payments,
         DealZone.Application.Admin.DTOs.ICommissionSettingsProvider commission,
-        IOptions<PricingSettings> pricing,
         ILogger<PurchaseOrderService> logger)
     {
         _context = context;
@@ -56,7 +54,6 @@ public class PurchaseOrderService : IPurchaseOrderService
         _settings = settings.Value;
         _payments = payments.Value;
         _commission = commission;
-        _pricing = pricing.Value;
         _logger = logger;
     }
 
@@ -327,18 +324,19 @@ public class PurchaseOrderService : IPurchaseOrderService
     }
 
     /// <summary>
-    /// VAT applies to the commission only, and only when the Commission flag is ON and a rate is set.
+    /// The commission line of the PO: only when the commission is ON (admin switch, else the flag) and a rate is set.
+    /// VAT applies to the commission only, and only when the company is VAT-registered (admin setting); otherwise it is 0.
     /// Values come from the admin table (config only as a fallback). The free-deals allowance is not applied here
     /// (it depends on delivery history); the commission record at Delivered applies it.
     /// </summary>
     internal async Task<PurchaseOrderCommission?> BuildCommissionAsync(decimal total, CancellationToken cancellationToken = default)
     {
-        if (!_features.IsEnabled(FeatureFlagNames.Commission)) return null;
         var v = await _commission.GetEffectiveAsync(cancellationToken);
+        if (!v.IsEnabled(_features.IsEnabled(FeatureFlagNames.Commission))) return null;
         if (v.RatePercent is not { } rate || rate <= 0) return null;
         var amount = CommissionCalculator.Compute(total, rate, v.MinAmount, v.MaxAmount) ?? 0m;
-        var vatPercent = _pricing.VatRate * 100m;
-        var vat = Math.Round(amount * _pricing.VatRate, 2, MidpointRounding.AwayFromZero);
+        var vatPercent = v.VatRegistered ? v.VatRatePercent : 0m;
+        var vat = Math.Round(amount * vatPercent / 100m, 2, MidpointRounding.AwayFromZero);
         return new PurchaseOrderCommission(rate, amount, vatPercent, vat);
     }
 

@@ -158,9 +158,9 @@ public class DirectPurchaseIntegrationTests : IClassFixture<DealZoneWebApplicati
         Assert.Equal(10m, purchase.Quantity);
         Assert.Equal(120m, purchase.UnitPrice);
         Assert.Equal(1200m, purchase.Subtotal);
-        Assert.Equal(0.14m, purchase.VatRate);
-        Assert.Equal(168m, purchase.VatAmount);
-        Assert.Equal(1368m, purchase.TotalPrice);
+        Assert.Equal(0m, purchase.VatRate);
+        Assert.Equal(0m, purchase.VatAmount);
+        Assert.Equal(1200m, purchase.TotalPrice); // the buyer pays the supplier's price as it is
         Assert.Equal("Submitted", purchase.Status);
         Assert.NotNull(purchase.DealId);
         Assert.NotNull(purchase.DealNumber);

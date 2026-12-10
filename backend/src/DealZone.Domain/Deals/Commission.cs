@@ -13,6 +13,12 @@ public class CommissionSetting : BaseEntity
     public decimal? MaxAmount { get; set; }
     /// <summary>Free deals per supplier company (counted from when the commission is switched ON).</summary>
     public int? FreeDeals { get; set; }
+    /// <summary>Admin on/off switch for the commission. Null = follow the <c>Features:Commission</c> configuration flag.</summary>
+    public bool? CommissionEnabled { get; set; }
+    /// <summary>Is the company registered for VAT? While false no VAT is added anywhere (it applies to the commission only).</summary>
+    public bool VatRegistered { get; set; }
+    /// <summary>VAT rate in percent, used only when <see cref="VatRegistered"/>. Null = the system default rate.</summary>
+    public decimal? VatRatePercent { get; set; }
     public DateTimeOffset? UpdatedAtUtc { get; set; }
     public Guid? UpdatedByUserId { get; set; }
 }

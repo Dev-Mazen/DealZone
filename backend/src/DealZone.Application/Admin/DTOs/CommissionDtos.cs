@@ -11,7 +11,18 @@ public static class CommissionSource
 }
 
 /// <summary>Effective commission values. All nullable: nothing is decided yet.</summary>
-public record CommissionValues(decimal? RatePercent, decimal? MinAmount, decimal? MaxAmount, int? FreeDeals, string Source);
+public record CommissionValues(
+    decimal? RatePercent, decimal? MinAmount, decimal? MaxAmount, int? FreeDeals, string Source,
+    /// <summary>The admin on/off switch; null = follow the configuration flag.</summary>
+    bool? EnabledOverride = null,
+    /// <summary>Is the company VAT-registered? While false no VAT is added anywhere.</summary>
+    bool VatRegistered = false,
+    /// <summary>Effective VAT rate in percent (admin value, else configuration, else the system default). Used only when registered.</summary>
+    decimal VatRatePercent = 0m)
+{
+    /// <summary>The commission is ON when the admin switch says so, else when the configuration flag is ON.</summary>
+    public bool IsEnabled(bool configFlag) => EnabledOverride ?? configFlag;
+}
 
 public record CommissionSettingsResponse(
     decimal? RatePercent,
@@ -19,11 +30,17 @@ public record CommissionSettingsResponse(
     decimal? MaxAmount,
     int? FreeDeals,
     string Source,
-    /// <summary>The Features:Commission flag. While false nothing is charged or computed; only deal values are recorded.</summary>
+    /// <summary>Effective state: the admin switch, else the Features:Commission flag. While false nothing is charged or computed; only deal values are recorded.</summary>
     bool FeatureEnabled,
-    DateTimeOffset? UpdatedAtUtc);
+    DateTimeOffset? UpdatedAtUtc,
+    /// <summary>The admin switch itself (null = following the configuration flag).</summary>
+    bool? CommissionEnabled = null,
+    bool VatRegistered = false,
+    decimal VatRatePercent = 0m);
 
-public record UpdateCommissionSettingsRequest(decimal? RatePercent, decimal? MinAmount, decimal? MaxAmount, int? FreeDeals);
+public record UpdateCommissionSettingsRequest(
+    decimal? RatePercent, decimal? MinAmount, decimal? MaxAmount, int? FreeDeals,
+    bool? CommissionEnabled = null, bool VatRegistered = false, decimal? VatRatePercent = null);
 
 public record CommissionAuditRow(Guid Id, Guid? ChangedByUserId, DateTimeOffset ChangedAtUtc, string BeforeJson, string AfterJson);
 

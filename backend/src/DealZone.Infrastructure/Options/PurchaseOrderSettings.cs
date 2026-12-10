@@ -28,6 +28,10 @@ public class CommissionSettings
     public decimal? MinAmount { get; set; }
     public decimal? MaxAmount { get; set; }
     public int? FreeDeals { get; set; }
+    /// <summary>Fallback until the admin saves the settings. The company is not registered for VAT yet: no VAT is added.</summary>
+    public bool VatRegistered { get; set; }
+    /// <summary>VAT rate in percent. Null = <c>PricingSettings:VatRate</c>.</summary>
+    public decimal? VatRatePercent { get; set; }
 }
 
 /// <summary>Thresholds of the admin lists and counters. Change in configuration, not in code.</summary>

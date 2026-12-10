@@ -43,7 +43,7 @@ public class DirectOrderFlowTests : OrderFlowTestBase
     }
 
     private PurchasingService Purchasing() => new(Db, User, Clock, TestServiceKit.NoOp<INotificationService>(),
-        Options.Create(new PricingSettings { VatRate = 0.14m }), NullLogger<PurchasingService>.Instance);
+        Options.Create(new PricingSettings()), NullLogger<PurchasingService>.Instance);
 
     private NegotiationService Negotiations() => new(Db, User, Clock, TestServiceKit.NoOp<INotificationService>(), NullLogger<NegotiationService>.Instance);
 
@@ -84,7 +84,7 @@ public class DirectOrderFlowTests : OrderFlowTestBase
         var deal = Reload(dealId);
         Assert.Equal(OrderStatus.AwaitingQuotes, deal.Status);
         Assert.Equal(DealSource.DirectPurchase, deal.Source);
-        Assert.Equal(2280m, deal.AgreedPrice); // 20 x 100 + 14% VAT
+        Assert.Equal(2000m, deal.AgreedPrice); // 20 x 100, no VAT added to the goods
         Assert.Equal(480m, Db.CatalogProducts.Single(p => p.Id == _product.Id).AvailableQuantity); // reserved
 
         // Nobody can confirm the PO before the supplier confirms the order.
@@ -125,7 +125,7 @@ public class DirectOrderFlowTests : OrderFlowTestBase
         Assert.Equal(110.5m, r.UnitPrice);
         var deal = Reload(dealId);
         Assert.Equal(OrderStatus.QuotesReceived, deal.Status);
-        Assert.Equal(2519.4m, deal.AgreedPrice); // 20 x 110.5 = 2210 + 14% = 2519.40
+        Assert.Equal(2210m, deal.AgreedPrice); // 20 x 110.5, no VAT added
         Assert.Contains("110.5", deal.CommercialTermsSnapshotJson);
 
         // The supplier cannot accept on the buyer's behalf, and the PO is still blocked.
