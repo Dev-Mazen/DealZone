@@ -13,7 +13,7 @@ vi.mock('../../shared/api/services/adminService', () => ({
 
 const rows = [
   { id: 't', code: 'TEXTILES', nameAr: 'منسوجات', nameEn: 'Textiles', isOpen: true, rfqCount: 4, distinctBuyers: 3, activeProducts: 7 },
-  { id: 'm', code: 'METALS', nameAr: 'معادن', nameEn: 'Metals', isOpen: false, rfqCount: 2, distinctBuyers: 2, activeProducts: 0 },
+  { id: 'm', code: 'METALS', nameAr: 'معادن', nameEn: 'Metals', isOpen: false, rfqCount: 2, distinctBuyers: 2, activeProducts: 0, waiting: { buyers: 5, buyersConsented: 3, suppliers: 2, suppliersConsented: 1 } },
 ]
 
 function mount() {
@@ -31,6 +31,13 @@ describe.each([
     adminService.getSectors.mockResolvedValue(rows)
     adminService.getClosedSectorDemand.mockResolvedValue({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 })
     adminService.setSectorOpen.mockResolvedValue({ ...rows[1], isOpen: true })
+  })
+
+  it('shows waiting buyers and suppliers (with consent) for a closed sector only', async () => {
+    mount()
+    expect(await screen.findByTestId('waiting-buyers-METALS')).toHaveTextContent(/5.*3/)
+    expect(screen.getByTestId('waiting-suppliers-METALS')).toHaveTextContent(/2.*1/)
+    expect(screen.getByTestId('waiting-buyers-TEXTILES')).toHaveTextContent('—')
   })
 
   it('lists sectors with their demand in the page language', async () => {

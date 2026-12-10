@@ -71,6 +71,8 @@ export interface UserCompanyDto {
   verificationStatus: CompanyVerificationStatus | string;
   canPerformCommercialActivities: boolean;
   role: CompanyRole | string;
+  sectorId?: string | null; // Phase 3.5: sector table id picked at registration
+  notifyOnSectorOpen?: boolean;
 }
 
 export interface UserProfileResponse {

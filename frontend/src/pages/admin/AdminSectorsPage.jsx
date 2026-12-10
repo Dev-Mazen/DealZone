@@ -57,6 +57,8 @@ export default function AdminSectorsPage() {
                 <th className="text-end p-3">{t('admin.sectors.rfqs')}</th>
                 <th className="text-end p-3">{t('admin.sectors.buyers')}</th>
                 <th className="text-end p-3">{t('admin.sectors.products')}</th>
+                <th className="text-end p-3">{t('admin.sectors.waitingBuyers')}</th>
+                <th className="text-end p-3">{t('admin.sectors.waitingSuppliers')}</th>
                 <th className="p-3" />
               </tr>
             </thead>
@@ -72,6 +74,12 @@ export default function AdminSectorsPage() {
                   <td className="p-3 text-end" dir="ltr">{formatNumber(s.rfqCount)}</td>
                   <td className="p-3 text-end" dir="ltr">{formatNumber(s.distinctBuyers)}</td>
                   <td className="p-3 text-end" dir="ltr">{formatNumber(s.activeProducts)}</td>
+                  <td className="p-3 text-end" dir="ltr" data-testid={`waiting-buyers-${s.code}`}>
+                    {s.isOpen || !s.waiting ? '—' : `${formatNumber(s.waiting.buyers)} (${formatNumber(s.waiting.buyersConsented)})`}
+                  </td>
+                  <td className="p-3 text-end" dir="ltr" data-testid={`waiting-suppliers-${s.code}`}>
+                    {s.isOpen || !s.waiting ? '—' : `${formatNumber(s.waiting.suppliers)} (${formatNumber(s.waiting.suppliersConsented)})`}
+                  </td>
                   <td className="p-3 text-end">
                     {confirming?.sector.id === s.id ? (
                       <span className="inline-flex items-center gap-2">
@@ -106,6 +114,7 @@ export default function AdminSectorsPage() {
           </table>
         </div>
       )}
+      <p className="text-xs text-[#64748B]">{t('admin.sectors.waitingHint')}</p>
       <p className="text-xs text-[#64748B]">{t('admin.sectors.note')}</p>
       <ClosedSectorDemand sectors={data || []} />
     </div>

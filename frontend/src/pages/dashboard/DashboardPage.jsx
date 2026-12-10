@@ -21,6 +21,7 @@ import { usePermissions } from '../../hooks/usePermissions'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useGovernorates } from '../../hooks/useGovernorates'
+import ClosedSectorNotice from '../../components/dashboard/ClosedSectorNotice'
 import { useFormat } from '../../hooks/useFormat'
 import { rfqService } from '../../shared/api/services/rfqService'
 import { offerService } from '../../shared/api/services/offerService'
@@ -185,7 +186,8 @@ export default function DashboardPage() {
       rejected: [tr('dashboard.verificationRejected'), tr('dashboard.yourDocumentsWereNot'), tr('dashboard.viewNotes')],
     }[state]
     return (
-      <div className="max-w-3xl mx-auto py-8">
+      <div className="max-w-3xl mx-auto py-8 space-y-4">
+        <ClosedSectorNotice company={user?.company} showVerifyHint />
         <div className="bg-white rounded-3xl p-8 border border-amber-200 shadow-lg flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <div className="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center shrink-0 border border-amber-200">
             <AlertCircle size={32} className="text-amber-500" />
@@ -287,6 +289,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      <ClosedSectorNotice company={company} />
       {/* Banner */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[#06245B] via-[#0A3078] to-[#1266D6] rounded-3xl p-6 sm:p-8 text-white shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">

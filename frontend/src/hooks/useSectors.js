@@ -22,6 +22,7 @@ export function useSectors() {
         .map((c) => ({
           id: c.id,
           code: c.code,
+          nameEn: c.nameEn || c.nameAr,
           name: (lang === 'ar' ? c.nameAr : c.nameEn) || c.nameAr || c.nameEn,
           isOpen: c.isOpen !== false,
         })),

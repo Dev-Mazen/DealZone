@@ -25,6 +25,8 @@ import { EGYPT_PHONE_REGEX } from '../../shared/validation/formSchemas'
 import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { useGovernorates } from '../../hooks/useGovernorates'
+import { useSectors } from '../../hooks/useSectors'
+import { SectorCards } from '../../components/rfq/wizard/WizardFields'
 
 const getCompanySchema = (isAr, t) =>
   z.object({
@@ -38,10 +40,10 @@ const getCompanySchema = (isAr, t) =>
       .trim()
       .min(1, t('companyOnboarding.tradeNameIsRequired'))
       .min(2, t('companyOnboarding.tradeNameMustBe')),
-    industrySector: z
-      .string()
-      .trim()
-      .min(1, t('companyOnboarding.industrySectorIsRequired')),
+    // Phase 3.5: the sector comes from the sector table (open or closed). industrySector holds its English name.
+    sectorId: z.string().min(1, t('companyOnboarding.industrySectorIsRequired')),
+    industrySector: z.string().trim().min(1, t('companyOnboarding.industrySectorIsRequired')),
+    notifyOnSectorOpen: z.boolean().optional(),
     city: z.string().trim().min(1, t('companyOnboarding.cityIsRequired')),
     governorate: z.string().trim().min(1, t('companyOnboarding.governorateIsRequired')),
     description: z.string().optional(),
@@ -90,15 +92,6 @@ const getCompanySchema = (isAr, t) =>
     postalCode: z.string().optional(),
   })
 
-const commonSectors = [
-  { key: 'companyOnboarding.sector.steel' },
-  { key: 'companyOnboarding.sector.chemicals' },
-  { key: 'companyOnboarding.sector.polymers' },
-  { key: 'companyOnboarding.sector.packaging' },
-  { key: 'companyOnboarding.sector.textiles' },
-  { key: 'companyOnboarding.sector.mining' },
-]
-
 export default function CompanyOnboardingPage() {
   const navigate = useNavigate()
   const { t, language } = useTranslation()
@@ -109,6 +102,7 @@ export default function CompanyOnboardingPage() {
   const setUser = useAuthStore((s) => s.setUser)
   const [isLoading, setIsLoading] = useState(false)
   const [userIntent, setUserIntent] = useState('buyer')
+  const { sectors, isLoading: sectorsLoading } = useSectors()
 
   useEffect(() => {
     const saved = localStorage.getItem('dz_user_intent')
@@ -125,11 +119,21 @@ export default function CompanyOnboardingPage() {
     resolver: zodResolver(getCompanySchema(isAr, t)),
     mode: 'onChange',
     defaultValues: {
+      sectorId: '',
       industrySector: '',
+      notifyOnSectorOpen: false,
     },
   })
 
-  const currentSector = watch('industrySector')
+  const currentSectorId = watch('sectorId')
+  const chosenSector = sectors.find((s) => s.id === currentSectorId)
+  const chosenIsClosed = !!chosenSector && !chosenSector.isOpen
+  const chooseSector = (id) => {
+    const sec = sectors.find((s) => s.id === id)
+    setValue('sectorId', id, { shouldValidate: true })
+    setValue('industrySector', sec?.nameEn || '', { shouldValidate: true })
+    if (sec?.isOpen) setValue('notifyOnSectorOpen', false)
+  }
 
   if (user?.isSystemAdmin) {
     return <Navigate to="/admin/verification" replace />
@@ -145,6 +149,7 @@ export default function CompanyOnboardingPage() {
       const payload = {
         ...data,
         commercialRegistrationNumber: data.commercialRegistrationNumber?.trim() || null,
+        notifyOnSectorOpen: chosenIsClosed && !!data.notifyOnSectorOpen,
         companyType: typeMapping[userIntent] || 'Buyer',
       }
       await companyService.create(payload)
@@ -288,40 +293,34 @@ export default function CompanyOnboardingPage() {
               />
             </div>
 
-            {/* Industry Sector with Quick Selection Chips */}
+            {/* Sector: from the sector table. Closed sectors are selectable and marked "coming soon". */}
             <div>
-              <Input
-                {...register('industrySector')}
-                label={t('company.sector')}
-                placeholder={t('companyOnboarding.selectOrTypeSector')}
-                error={errors.industrySector?.message}
-                required
-              />
+              <p className="text-sm font-medium text-[#1E293B] mb-2">
+                {t('company.sector')} <span className="text-[#EF4444] ms-1">*</span>
+              </p>
+              {sectorsLoading ? (
+                <p className="text-xs text-slate-400">{t('common.loading')}</p>
+              ) : (
+                <SectorCards sectors={sectors} value={currentSectorId} onChange={chooseSector} />
+              )}
+              {errors.sectorId && <p className="text-xs text-red-600 mt-1">{errors.sectorId.message}</p>}
 
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-slate-400 me-1">
-                  {t('companyOnboarding.quickSelect')}
-                </span>
-                {commonSectors.map((sec, i) => {
-                  const val = t(sec.key)
-                  const isSelected = currentSector === val
-
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setValue('industrySector', val, { shouldValidate: true })}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
-                        isSelected
-                          ? 'bg-[#06245B] text-white border-[#06245B] font-bold'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#1266D6]'
-                      }`}
-                    >
-                      {val}
-                    </button>
-                  )
-                })}
-              </div>
+              {chosenIsClosed && (
+                <div className="mt-3 rounded-2xl border border-[#1266D6]/30 bg-[#EAF4FF] p-4" data-testid="closed-sector-consent">
+                  <p className="text-sm text-[#06245B]">{t('companyOnboarding.closedSector.notice')}</p>
+                  <label className="mt-3 flex items-start gap-2 text-sm text-[#06245B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      {...register('notifyOnSectorOpen')}
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#1266D6]"
+                    />
+                    <span>
+                      {t('companyOnboarding.closedSector.consent')}
+                      <span className="block text-xs text-[#64748B] mt-0.5">{t('companyOnboarding.closedSector.consentHint')}</span>
+                    </span>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
 
