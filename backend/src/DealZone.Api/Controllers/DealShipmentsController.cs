@@ -27,14 +27,11 @@ public class DealShipmentsController : ApiControllerBase
     /// </summary>
     [HttpPost]
     [Authorize(Policy = "SystemAdmin")]
-    public async Task<IActionResult> CreateShipment(
+    public Task<IActionResult> CreateShipment(
         Guid dealId,
         [FromBody] CreateShipmentRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.CreateShipmentAsync(dealId, request, cancellationToken);
-        return CreatedAtAction("GetShipmentById", "Shipments", new { id = response.Id }, response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/deals/{dealId}/tracking"));
 
     /// <summary>
     /// Get all shipments for a specific deal.

@@ -124,12 +124,6 @@ export const shipmentService = {
 
   get: (id) =>
     api.get(`/shipments/${id}`).then((r) => r.data),
-
-  updateTracking: (id, data) =>
-    api.put(`/shipments/${id}/tracking`, data).then((r) => r.data),
-
-  updateStatus: (id, status, location, description) =>
-    api.post(`/shipments/${id}/status`, { status, location, description }).then((r) => r.data),
 }
 
 export const adminDisputeService = {

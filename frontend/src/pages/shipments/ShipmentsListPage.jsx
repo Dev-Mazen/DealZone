@@ -244,7 +244,7 @@ export default function ShipmentsListPage() {
             placeholder={
               isAr
                 ? 'بحث برقم الشحنة، الخامة، الناقل، المنطقة...'
-                : 'Search by shipment #, material, carrier, destination...'
+                : 'Search by shipment #, material, destination...'
             }
             className="w-full ps-10 pe-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-[#1266D6] focus:bg-white transition-all"
           />
@@ -326,7 +326,7 @@ export default function ShipmentsListPage() {
             {filteredShipments.map((shp) => (
               <div
                 key={shp.id}
-                onClick={() => navigate(`/shipments/${shp.id}`)}
+                onClick={() => navigate(`/deals/${shp.dealId}#shipment-tracking`)}
                 className="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-[#1266D6] hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between group"
               >
                 <div>
@@ -370,17 +370,6 @@ export default function ShipmentsListPage() {
                       <span className="text-slate-400">{isAr ? 'وجهة التسليم:' : 'Destination:'}</span>
                       <strong className="text-slate-800 truncate">{shp.destinationLocation}</strong>
                     </div>
-
-                    {shp.carrierName && (
-                      <div className="flex items-center gap-2">
-                        <Truck size={14} className="text-[#1266D6] shrink-0" />
-                        <span className="text-slate-400">{isAr ? 'الناقل:' : 'Carrier:'}</span>
-                        <span className="text-slate-700 font-semibold">{shp.carrierName}</span>
-                        {shp.trackingNumber && (
-                          <span className="text-slate-400 font-mono">({shp.trackingNumber})</span>
-                        )}
-                      </div>
-                    )}
                   </div>
 
                   {/* Timestamps */}

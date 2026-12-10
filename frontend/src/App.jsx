@@ -230,7 +230,7 @@ function App() {
                   <Route path="verification/:companyId" element={<AdminVerificationDetailPage />} />
                   <Route path="catalog" element={<AdminCatalogPage />} />
                   <Route path="disputes" element={<AdminDisputesPage />} />
-                  <Route path="shipping" element={<AdminShippingPage />} />
+                  <Route path="shipping" element={<FeatureRoute feature={FEATURES.ADMIN_SHIPPING_PARTNERS} redirectTo="/admin/analytics"><AdminShippingPage /></FeatureRoute>} />
                 </Route>
               </Route>
 

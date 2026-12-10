@@ -126,6 +126,7 @@ public class FeatureFlagFilterTests
         Assert.False(all[FeatureFlagNames.DirectPurchase]);
         Assert.False(all[FeatureFlagNames.ProductNegotiation]);
         Assert.False(all[FeatureFlagNames.OffScopeSupplierSectors]);
+        Assert.False(all[FeatureFlagNames.AdminShippingPartners]);
     }
 
     // ── Wiring: which endpoints are gated ────────────────────────────────
@@ -136,6 +137,13 @@ public class FeatureFlagFilterTests
             .SingleOrDefault()?.FeatureName;
 
     [Theory]
+    [InlineData(typeof(AdminShippingController), "CreateProvider", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "GetProviders", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "GetProviderById", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "UpdateProvider", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "ActivateProvider", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "DeactivateProvider", FeatureFlagNames.AdminShippingPartners)]
+    [InlineData(typeof(AdminShippingController), "DeleteProvider", FeatureFlagNames.AdminShippingPartners)]
     [InlineData(typeof(CatalogController), "GetProducts", FeatureFlagNames.ProductCatalog)]
     [InlineData(typeof(CatalogController), "GetProductById", FeatureFlagNames.ProductCatalog)]
     [InlineData(typeof(CatalogController), "GetMyProducts", FeatureFlagNames.ProductCatalog)]

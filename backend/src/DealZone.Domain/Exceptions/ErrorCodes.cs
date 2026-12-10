@@ -20,6 +20,8 @@ public static class ErrorCodes
     public const string NegotiationNoteContact = "negotiation.note.contact";
 
     public const string FeatureDisabled = "feature.disabled";
+    /// <summary>P2 D-04: an old shipping write endpoint was closed in favour of shipment tracking.</summary>
+    public const string ShippingEndpointMoved = "shipping.endpointMoved";
 
     public const string RfqSpecRequired = "rfq.spec.required";
     public const string RfqSpecInvalid = "rfq.spec.invalid";

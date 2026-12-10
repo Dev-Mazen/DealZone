@@ -26,6 +26,12 @@ public static class FeatureFlagNames
     /// <summary>E-mail copies of in-site notifications. OFF unless explicitly on and an SMTP host (or the development file sink) exists.</summary>
     public const string EmailNotifications = "EmailNotifications";
 
+    /// <summary>
+    /// Admin "Shipping partners" page and its provider endpoints (the old integrated-shipping idea). OFF: integrated
+    /// shipping is later, and tracking lives on the order. The tables and their data stay.
+    /// </summary>
+    public const string AdminShippingPartners = "AdminShippingPartners";
+
     public static readonly IReadOnlyList<string> All =
     [
         ProductCatalog,
@@ -34,6 +40,7 @@ public static class FeatureFlagNames
         OffScopeSupplierSectors,
         Commission,
         EmailNotifications,
+        AdminShippingPartners,
     ];
 
     /// <summary>A flag is only ON when every flag it depends on is also ON.</summary>

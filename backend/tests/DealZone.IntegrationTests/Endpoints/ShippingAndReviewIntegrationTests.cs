@@ -184,6 +184,29 @@ public class ShippingAndReviewIntegrationTests
         await db.SaveChangesAsync();
     }
 
+    /// <summary>P2 D-04: the old create endpoint is closed, so tests that need a shipment seed one directly.</summary>
+    private static async Task<Guid> SeedShipmentAsync(DealZoneWebApplicationFactory factory, Guid dealId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DealZoneDbContext>();
+        var shipment = new Shipment
+        {
+            Id = Guid.NewGuid(), DealId = dealId, ShipmentNumber = "SHP-" + Guid.NewGuid().ToString("N")[..8],
+            Arrangement = ShippingArrangement.SupplierArranged, PickupAddress = "Warehouse 14", DeliveryAddress = "Helwan Plant Site",
+        };
+        db.Shipments.Add(shipment);
+        await db.SaveChangesAsync();
+        return shipment.Id;
+    }
+
+    private static async Task AssertMovedAsync(HttpResponseMessage response, string replacement)
+    {
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("shipping.endpointMoved", body);
+        Assert.Contains(replacement, body);
+    }
+
     [Fact]
     public async Task BuyerAndSupplier_CannotCreateOrMutateShipment_ReturnsForbidden()
     {
@@ -211,12 +234,11 @@ public class ShippingAndReviewIntegrationTests
         var buyerCreateRes = await client.PostAsJsonAsync($"/api/v1/deals/{dealId}/shipments", shipReq);
         Assert.Equal(HttpStatusCode.Forbidden, buyerCreateRes.StatusCode);
 
-        // 3. Admin creates shipment -> 201 Created
+        // 3. Admin cannot use the old create endpoint either: it points to the tracking path (410)
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var adminCreateRes = await client.PostAsJsonAsync($"/api/v1/deals/{dealId}/shipments", shipReq);
-        Assert.Equal(HttpStatusCode.Created, adminCreateRes.StatusCode);
-        var shipment = await adminCreateRes.Content.ReadFromJsonAsync<ShipmentResponse>(JsonOptions);
-        Assert.NotNull(shipment);
+        await AssertMovedAsync(adminCreateRes, "/api/v1/deals/{dealId}/tracking");
+        var shipment = new { Id = await SeedShipmentAsync(factory, dealId) };
 
         // 4. Supplier cannot update tracking -> 403 Forbidden
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", supplierToken);
@@ -229,7 +251,7 @@ public class ShippingAndReviewIntegrationTests
     }
 
     [Fact]
-    public async Task Admin_CanCreateAndProgressShipment_DeliveredDoesNotCompleteDeal()
+    public async Task OldShippingWriteEndpoints_AreClosed_AndPointToShipmentTracking_DealStaysUntouched()
     {
         await using var factory = new DealZoneWebApplicationFactory();
         var client = factory.CreateClient();
@@ -237,37 +259,35 @@ public class ShippingAndReviewIntegrationTests
         var (dealId, _, _) = await CreateConfirmedDealAsync(factory, client, "ship1");
         await MoveToDepositPaidAsync(factory, dealId);
         var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.prog@dealzone.eg");
+        var shipmentId = await SeedShipmentAsync(factory, dealId);
 
-        // Admin creates shipment
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var shipReq = new CreateShipmentRequest(
-            ShippingArrangement.DealZoneArranged,
-            "Warehouse 14, 10th of Ramadan",
-            "Helwan Plant Site",
-            CarrierName: "Nile Cargo Transport",
-            TrackingNumber: "TRK-2026-999");
+        var events = "/api/v1/shipments/{shipmentId}/tracking-events";
+        await AssertMovedAsync(await client.PostAsJsonAsync($"/api/v1/shipments/{shipmentId}/status", new UpdateShipmentStatusRequest(ShipmentStatus.PickedUp)), events);
+        await AssertMovedAsync(await client.PutAsJsonAsync($"/api/v1/shipments/{shipmentId}/tracking", new UpdateTrackingRequest("TRK", "Carrier")), events);
+        await AssertMovedAsync(await client.PostAsJsonAsync($"/api/v1/admin/shipments/{shipmentId}/status", new UpdateShipmentStatusRequest(ShipmentStatus.PickedUp)), events);
+        await AssertMovedAsync(await client.PutAsJsonAsync($"/api/v1/admin/shipments/{shipmentId}/tracking", new UpdateTrackingRequest("TRK", "Carrier")), events);
+        await AssertMovedAsync(await client.PostAsJsonAsync($"/api/v1/admin/shipments/{shipmentId}/assign-provider", new AssignShippingProviderRequest(Guid.NewGuid())), events);
+        await AssertMovedAsync(await client.PostAsJsonAsync($"/api/v1/admin/deals/{dealId}/shipments", new CreateShipmentRequest(ShippingArrangement.DealZoneArranged, "a", "b")), "/api/v1/deals/{dealId}/tracking");
 
-        var createShipRes = await client.PostAsJsonAsync($"/api/v1/deals/{dealId}/shipments", shipReq);
-        Assert.Equal(HttpStatusCode.Created, createShipRes.StatusCode);
-        var shipment = await createShipRes.Content.ReadFromJsonAsync<ShipmentResponse>(JsonOptions);
-        Assert.NotNull(shipment);
-        Assert.Equal("Pending", shipment.Status);
-
-        // Progress status: Pending -> PickedUp -> InTransit -> Delivered via admin
-        await client.PostAsJsonAsync($"/api/v1/shipments/{shipment.Id}/status", new UpdateShipmentStatusRequest(ShipmentStatus.PickedUp, "Warehouse 14", "Driver arrived"));
-        await client.PostAsJsonAsync($"/api/v1/shipments/{shipment.Id}/status", new UpdateShipmentStatusRequest(ShipmentStatus.InTransit, "Cairo Ring Road", "En route"));
-        var delRes = await client.PostAsJsonAsync($"/api/v1/shipments/{shipment.Id}/status", new UpdateShipmentStatusRequest(ShipmentStatus.Delivered, "Helwan Site", "Delivered to receiving dock"));
-        Assert.Equal(HttpStatusCode.OK, delRes.StatusCode);
-
-        var deliveredShipment = await delRes.Content.ReadFromJsonAsync<ShipmentResponse>(JsonOptions);
-        Assert.Equal("Delivered", deliveredShipment!.Status);
-        Assert.NotNull(deliveredShipment.ActualDeliveryDateUtc);
-
-        // CRITICAL CHECK: Deal must NOT be automatically Completed!
-        var dealRes = await client.GetAsync($"/api/v1/deals/{dealId}");
-        var deal = await dealRes.Content.ReadFromJsonAsync<DealDetailResponse>(JsonOptions);
+        // Nothing moved, and the read side still works.
+        var shipment = await (await client.GetAsync($"/api/v1/shipments/{shipmentId}")).Content.ReadFromJsonAsync<ShipmentResponse>(JsonOptions);
+        Assert.Equal("Pending", shipment!.Status);
+        var deal = await (await client.GetAsync($"/api/v1/deals/{dealId}")).Content.ReadFromJsonAsync<DealDetailResponse>(JsonOptions);
         Assert.Equal("DepositPaid", deal!.Status);
-        Assert.Null(deal.CompletedAtUtc);
+    }
+
+    [Fact]
+    public async Task ShippingProviderEndpoints_AreHiddenWhileTheAdminShippingPartnersFlagIsOff()
+    {
+        await using var factory = new DealZoneWebApplicationFactory();
+        var client = factory.CreateClient();
+        var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.flag@dealzone.eg");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+
+        var res = await client.GetAsync("/api/v1/admin/shipping-providers");
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+        Assert.Contains("feature.disabled", await res.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -281,15 +301,9 @@ public class ShippingAndReviewIntegrationTests
         var adminToken = await CreateAdminAndLoginAsync(factory, client, "admin.ship.read@dealzone.eg");
         var (thirdPartyToken, _) = await CreateVerifiedCompanyAsync(factory, client, "third.ship@dealzone.eg", "Third Party Cargo", "ThirdCargo");
 
-        // Admin creates shipment
+        // A shipment exists (seeded: the old admin create endpoint is closed)
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var shipReq = new CreateShipmentRequest(
-            ShippingArrangement.DealZoneArranged,
-            "Pickup Loc",
-            "Delivery Loc");
-        var shipRes = await client.PostAsJsonAsync($"/api/v1/deals/{dealId}/shipments", shipReq);
-        var shipment = await shipRes.Content.ReadFromJsonAsync<ShipmentResponse>(JsonOptions);
-        Assert.NotNull(shipment);
+        var shipment = new { Id = await SeedShipmentAsync(factory, dealId) };
 
         // 1. Supplier can read deal shipments and shipment by id
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", supplierToken);

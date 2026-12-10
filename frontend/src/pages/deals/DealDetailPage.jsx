@@ -1,6 +1,6 @@
 
-import { useMemo, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, CheckCircle, XCircle, AlertTriangle,
@@ -64,6 +64,7 @@ const getErrorMessage = (error, fallback) =>
 export default function DealDetailPage() {
   const { dealId } = useParams()
   const navigate = useNavigate()
+  const { hash } = useLocation()
   const queryClient = useQueryClient()
   const toast = useToast()
 
@@ -264,6 +265,12 @@ export default function DealDetailPage() {
       ))
     },
   })
+
+  // L-05: links to a shipment land on its tracking card (the one place a shipment is shown).
+  useEffect(() => {
+    if (isLoading || hash !== '#shipment-tracking') return
+    document.getElementById('shipment-tracking')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [isLoading, hash])
 
   // Loading and error states
   if (isLoading) return <PageSpinner />
@@ -530,11 +537,13 @@ export default function DealDetailPage() {
 
       {/* Shipment tracking: opens at DepositPaid; one timeline whatever the source */}
       {poConfirmed && !['Cancelled', 'Legacy'].includes(deal.status) && (
-        <ShipmentTrackingCard
-          dealId={dealId}
-          onChanged={() => refreshDealData({ includeReviews: false })}
-          onConfirmReceipt={() => setShowDelivered(true)}
-        />
+        <div id="shipment-tracking">
+          <ShipmentTrackingCard
+            dealId={dealId}
+            onChanged={() => refreshDealData({ includeReviews: false })}
+            onConfirmReceipt={() => setShowDelivered(true)}
+          />
+        </div>
       )}
 
       {/* Commercial Terms */}
@@ -711,7 +720,7 @@ export default function DealDetailPage() {
             {shipments.map((shipment) => (
               <Link
                 key={shipment.id}
-                to={`/shipments/${shipment.id}`}
+                to="#shipment-tracking"
                 className="flex items-center justify-between gap-3 p-3 bg-[#F4F7FB] rounded-xl hover:bg-[#EAF4FF] transition-colors"
               >
                 <div className="min-w-0">

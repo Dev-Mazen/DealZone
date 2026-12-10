@@ -103,24 +103,6 @@ export const adminService = {
   getAllShipments: (params) =>
     api.get('/admin/shipments', { params }).then((r) => r.data),
 
-  assignShippingProvider: (shipmentId, providerId, trackingNumber, estimatedDeliveryDateUtc, notes) =>
-    api
-      .post(`/admin/shipments/${shipmentId}/assign-provider`, {
-        shippingProviderId: providerId,
-        trackingNumber,
-        estimatedDeliveryDateUtc,
-        notes,
-      })
-      .then((r) => r.data),
-
-  updateShipmentStatus: (shipmentId, status, location, description) =>
-    api
-      .post(`/admin/shipments/${shipmentId}/status`, { status, location, description })
-      .then((r) => r.data),
-
-  createDealShipment: (dealId, data) =>
-    api.post(`/deals/${dealId}/shipments`, data).then((r) => r.data),
-
   // Admin catalog products (all products, no active/verified filter)
   getAdminProducts: (params) =>
     api.get('/admin/catalog/products', { params }).then((r) => r.data),

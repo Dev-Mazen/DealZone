@@ -4,12 +4,14 @@ import { useAuthStore } from '../../store/authStore'
 import { ShieldCheck, Building2, Package, Handshake, Truck, BarChart3, MapPin, Layers, Percent, ClipboardList } from 'lucide-react'
 import { usePermissions } from '../../hooks/usePermissions'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 
 export default function AdminLayout() {
   const { isSystemAdmin } = usePermissions()
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
   const user = useAuthStore((s) => s.user)
+  const { isEnabled } = useFeatureFlags()
 
   if (!isSystemAdmin) {
     return <Navigate to="/dashboard" replace />
@@ -24,7 +26,10 @@ export default function AdminLayout() {
     { path: '/admin/verification', label: isAr ? 'طلبات توثيق الشركات' : 'Verification Queue', icon: Building2 },
     { path: '/admin/catalog', label: isAr ? 'إدارة الكتالوج الصناعي' : 'Catalog Management', icon: Package },
     { path: '/admin/disputes', label: isAr ? 'فض النزاعات والوساطة' : 'Disputes Mediation', icon: Handshake },
-    { path: '/admin/shipping', label: isAr ? 'مزودو خدمات الشحن' : 'Shipping Partners', icon: Truck },
+    // A-07: the old shipping-partners page is behind a flag that is OFF, so it is not in the menu.
+    ...(isEnabled(FEATURES.ADMIN_SHIPPING_PARTNERS)
+      ? [{ path: '/admin/shipping', label: isAr ? 'مزودو خدمات الشحن' : 'Shipping Partners', icon: Truck }]
+      : []),
   ]
 
   return (

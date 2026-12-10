@@ -52,14 +52,11 @@ public class ShipmentsController : ApiControllerBase
     /// </summary>
     [HttpPut("{id:guid}/tracking")]
     [Authorize(Policy = "SystemAdmin")]
-    public async Task<IActionResult> UpdateTracking(
+    public Task<IActionResult> UpdateTracking(
         Guid id,
         [FromBody] UpdateTrackingRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.UpdateTrackingAsync(id, request, cancellationToken);
-        return Ok(response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/shipments/{shipmentId}/tracking-events"));
 
     /// <summary>
     /// Update status for a shipment.
@@ -67,13 +64,10 @@ public class ShipmentsController : ApiControllerBase
     /// </summary>
     [HttpPost("{id:guid}/status")]
     [Authorize(Policy = "SystemAdmin")]
-    public async Task<IActionResult> UpdateStatus(
+    public Task<IActionResult> UpdateStatus(
         Guid id,
         [FromBody] UpdateShipmentStatusRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.UpdateStatusAsync(id, request, cancellationToken);
-        return Ok(response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/shipments/{shipmentId}/tracking-events"));
 }
 

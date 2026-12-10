@@ -1,3 +1,5 @@
+using DealZone.Api.Infrastructure;
+using DealZone.Application.Common.Features;
 using DealZone.Application.Common.Interfaces;
 using DealZone.Application.Shipping.DTOs;
 using DealZone.Domain.Shipping;
@@ -31,6 +33,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: POST /api/v1/admin/shipping-providers
     /// </summary>
     [HttpPost("shipping-providers")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> CreateProvider(
         [FromBody] CreateShippingProviderRequest request,
         CancellationToken cancellationToken)
@@ -44,6 +47,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: GET /api/v1/admin/shipping-providers
     /// </summary>
     [HttpGet("shipping-providers")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> GetProviders(
         [FromQuery] bool? isActive,
         [FromQuery] int pageNumber = 1,
@@ -59,6 +63,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: GET /api/v1/admin/shipping-providers/{id}
     /// </summary>
     [HttpGet("shipping-providers/{id:guid}")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> GetProviderById(Guid id, CancellationToken cancellationToken)
     {
         var response = await _shippingService.GetProviderByIdAsync(id, cancellationToken);
@@ -70,6 +75,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: PUT /api/v1/admin/shipping-providers/{id}
     /// </summary>
     [HttpPut("shipping-providers/{id:guid}")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> UpdateProvider(
         Guid id,
         [FromBody] UpdateShippingProviderRequest request,
@@ -84,6 +90,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: POST /api/v1/admin/shipping-providers/{id}/activate
     /// </summary>
     [HttpPost("shipping-providers/{id:guid}/activate")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> ActivateProvider(Guid id, CancellationToken cancellationToken)
     {
         var response = await _shippingService.SetProviderActiveAsync(id, true, cancellationToken);
@@ -95,6 +102,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: POST /api/v1/admin/shipping-providers/{id}/deactivate
     /// </summary>
     [HttpPost("shipping-providers/{id:guid}/deactivate")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> DeactivateProvider(Guid id, CancellationToken cancellationToken)
     {
         var response = await _shippingService.SetProviderActiveAsync(id, false, cancellationToken);
@@ -106,6 +114,7 @@ public class AdminShippingController : ApiControllerBase
     /// Route: DELETE /api/v1/admin/shipping-providers/{id}
     /// </summary>
     [HttpDelete("shipping-providers/{id:guid}")]
+    [RequireFeature(FeatureFlagNames.AdminShippingPartners)]
     public async Task<IActionResult> DeleteProvider(Guid id, CancellationToken cancellationToken)
     {
         await _shippingService.DeleteProviderAsync(id, cancellationToken);
@@ -137,54 +146,42 @@ public class AdminShippingController : ApiControllerBase
     /// Route: POST /api/v1/admin/shipments/{id}/assign-provider
     /// </summary>
     [HttpPost("shipments/{id:guid}/assign-provider")]
-    public async Task<IActionResult> AssignProvider(
+    public Task<IActionResult> AssignProvider(
         Guid id,
         [FromBody] AssignShippingProviderRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.AssignProviderAsync(id, request, cancellationToken);
-        return Ok(response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/shipments/{shipmentId}/tracking-events"));
 
     /// <summary>
     /// Administratively update status for any shipment.
     /// Route: POST /api/v1/admin/shipments/{id}/status
     /// </summary>
     [HttpPost("shipments/{id:guid}/status")]
-    public async Task<IActionResult> AdminUpdateStatus(
+    public Task<IActionResult> AdminUpdateStatus(
         Guid id,
         [FromBody] UpdateShipmentStatusRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.AdminUpdateStatusAsync(id, request, cancellationToken);
-        return Ok(response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/shipments/{shipmentId}/tracking-events"));
 
     /// <summary>
     /// Administratively update tracking for any shipment.
     /// Route: PUT /api/v1/admin/shipments/{id}/tracking
     /// </summary>
     [HttpPut("shipments/{id:guid}/tracking")]
-    public async Task<IActionResult> AdminUpdateTracking(
+    public Task<IActionResult> AdminUpdateTracking(
         Guid id,
         [FromBody] UpdateTrackingRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.UpdateTrackingAsync(id, request, cancellationToken);
-        return Ok(response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/shipments/{shipmentId}/tracking-events"));
 
     /// <summary>
     /// Administratively create a shipment for a deal.
     /// Route: POST /api/v1/admin/deals/{dealId}/shipments
     /// </summary>
     [HttpPost("deals/{dealId:guid}/shipments")]
-    public async Task<IActionResult> CreateShipmentForDeal(
+    public Task<IActionResult> CreateShipmentForDeal(
         Guid dealId,
         [FromBody] CreateShipmentRequest request,
-        CancellationToken cancellationToken)
-    {
-        var response = await _shippingService.CreateShipmentAsync(dealId, request, cancellationToken);
-        return CreatedAtAction("GetShipmentById", "Shipments", new { id = response.Id }, response);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult(EndpointMoved("/api/v1/deals/{dealId}/tracking"));
 }

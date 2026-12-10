@@ -7,6 +7,7 @@ export const FEATURES = {
   DIRECT_PURCHASE: 'directPurchase',
   PRODUCT_NEGOTIATION: 'productNegotiation',
   OFF_SCOPE_SUPPLIER_SECTORS: 'offScopeSupplierSectors',
+  ADMIN_SHIPPING_PARTNERS: 'adminShippingPartners',
 }
 
 /**
