@@ -4,6 +4,8 @@ import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { offerService } from '../../shared/api/services/offerService'
+import { rfqService } from '../../shared/api/services/rfqService'
+import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatDate, formatCurrency } from '../../utils/format'
@@ -13,11 +15,19 @@ import Textarea from '../../components/ui/Textarea'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
 import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import OfferItemCard from '../../components/offers/OfferItemCard'
+import DurationField from '../../components/offers/DurationField'
+import { useItemTemplate } from '../../components/offers/useItemTemplate'
+import { RfqPhotos } from '../../components/photos/ServerPhotos'
 import OfferPhotoField from '../../components/offers/OfferPhotoField'
 import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
 import { photoService } from '../../shared/api/services/photoService'
 import QuoteTermsSummary from '../../components/offers/QuoteTermsSummary'
-import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
+import { buildQuoteSchema, quoteTermsPayload, validityEndOf, validityDaysFrom } from '../../shared/validation/quoteSchema'
+import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
+
+const LEAD_TIME_CHOICES = [3, 7, 14, 30]
+const VALIDITY_CHOICES = [7, 14, 30]
 
 const reviseSchema = buildQuoteSchema({ revise: true })
 
@@ -32,7 +42,16 @@ export default function ReviseOfferPage() {
     enabled: !!offerId,
   })
 
-  if (isLoading) return <PageSpinner />
+  // The buyer's spec values and the unit labels, to show beside each line. A failed load never blocks the revision.
+  const { data: rfq, isLoading: rfqLoading } = useQuery({
+    queryKey: ['rfq', offer?.rfqId],
+    queryFn: () => rfqService.get(offer.rfqId),
+    enabled: !!offer?.rfqId,
+    retry: false,
+  })
+  const { data: units } = useQuery({ queryKey: ['catalog', 'units'], queryFn: catalogService.getUnits, retry: false })
+
+  if (isLoading || (offer?.rfqId && rfqLoading)) return <PageSpinner />
 
   if (!offer) {
     return <div className="text-center py-16 text-[#64748B]">{t('quote.revise.notFound')}</div>
@@ -49,7 +68,7 @@ export default function ReviseOfferPage() {
     )
   }
 
-  return <ReviseForm key={offer.id} offerId={offerId} offer={offer} />
+  return <ReviseForm key={offer.id} offerId={offerId} offer={offer} rfq={rfq} units={units} />
 }
 
 /** Prefill the delivery terms from the current quote (older quotes have no scope yet). */
@@ -63,12 +82,15 @@ function termsDefaults(offer) {
   }
 }
 
-function ReviseForm({ offerId, offer }) {
+function ReviseForm({ offerId, offer, rfq, units }) {
   const navigate = useNavigate()
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
   const toast = useToast()
   const BackIcon = isAr ? ArrowRight : ArrowLeft
+  // The RFQ line of a quote line (falls back to what the quote itself knows when the RFQ could not be loaded).
+  const rfqItemOf = (it) =>
+    rfq?.items?.find((r) => r.id === it.rfqItemId) ?? { id: it.rfqItemId, materialName: it.rfqItemMaterialName, quantity: it.requestedQuantity ?? it.offeredQuantity, specValues: {} }
 
   const {
     register,
@@ -82,22 +104,20 @@ function ReviseForm({ offerId, offer }) {
     defaultValues: {
       deliveryLeadTimeDays: offer.deliveryLeadTimeDays,
       paymentTerms: offer.paymentTerms ?? '',
-      validityDateUtc: offer.validityDateUtc?.split('T')[0] ?? '',
+      validityDays: validityDaysFrom(offer.validityDateUtc),
       changeSummary: '',
       notes: offer.notes ?? '',
       ...termsDefaults(offer),
-      items:
-        offer.items?.map((it) => ({
-          rfqItemId: it.rfqItemId,
-          unitPrice: it.unitPrice,
-          offeredQuantity: it.offeredQuantity,
-          notes: it.notes ?? '',
-        })) ?? [],
+      items: offer.items?.map((it) => quoteItemDefaults(rfqItemOf(it), it)) ?? [],
     },
   })
 
   const { fields } = useFieldArray({ control, name: 'items' })
   const watchedItems = watch('items')
+  const templateFor = useItemTemplate()
+  const setItem = (idx, patch) =>
+    Object.entries(patch).forEach(([key, value]) => setValue(`items.${idx}.${key}`, value, { shouldDirty: true, shouldValidate: key === 'isAlternative' }))
+  const unitMap = Object.fromEntries((units || []).map((u) => [u.id, u]))
   const scope = watch('deliveryScope')
   const deliveryCost = Number(watch('deliveryCost') || 0)
 
@@ -107,16 +127,11 @@ function ReviseForm({ offerId, offer }) {
       const newOffer = await offerService.revise(offerId, {
         deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
         paymentTerms: data.paymentTerms?.trim() || '',
-        validityDateUtc: new Date(data.validityDateUtc).toISOString(),
+        validityDateUtc: validityEndOf(data.validityDays).toISOString(),
         changeSummary: data.changeSummary.trim(),
         notes: data.notes?.trim() || undefined,
         ...quoteTermsPayload(data),
-        items: data.items.map((it) => ({
-          rfqItemId: it.rfqItemId,
-          unitPrice: Number(it.unitPrice),
-          offeredQuantity: Number(it.offeredQuantity),
-          notes: it.notes?.trim() || undefined,
-        })),
+        items: data.items.map((it) => quoteItemPayload(it)),
       })
       const failedPhotos = await uploadDrafts(photos, (file, onProgress) => photoService.uploadOffer(newOffer.id, file, onProgress))
       return { newOffer, failedPhotos }
@@ -130,8 +145,8 @@ function ReviseForm({ offerId, offer }) {
   })
 
   const itemsTotal =
-    watchedItems?.reduce((sum, it, idx) => {
-      const qty = Number(it?.offeredQuantity || offer?.items?.[idx]?.offeredQuantity || 0)
+    watchedItems?.reduce((sum, it) => {
+      const qty = Number(it?.offeredQuantity || 0)
       return sum + qty * Number(it?.unitPrice || 0)
     }, 0) || 0
   const grandTotal = itemsTotal + (scope && scope !== 'WarehousePickup' ? deliveryCost : 0)
@@ -177,45 +192,23 @@ function ReviseForm({ offerId, offer }) {
       <form onSubmit={handleSubmit((data) => reviseMutation.mutate(data))} className="space-y-6" noValidate>
         <Card>
           <CardHeader title={t('quote.revise.pricing')} subtitle={t('quote.revise.pricingHint')} />
-          <div className="space-y-4">
+          {offer.rfqId && <RfqPhotos rfqId={offer.rfqId} />}
+          <div className="space-y-4 mt-3">
             {fields.map((field, idx) => {
-              const offerItem = offer.items?.[idx]
-              const priceError = errors.items?.[idx]?.unitPrice?.message
-              const noteError = errors.items?.[idx]?.notes?.message
+              const rfqItem = rfqItemOf(offer.items[idx])
               return (
-                <div key={field.id} className="p-4 bg-[#F4F7FB] rounded-xl">
-                  <input type="hidden" {...register(`items.${idx}.rfqItemId`)} value={offerItem?.rfqItemId} />
-                  <input type="hidden" {...register(`items.${idx}.offeredQuantity`)} value={offerItem?.offeredQuantity || 1} />
-                  <p className="text-sm font-semibold text-[#06245B] mb-3">
-                    {offerItem?.rfqItemMaterialName || t('quote.items.itemN', { n: idx + 1 })}
-                    <span className="text-[#64748B] font-normal ms-2" dir="ltr">({offerItem?.offeredQuantity})</span>
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Input
-                      {...register(`items.${idx}.unitPrice`)}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      min="0.01"
-                      dir="ltr"
-                      label={t('quote.pricing.unitPrice', { unit: t('quote.pricing.unit') })}
-                      placeholder="0.00"
-                      error={priceError ? t(priceError) : undefined}
-                      required
-                    />
-                    <Input
-                      {...register(`items.${idx}.notes`)}
-                      label={t('quote.pricing.itemNotes')}
-                      maxLength={300}
-                      error={noteError ? t(noteError) : undefined}
-                    />
-                  </div>
-                  {Number(watchedItems?.[idx]?.unitPrice) > 0 && offerItem?.offeredQuantity > 0 && (
-                    <p className="text-xs text-[#1266D6] mt-2">
-                      {t('quote.pricing.lineTotal')}: {formatCurrency(Number(watchedItems[idx].unitPrice) * offerItem.offeredQuantity, language)}
-                    </p>
-                  )}
-                </div>
+                <OfferItemCard
+                  key={field.id}
+                  idx={idx}
+                  rfqItem={rfqItem}
+                  unit={unitMap[rfqItem?.unitOfMeasureId]}
+                  template={templateFor(rfqItem)}
+                  item={watchedItems?.[idx]}
+                  register={register}
+                  errors={errors}
+                  onItem={setItem}
+                  disabled={reviseMutation.isPending}
+                />
               )
             })}
           </div>
@@ -224,24 +217,23 @@ function ReviseForm({ offerId, offer }) {
         <Card>
           <CardHeader title={t('quote.terms.title')} />
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                {...register('deliveryLeadTimeDays')}
-                type="number"
-                dir="ltr"
-                label={t('quote.leadTime.label')}
-                error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
-                required
-              />
-              <Input
-                {...register('validityDateUtc')}
-                type="date"
-                label={t('quote.validity.label')}
-                error={errors.validityDateUtc?.message ? t(errors.validityDateUtc.message) : undefined}
-                required
-                min={new Date().toISOString().split('T')[0]}
-              />
-            </div>
+            <DurationField
+              id="quote-lead-time"
+              label={t('quote.leadTime.label')}
+              choices={LEAD_TIME_CHOICES}
+              value={watch('deliveryLeadTimeDays')}
+              onChange={(v) => setValue('deliveryLeadTimeDays', v, { shouldDirty: true, shouldValidate: true })}
+              error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
+            />
+            <DurationField
+              id="quote-validity"
+              label={t('quote.validity.days')}
+              choices={VALIDITY_CHOICES}
+              value={watch('validityDays')}
+              onChange={(v) => setValue('validityDays', v, { shouldDirty: true, shouldValidate: true })}
+              error={errors.validityDays?.message ? t(errors.validityDays.message) : undefined}
+              hint={t('quote.validity.until', { date: formatDate(validityEndOf(watch('validityDays') || 0), language) })}
+            />
 
             <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
 

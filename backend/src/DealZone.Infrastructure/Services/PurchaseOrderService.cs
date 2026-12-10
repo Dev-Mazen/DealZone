@@ -246,13 +246,33 @@ public class PurchaseOrderService : IPurchaseOrderService
                 var root = doc.RootElement;
                 if (root.TryGetProperty("Items", out var items) && items.ValueKind == JsonValueKind.Array)
                 {
+                    var categoryByItem = new Dictionary<Guid, Guid>();
+                    var fieldsByCategory = new Dictionary<Guid, IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecField>>();
+                    if (items.EnumerateArray().Any(x => x.TryGetProperty("IsAlternative", out var a) && a.ValueKind == JsonValueKind.True) && deal.RfqId is { } rfqId)
+                    {
+                        categoryByItem = await _context.RfqItems.AsNoTracking().Where(r => r.RfqId == rfqId).ToDictionaryAsync(r => r.Id, r => r.CategoryId, cancellationToken);
+                        fieldsByCategory = await SpecTemplates.FieldsByCategoryAsync(_context, categoryByItem.Values, cancellationToken);
+                    }
                     foreach (var i in items.EnumerateArray())
+                    {
+                        var isAlt = i.TryGetProperty("IsAlternative", out var altFlag) && altFlag.ValueKind == JsonValueKind.True;
+                        IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecValueDisplay>? altSpecs = null;
+                        if (isAlt && i.TryGetProperty("AlternativeSpecValues", out var altValues) && altValues.ValueKind == JsonValueKind.Object)
+                        {
+                            var json = altValues.GetRawText();
+                            IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecField>? fields = null;
+                            if (Guid.TryParse(Str(i, "RfqItemId"), out var rfqItemId) && categoryByItem.TryGetValue(rfqItemId, out var cat))
+                                fieldsByCategory.TryGetValue(cat, out fields);
+                            altSpecs = SpecTemplates.Display(json, fields);
+                        }
                         lines.Add(new PurchaseOrderLine(
                             Str(i, "MaterialName") ?? Str(i, "Name") ?? "—",
                             Str(i, "MaterialSpecifications") ?? Str(i, "Specifications"),
                             Dec(i, "Quantity") ?? Dec(i, "OfferedQuantity") ?? 0,
                             Dec(i, "UnitPrice") ?? 0,
-                            Dec(i, "TotalPrice") ?? 0));
+                            Dec(i, "TotalPrice") ?? 0,
+                            isAlt, altSpecs));
+                    }
                 }
                 else if (root.TryGetProperty("ProductNameEn", out _)) // negotiation snapshot
                 {

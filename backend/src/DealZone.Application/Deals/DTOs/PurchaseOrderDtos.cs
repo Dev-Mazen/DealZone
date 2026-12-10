@@ -38,7 +38,9 @@ public record PurchaseOrderLine(
     string? Specifications,
     decimal Quantity,
     decimal UnitPrice,
-    decimal Total);
+    decimal Total,
+    bool IsAlternative = false,
+    IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecValueDisplay>? AlternativeSpecs = null);
 
 /// <summary>Commission line with VAT on the commission only. Present only when the Commission flag is ON and a rate is set.</summary>
 public record PurchaseOrderCommission(

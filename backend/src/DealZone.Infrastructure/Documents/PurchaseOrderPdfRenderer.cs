@@ -195,6 +195,10 @@ public static class PurchaseOrderPdfRenderer
                             c.Item().Text(Auto(line.Description)).Bold();
                             if (!string.IsNullOrWhiteSpace(line.Specifications))
                                 c.Item().Text(Auto(line.Specifications)).FontSize(8).FontColor("#64748B");
+                            if (line.IsAlternative && line.AlternativeSpecs is { Count: > 0 } alt)
+                                c.Item().Text(T("po.line.alternative") + ": " + string.Join(isAr ? "، " : ", ", alt.Select(a =>
+                                    (isAr ? a.LabelAr : a.LabelEn) is { Length: > 0 } label ? $"{label} {(isAr ? a.ValueAr : a.ValueEn) ?? a.Value}" : $"{a.Key} {a.Value}")))
+                                    .FontSize(8).Bold().FontColor("#92400E");
                         });
                         table.Cell().Background(bg).Padding(5).Text(Num(line.Quantity));
                         table.Cell().Background(bg).Padding(5).Text(Money(line.UnitPrice));

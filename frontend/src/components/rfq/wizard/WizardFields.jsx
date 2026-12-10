@@ -122,13 +122,13 @@ const FABRIC_ICONS = { woven: Grid3x3, knitted: Layers, nonwoven: Scissors }
  * One template field. Choices only speed things up: every list has "Other" (free text), optional fields have
  * "Not sure", and number/colour shortcuts only fill the box, which stays editable.
  */
-export function SpecField({ field, item, isAr, onValue, onOther, error, errorId }) {
+export function SpecField({ field, item, isAr, onValue, onOther, error, errorId, allowUnsure = true }) {
   const { t } = useTranslation()
   const raw = (item.values?.[field.key] ?? '').toString()
   const unsure = raw === UNSURE
   const otherOn = isOtherChosen(item, field.key)
   const label = labelOf(field, isAr)
-  const notSureChip = !field.required && (
+  const notSureChip = allowUnsure && !field.required && (
     <Chip selected={unsure} onClick={() => { onOther(false); onValue(UNSURE) }}>{t('wiz.notSure')}</Chip>
   )
   const unsureHint = unsure && <p className="text-xs text-[#64748B] mt-2">{t('wiz.notSureHint')}</p>

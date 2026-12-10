@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { buildQuoteSchema, quoteTermsPayload } from './quoteSchema'
+import { buildQuoteSchema, quoteTermsPayload, validityDaysFrom, validityEndOf } from './quoteSchema'
+import { changedAltValues, quoteItemDefaults, quoteItemPayload } from './quoteItems'
 import { translations } from '../../hooks/useTranslation'
 
 const base = (over = {}) => ({
   deliveryLeadTimeDays: 7,
-  validityDateUtc: '2027-01-01',
+  validityDays: 14,
   paymentTerms: '',
   notes: '',
   depositPercent: '',
@@ -57,12 +58,64 @@ describe('quote schema (item 13)', () => {
   })
 
   it('every message key the schema can return exists in Arabic and English', () => {
-    const keys = ['quote.price.required', 'quote.price.decimals', 'quote.leadTime.invalid', 'quote.validity.required', 'quote.changeSummary.required',
+    const keys = ['quote.price.required', 'quote.price.decimals', 'quote.leadTime.invalid', 'quote.validity.invalid', 'quote.qty.invalid', 'quote.qty.tooHigh', 'quote.alt.none', 'quote.changeSummary.required',
       'quote.deposit.invalid', 'quote.deliveryScope.required', 'quote.deliveryGovernorates.required', 'quote.deliveryCost.invalid',
       'negotiation.note.contact', 'negotiation.note.tooLong']
     for (const k of keys) {
       expect(translations.en[k], k).toBeTruthy()
       expect(translations.ar[k], k).toBeTruthy()
     }
+  })
+
+  it('validity is any whole number of days from 1 to 365', () => {
+    expect(issues(base({ validityDays: 45 }))).toEqual([])
+    for (const bad of ['', 0, 2.5, 366, 'abc']) expect(issues(base({ validityDays: bad })), String(bad)).toContain('quote.validity.invalid')
+    expect(issues(base({ deliveryLeadTimeDays: 45 }))).toEqual([])
+    expect(issues(base({ deliveryLeadTimeDays: 0 }))).toContain('quote.leadTime.invalid')
+  })
+
+  it('validity end is the last moment of the chosen day, and refills when revising', () => {
+    const from = new Date(2027, 0, 10, 9, 30)
+    const end = validityEndOf(14, from)
+    expect([end.getFullYear(), end.getMonth(), end.getDate(), end.getHours()]).toEqual([2027, 0, 24, 23])
+    expect(validityDaysFrom('2027-01-24', from)).toBe(14)
+    expect(validityDaysFrom(end.toISOString(), from)).toBe(14)
+    expect(validityDaysFrom('2026-01-01', from)).toBe(1)
+  })
+
+  describe('lines: partial quantity and alternatives', () => {
+    const line = (over = {}) => ({ rfqItemId: 'a', unitPrice: '10', offeredQuantity: 4, requestedQuantity: 10, notes: '', ...over })
+    it('accepts any quantity from above 0 up to the requested one', () => {
+      expect(issues(base({ items: [line()] }))).toEqual([])
+      expect(issues(base({ items: [line({ offeredQuantity: '10' })] }))).toEqual([])
+      expect(issues(base({ items: [line({ offeredQuantity: 11 })] }))).toContain('quote.qty.tooHigh')
+      expect(issues(base({ items: [line({ offeredQuantity: 0 })] }))).toContain('quote.qty.invalid')
+      expect(issues(base({ items: [line({ offeredQuantity: '' })] }))).toContain('quote.qty.invalid')
+    })
+
+    it('an alternative needs at least one value that really differs from the buyer\'s', () => {
+      const buyerValues = { gsm: '150', colour: 'white' }
+      const alt = (altValues) => base({ items: [line({ isAlternative: true, buyerValues, altValues })] })
+      expect(issues(alt({ gsm: '150', colour: 'white' }))).toContain('quote.alt.none')
+      expect(issues(alt({ gsm: '', colour: 'unsure' }))).toContain('quote.alt.none')
+      expect(issues(alt({ gsm: '160', colour: 'white' }))).toEqual([])
+      // switched off: the values are ignored
+      expect(issues(base({ items: [line({ isAlternative: false, buyerValues, altValues: { gsm: '150' } })] }))).toEqual([])
+    })
+
+    it('payload sends only the changed values, and only when the alternative is on', () => {
+      const rfqItem = { id: 'a', quantity: 10, specValues: { gsm: '150', colour: 'white' } }
+      const d = quoteItemDefaults(rfqItem)
+      expect(d).toMatchObject({ offeredQuantity: 10, requestedQuantity: 10, isAlternative: false, altValues: { gsm: '150', colour: 'white' } })
+      expect(quoteItemPayload({ ...d, unitPrice: '12' })).toEqual({ rfqItemId: 'a', unitPrice: 12, offeredQuantity: 10, notes: undefined })
+      expect(quoteItemPayload({ ...d, unitPrice: '12', offeredQuantity: '6', isAlternative: true, altValues: { gsm: ' 160 ', colour: 'white' } }))
+        .toEqual({ rfqItemId: 'a', unitPrice: 12, offeredQuantity: 6, notes: undefined, isAlternative: true, alternativeSpecValues: { gsm: '160' } })
+      expect(changedAltValues({ gsm: '150' }, { gsm: '150' })).toEqual({})
+    })
+
+    it('revising starts from the earlier alternative', () => {
+      const d = quoteItemDefaults({ id: 'a', quantity: 10, specValues: { gsm: '150' } }, { unitPrice: 9, offeredQuantity: 6, isAlternative: true, alternativeSpecValues: { gsm: '170' } })
+      expect(d).toMatchObject({ unitPrice: 9, offeredQuantity: 6, isAlternative: true, altValues: { gsm: '170' } })
+    })
   })
 })

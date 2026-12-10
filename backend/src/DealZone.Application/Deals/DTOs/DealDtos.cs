@@ -9,7 +9,9 @@ public record DealItemSnapshot(
     decimal OfferedQuantity,
     decimal TotalPrice,
     string? MaterialSpecifications,
-    string? Notes);
+    string? Notes,
+    bool IsAlternative = false,
+    IReadOnlyDictionary<string, string>? AlternativeSpecValues = null);
 
 public record DealCommercialTermsSnapshot(
     Guid OfferId,

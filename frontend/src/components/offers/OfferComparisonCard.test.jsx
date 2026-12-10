@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { useUIStore } from '../../store/uiStore'
 import { translations } from '../../hooks/useTranslation'
@@ -63,5 +63,29 @@ describe.each(['ar', 'en'])('OfferComparisonCard in %s', (lang) => {
     expect(screen.getByText(tr('quote.summary.scopeUnknown'))).toBeInTheDocument()
     expect(screen.getByText(tr('quote.compare.notVerified'))).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('marks an offer with an alternative or a partial quantity, and lists the changed values', () => {
+    const o = offer()
+    o.items = [
+      { id: 'i1', rfqItemId: 'r1', rfqItemMaterialName: 'Poplin', offeredQuantity: 6, requestedQuantity: 10, unitPrice: 10, totalPrice: 60, isAlternative: true,
+        alternativeSpecValues: { gsm: '160' }, alternativeSpecDisplay: [{ key: 'gsm', labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)', value: '160' }] },
+      { id: 'i2', rfqItemId: 'r2', rfqItemMaterialName: 'Linen', offeredQuantity: 5, requestedQuantity: 5, unitPrice: 8, totalPrice: 40, isAlternative: false },
+    ]
+    show(o)
+    expect(screen.getByTestId('alt-badge')).toHaveTextContent(tr('quote.compare.hasAlternative'))
+    expect(screen.getByTestId('partial-badge')).toHaveTextContent(tr('quote.compare.partial'))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(tr('quote.compare.showItems').replace('{count}', '2')) }))
+    expect(screen.getByText(tr('quote.compare.alternative'))).toBeInTheDocument()
+    expect(screen.getByText(tr('quote.compare.partialOf').replace('{offered}', '6').replace('{requested}', '10'))).toBeInTheDocument()
+    expect(screen.getByTestId('alt-values')).toHaveTextContent(lang === 'ar' ? 'الوزن (جم/م٢)' : 'Weight (GSM)')
+    expect(screen.getByTestId('alt-values')).toHaveTextContent('160')
+  })
+
+  it('shows no alternative or partial marks for a plain full-quantity offer', () => {
+    const o = offer()
+    o.items = [{ id: 'i2', rfqItemId: 'r2', rfqItemMaterialName: 'Linen', offeredQuantity: 5, requestedQuantity: 5, unitPrice: 8, totalPrice: 40, isAlternative: false }]
+    show(o)
+    expect(screen.queryByTestId('offer-flags')).toBeNull()
   })
 })

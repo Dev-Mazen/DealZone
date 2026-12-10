@@ -120,6 +120,10 @@ public static class ErrorCodes
     public const string OfferRevisionNotLower = "offer.revision.notLower";
     public const string OfferItemsRequired = "offer.items.required";
     public const string OfferItemsIncomplete = "offer.items.incomplete";
+    /// <summary>Offered quantity is above what the buyer asked for (partial offers are fine, more is not).</summary>
+    public const string OfferQuantityTooHigh = "offer.quantity.tooHigh";
+    /// <summary>"I have an alternative" without valid changed spec values.</summary>
+    public const string OfferAlternativeInvalid = "offer.alternative.invalid";
     public const string RfqClosingDatePast = "rfq.closingDate.past";
     public const string RfqDeliveryBeforeClosing = "rfq.deliveryDate.beforeClosing";
     public const string RfqItemsRequired = "rfq.items.required";

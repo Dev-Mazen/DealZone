@@ -5,7 +5,9 @@ public record CreateOfferItemRequest(
     decimal UnitPrice,
     decimal OfferedQuantity,
     string? MaterialSpecifications = null,
-    string? Notes = null);
+    string? Notes = null,
+    bool IsAlternative = false,
+    IReadOnlyDictionary<string, string>? AlternativeSpecValues = null);
 
 public record CreateOfferRequest(
     int DeliveryLeadTimeDays,
@@ -48,7 +50,11 @@ public record OfferItemResponse(
     decimal OfferedQuantity,
     decimal TotalPrice,
     string? MaterialSpecifications,
-    string? Notes);
+    string? Notes,
+    bool IsAlternative = false,
+    IReadOnlyDictionary<string, string>? AlternativeSpecValues = null,
+    decimal? RequestedQuantity = null,
+    IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecValueDisplay>? AlternativeSpecDisplay = null);
 
 public record OfferDetailResponse(
     Guid Id,

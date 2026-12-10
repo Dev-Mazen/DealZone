@@ -123,6 +123,9 @@ public class OfferItemConfiguration : IEntityTypeConfiguration<OfferItem>
         builder.Property(i => i.Notes)
             .HasMaxLength(500);
 
+        builder.Property(i => i.IsAlternative).HasDefaultValue(false);
+        builder.Property(i => i.AlternativeSpecValuesJson).HasMaxLength(2000);
+
         builder.HasOne(i => i.RfqItem)
             .WithMany()
             .HasForeignKey(i => i.RfqItemId)

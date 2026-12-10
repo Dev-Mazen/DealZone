@@ -10,17 +10,24 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { usePermissions } from '../../hooks/usePermissions'
 import { matchGovernorate, useGovernorates } from '../../hooks/useGovernorates'
-import { formatCurrency } from '../../utils/format'
+import { formatCurrency, formatDate } from '../../utils/format'
 import { Card, CardHeader } from '../../components/ui/Card'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import { PageSpinner } from '../../components/ui/Spinner'
 import QuoteTermsFields from '../../components/offers/QuoteTermsFields'
+import OfferItemCard from '../../components/offers/OfferItemCard'
+import DurationField from '../../components/offers/DurationField'
+import { useItemTemplate } from '../../components/offers/useItemTemplate'
+import { RfqPhotos } from '../../components/photos/ServerPhotos'
 import OfferPhotoField from '../../components/offers/OfferPhotoField'
 import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
 import { photoService } from '../../shared/api/services/photoService'
-import { rfqItemName } from '../../utils/rfqItem'
-import { buildQuoteSchema, quoteTermsPayload } from '../../shared/validation/quoteSchema'
+import { buildQuoteSchema, quoteTermsPayload, validityEndOf } from '../../shared/validation/quoteSchema'
+import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
+
+const LEAD_TIME_CHOICES = [3, 7, 14, 30]
+const VALIDITY_CHOICES = [7, 14, 30]
 
 const offerSchema = buildQuoteSchema()
 
@@ -86,19 +93,13 @@ function OfferForm({ rfqId, rfq, units }) {
     defaultValues: {
       deliveryLeadTimeDays: 7,
       paymentTerms: '',
-      validityDateUtc: '',
+      validityDays: 7,
       notes: '',
       depositPercent: '',
       deliveryScope: '',
       deliveryGovernorateCodes: [],
       deliveryCost: '',
-      items:
-        rfq.items?.map((item) => ({
-          rfqItemId: item.id,
-          unitPrice: item.targetPricePerUnit || '',
-          offeredQuantity: item.quantity,
-          notes: '',
-        })) || [],
+      items: rfq.items?.map((item) => quoteItemDefaults(item)) || [],
     },
   })
 
@@ -129,27 +130,24 @@ function OfferForm({ rfqId, rfq, units }) {
   units?.forEach((u) => {
     unitMap[u.id] = u
   })
-  const itemName = (item) => rfqItemName(item, isAr)
+  const templateFor = useItemTemplate()
+  const setItem = (idx, patch) =>
+    Object.entries(patch).forEach(([key, value]) => setValue(`items.${idx}.${key}`, value, { shouldDirty: true, shouldValidate: key === 'isAlternative' }))
 
   const onSubmit = (data) => {
     submitMutation.mutate({
       deliveryLeadTimeDays: Number(data.deliveryLeadTimeDays),
       paymentTerms: data.paymentTerms?.trim() || '',
-      validityDateUtc: new Date(data.validityDateUtc).toISOString(),
+      validityDateUtc: validityEndOf(data.validityDays).toISOString(),
       notes: data.notes?.trim() || undefined,
       ...quoteTermsPayload(data),
-      items: data.items.map((it, idx) => ({
-        rfqItemId: it.rfqItemId || rfq?.items?.[idx]?.id,
-        unitPrice: Number(it.unitPrice),
-        offeredQuantity: Number(it.offeredQuantity || rfq?.items?.[idx]?.quantity || 1),
-        notes: it.notes?.trim() || undefined,
-      })),
+      items: data.items.map((it, idx) => quoteItemPayload({ ...it, rfqItemId: it.rfqItemId || rfq?.items?.[idx]?.id })),
     })
   }
 
   const itemsTotal =
-    watchedItems?.reduce((sum, it, idx) => {
-      const qty = Number(it?.offeredQuantity || rfq?.items?.[idx]?.quantity || 0)
+    watchedItems?.reduce((sum, it) => {
+      const qty = Number(it?.offeredQuantity || 0)
       return sum + qty * Number(it?.unitPrice || 0)
     }, 0) || 0
   const grandTotal = itemsTotal + (scope && scope !== 'WarehousePickup' ? deliveryCost : 0)
@@ -173,72 +171,26 @@ function OfferForm({ rfqId, rfq, units }) {
         </p>
       </div>
 
-      <Card>
-        <CardHeader title={t('quote.items.title')} subtitle={t('quote.items.subtitle')} />
-        <div className="space-y-2">
-          {rfq.items?.map((item) => (
-            <div key={item.id} className="flex items-center justify-between py-2 border-b border-[rgba(6,36,91,0.06)] last:border-0">
-              <div>
-                <p className="text-sm font-medium text-[#06245B]">{itemName(item)}</p>
-                <p className="text-xs text-[#64748B]">
-                  {t('quote.items.qty')}: <span dir="ltr">{item.quantity} {unitMap[item.unitOfMeasureId]?.symbol ?? ''}</span>
-                </p>
-              </div>
-              {item.targetPricePerUnit && (
-                <span className="text-xs text-[#64748B]">
-                  {t('quote.items.target')}: {formatCurrency(item.targetPricePerUnit, language)}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </Card>
-
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
         <Card>
-          <CardHeader title={t('quote.pricing.title')} />
-          <div className="space-y-4">
+          <CardHeader title={t('quote.pricing.title')} subtitle={t('quote.items.subtitle')} />
+          <RfqPhotos rfqId={rfqId} />
+          <div className="space-y-4 mt-3">
             {fields.map((field, idx) => {
               const rfqItem = rfq.items?.[idx]
-              const unit = unitMap[rfqItem?.unitOfMeasureId]
-              const priceError = errors.items?.[idx]?.unitPrice?.message
-              const noteError = errors.items?.[idx]?.notes?.message
               return (
-                <div key={field.id} className="p-4 bg-[#F4F7FB] rounded-xl">
-                  <input type="hidden" {...register(`items.${idx}.rfqItemId`)} value={rfqItem?.id} />
-                  <input type="hidden" {...register(`items.${idx}.offeredQuantity`)} value={rfqItem?.quantity || 1} />
-                  <p className="text-sm font-semibold text-[#06245B] mb-3">
-                    {itemName(rfqItem)}
-                    <span className="text-[#64748B] font-normal ms-2" dir="ltr">
-                      ({rfqItem?.quantity} {unit?.symbol})
-                    </span>
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Input
-                      {...register(`items.${idx}.unitPrice`)}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      min="0.01"
-                      dir="ltr"
-                      label={t('quote.pricing.unitPrice', { unit: unit?.symbol ?? t('quote.pricing.unit') })}
-                      placeholder="0.00"
-                      error={priceError ? t(priceError) : undefined}
-                      required
-                    />
-                    <Input
-                      {...register(`items.${idx}.notes`)}
-                      label={t('quote.pricing.itemNotes')}
-                      maxLength={300}
-                      error={noteError ? t(noteError) : undefined}
-                    />
-                  </div>
-                  {Number(watchedItems?.[idx]?.unitPrice) > 0 && rfqItem?.quantity > 0 && (
-                    <p className="text-xs text-[#1266D6] mt-2">
-                      {t('quote.pricing.lineTotal')}: {formatCurrency(Number(watchedItems[idx].unitPrice) * rfqItem.quantity, language)}
-                    </p>
-                  )}
-                </div>
+                <OfferItemCard
+                  key={field.id}
+                  idx={idx}
+                  rfqItem={rfqItem}
+                  unit={unitMap[rfqItem?.unitOfMeasureId]}
+                  template={templateFor(rfqItem)}
+                  item={watchedItems?.[idx]}
+                  register={register}
+                  errors={errors}
+                  onItem={setItem}
+                  disabled={submitMutation.isPending}
+                />
               )
             })}
           </div>
@@ -247,24 +199,23 @@ function OfferForm({ rfqId, rfq, units }) {
         <Card>
           <CardHeader title={t('quote.terms.title')} />
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                {...register('deliveryLeadTimeDays')}
-                type="number"
-                dir="ltr"
-                label={t('quote.leadTime.label')}
-                error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
-                required
-              />
-              <Input
-                {...register('validityDateUtc')}
-                type="date"
-                label={t('quote.validity.label')}
-                error={errors.validityDateUtc?.message ? t(errors.validityDateUtc.message) : undefined}
-                required
-                min={new Date().toISOString().split('T')[0]}
-              />
-            </div>
+            <DurationField
+              id="quote-lead-time"
+              label={t('quote.leadTime.label')}
+              choices={LEAD_TIME_CHOICES}
+              value={watch('deliveryLeadTimeDays')}
+              onChange={(v) => setValue('deliveryLeadTimeDays', v, { shouldDirty: true, shouldValidate: true })}
+              error={errors.deliveryLeadTimeDays?.message ? t(errors.deliveryLeadTimeDays.message) : undefined}
+            />
+            <DurationField
+              id="quote-validity"
+              label={t('quote.validity.days')}
+              choices={VALIDITY_CHOICES}
+              value={watch('validityDays')}
+              onChange={(v) => setValue('validityDays', v, { shouldDirty: true, shouldValidate: true })}
+              error={errors.validityDays?.message ? t(errors.validityDays.message) : undefined}
+              hint={t('quote.validity.until', { date: formatDate(validityEndOf(watch('validityDays') || 0), language) })}
+            />
 
             <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
 

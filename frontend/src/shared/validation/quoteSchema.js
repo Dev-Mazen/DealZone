@@ -1,8 +1,12 @@
 import { z } from 'zod'
 import { negotiationNoteError } from './negotiationNote'
+import { changedAltValues } from './quoteItems'
 
 // Messages are i18n keys; the form renders them with t(). Same rules as backend QuoteRules / OfferValidators.
 export const DELIVERY_SCOPES = ['SelectedGovernorates', 'AllEgypt', 'WarehousePickup']
+
+/** Typo guard for day counts, not a business rule. */
+export const MAX_QUOTE_DAYS = 365
 
 const hasTwoDecimalsMax = (v) => /^\d+(\.\d{1,2})?$/.test(String(v).trim())
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === ''
@@ -21,8 +25,9 @@ const price = z
 export function buildQuoteSchema({ revise = false } = {}) {
   return z
     .object({
-      deliveryLeadTimeDays: z.coerce.number({ invalid_type_error: 'quote.leadTime.invalid' }).int('quote.leadTime.invalid').positive('quote.leadTime.invalid'),
-      validityDateUtc: z.string().min(1, 'quote.validity.required'),
+      deliveryLeadTimeDays: z.coerce.number({ error: 'quote.leadTime.invalid' }).int('quote.leadTime.invalid').positive('quote.leadTime.invalid').max(MAX_QUOTE_DAYS, 'quote.leadTime.invalid'),
+      // how long the quote stays valid: any whole number of days (chips are shortcuts)
+      validityDays: z.coerce.number({ error: 'quote.validity.invalid' }).int('quote.validity.invalid').min(1, 'quote.validity.invalid').max(MAX_QUOTE_DAYS, 'quote.validity.invalid'),
       paymentTerms: note,
       notes: note,
       changeSummary: revise ? z.string().trim().min(5, 'quote.changeSummary.required').max(300, 'negotiation.note.tooLong') : z.any().optional(),
@@ -35,12 +40,26 @@ export function buildQuoteSchema({ revise = false } = {}) {
       deliveryCost: z.union([z.string(), z.number()]).optional(),
       items: z
         .array(
-          z.object({
-            rfqItemId: z.string(),
-            unitPrice: price,
-            offeredQuantity: z.coerce.number().positive(),
-            notes: note,
-          })
+          z
+            .object({
+              rfqItemId: z.string(),
+              unitPrice: price,
+              // partial quantities are fine: any amount from just above zero up to what the buyer asked for
+              offeredQuantity: z.union([z.string(), z.number()]).refine((v) => !isBlank(v) && Number(v) > 0, 'quote.qty.invalid'),
+              requestedQuantity: z.union([z.string(), z.number()]).optional(),
+              notes: note,
+              isAlternative: z.boolean().optional(),
+              altValues: z.record(z.string(), z.any()).optional(),
+              buyerValues: z.record(z.string(), z.any()).optional(),
+            })
+            .superRefine((it, ctx) => {
+              if (!isBlank(it.requestedQuantity) && Number(it.offeredQuantity) > Number(it.requestedQuantity)) {
+                ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['offeredQuantity'], message: 'quote.qty.tooHigh' })
+              }
+              if (it.isAlternative && Object.keys(changedAltValues(it.altValues, it.buyerValues)).length === 0) {
+                ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['altValues'], message: 'quote.alt.none' })
+              }
+            })
         )
         .min(1),
     })
@@ -67,4 +86,24 @@ export function quoteTermsPayload(d) {
     // kept for older readers: "included" = delivered at no extra cost
     shippingIncluded: !pickup && Number(d.deliveryCost) === 0,
   }
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+
+/** Last moment of the day, `days` days from `from`: the quote is valid through that whole day. */
+export function validityEndOf(days, from = new Date()) {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + Number(days), 23, 59, 59)
+  return d
+}
+
+export function toLocalDateInput(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** Whole days from today to a stored validity date (at least 1), to refill the field when revising. A validity ending late on day N counts as N. */
+export function validityDaysFrom(dateText, from = new Date()) {
+  const end = new Date(dateText)
+  if (Number.isNaN(end.getTime())) return 7
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate())
+  return Math.min(MAX_QUOTE_DAYS, Math.max(1, Math.floor((end - start) / 86400000)))
 }

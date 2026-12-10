@@ -114,6 +114,7 @@ public class OfferService : IOfferService
         }
 
         ValidateOfferItems(request.Items, rfq.Items);
+        var alternatives = await CleanAlternativesAsync(request.Items, rfq.Items, cancellationToken);
 
         var totalAmount = request.Items.Sum(i => i.UnitPrice * i.OfferedQuantity);
         var offerNumber = GenerateOfferNumber(now);
@@ -148,7 +149,9 @@ public class OfferService : IOfferService
                 MaterialSpecifications = string.IsNullOrWhiteSpace(itemReq.MaterialSpecifications)
                     ? rfqItem.Specifications
                     : itemReq.MaterialSpecifications.Trim(),
-                Notes = itemReq.Notes?.Trim()
+                Notes = itemReq.Notes?.Trim(),
+                IsAlternative = itemReq.IsAlternative,
+                AlternativeSpecValuesJson = alternatives[itemReq.RfqItemId]
             });
         }
 
@@ -358,6 +361,7 @@ public class OfferService : IOfferService
         }
 
         ValidateOfferItems(request.Items, rfq.Items);
+        var alternatives = await CleanAlternativesAsync(request.Items, rfq.Items, cancellationToken);
 
         var rootOfferId = offer.OriginalOfferId ?? offer.Id;
 
@@ -424,7 +428,9 @@ public class OfferService : IOfferService
                 MaterialSpecifications = string.IsNullOrWhiteSpace(itemReq.MaterialSpecifications)
                     ? rfqItem.Specifications
                     : itemReq.MaterialSpecifications.Trim(),
-                Notes = itemReq.Notes?.Trim()
+                Notes = itemReq.Notes?.Trim(),
+                IsAlternative = itemReq.IsAlternative,
+                AlternativeSpecValuesJson = alternatives[itemReq.RfqItemId]
             });
         }
 
@@ -647,7 +653,9 @@ public class OfferService : IOfferService
             i.OfferedQuantity,
             i.TotalPrice,
             i.MaterialSpecifications,
-            i.Notes)).ToList();
+            i.Notes,
+            i.IsAlternative,
+            i.IsAlternative ? ParseAlternative(i.AlternativeSpecValuesJson) : null)).ToList();
 
         var deliveryTermsSummary = $"{(offer.ShippingIncluded ? "Shipping Included" : "Ex-Works / Pickup")}; Payment: {offer.PaymentTerms}; Lead Time: {offer.DeliveryLeadTimeDays} days";
 
@@ -921,6 +929,36 @@ public class OfferService : IOfferService
     // Helper Methods
     // -------------------------------------------------------------------------
 
+    /// <summary>Per RFQ item: the JSON of the alternative spec values (checked against the sector template), or null when the item matches the request.</summary>
+    private async Task<Dictionary<Guid, string?>> CleanAlternativesAsync(
+        IReadOnlyList<CreateOfferItemRequest> items, ICollection<RfqItem> rfqItems, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, string?>();
+        if (!items.Any(i => i.IsAlternative))
+        {
+            foreach (var i in items) result[i.RfqItemId] = null;
+            return result;
+        }
+        var fieldsByCategory = await SpecTemplates.FieldsByCategoryAsync(_context, rfqItems.Select(r => r.CategoryId), cancellationToken);
+        foreach (var item in items)
+        {
+            if (!item.IsAlternative) { result[item.RfqItemId] = null; continue; }
+            var categoryId = rfqItems.First(r => r.Id == item.RfqItemId).CategoryId;
+            fieldsByCategory.TryGetValue(categoryId, out var fields);
+            var clean = SpecTemplates.CleanAlternative(fields, item.AlternativeSpecValues)
+                ?? throw new ValidationException("Items", "Say which spec values you changed (a short value for each).", ErrorCodes.OfferAlternativeInvalid);
+            result[item.RfqItemId] = JsonSerializer.Serialize(clean);
+        }
+        return result;
+    }
+
+    private static IReadOnlyDictionary<string, string>? ParseAlternative(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(json); }
+        catch (JsonException) { return null; }
+    }
+
     private static void ValidateOfferItems(
         IReadOnlyList<CreateOfferItemRequest> offeredItems,
         ICollection<RfqItem> rfqItems)
@@ -943,6 +981,18 @@ public class OfferService : IOfferService
             if (!offeredIds.Add(item.RfqItemId))
             {
                 throw new ValidationException("Items", $"Duplicate line item reference for RFQ item '{item.RfqItemId}'.");
+            }
+
+            // Partial offers are fine (the supplier has less in stock), more than requested is not.
+            var requested = rfqItems.First(r => r.Id == item.RfqItemId).Quantity;
+            if (item.OfferedQuantity > requested)
+            {
+                throw new ValidationException("Items", $"The offered quantity cannot be more than the requested {requested:0.####}.", ErrorCodes.OfferQuantityTooHigh);
+            }
+
+            if (QuoteRules.AlternativeError(item.IsAlternative, item.AlternativeSpecValues) is { } altError)
+            {
+                throw new ValidationException("Items", "Say which spec values you changed (a short value for each).", altError);
             }
         }
 
@@ -1044,6 +1094,12 @@ public class OfferService : IOfferService
         var codes = await _context.OfferDeliveryGovernorates.AsNoTracking().Where(x => ids.Contains(x.OfferId)).ToListAsync(cancellationToken);
         var names = (await GovernorateRowsAsync(cancellationToken)).ToDictionary(g => g.Code, StringComparer.OrdinalIgnoreCase);
 
+        // Labels (both languages) for the spec values a supplier changed, from the sector template.
+        var altCategories = offers.SelectMany(o => o.Items).Where(i => i.IsAlternative && i.RfqItem is not null).Select(i => i.RfqItem!.CategoryId).Distinct().ToList();
+        var altFields = altCategories.Count > 0
+            ? await SpecTemplates.FieldsByCategoryAsync(_context, altCategories, cancellationToken)
+            : new Dictionary<Guid, IReadOnlyList<DealZone.Application.Rfqs.DTOs.SpecField>>();
+
         var ratings = new Dictionary<Guid, (decimal Avg, int Count)>();
         var completed = new Dictionary<Guid, int>();
         if (withSupplier && offers.Count > 0)
@@ -1088,7 +1144,18 @@ public class OfferService : IOfferService
                     completed.GetValueOrDefault(c.Id),
                     SupplierMinOrderOf(c), SupplierIssuesInvoicesOf(c), SupplierYearsActiveOf(c));
             }
-            return map(o) with { Terms = terms, Supplier = supplier };
+            var mapped = map(o) with { Terms = terms, Supplier = supplier };
+            if (altCategories.Count > 0)
+            {
+                var categoryByItem = o.Items.Where(i => i.RfqItem is not null).ToDictionary(i => i.Id, i => i.RfqItem!.CategoryId);
+                mapped = mapped with
+                {
+                    Items = mapped.Items.Select(i => i.IsAlternative && i.AlternativeSpecValues is { Count: > 0 } && categoryByItem.TryGetValue(i.Id, out var cat)
+                        ? i with { AlternativeSpecDisplay = SpecTemplates.Display(JsonSerializer.Serialize(i.AlternativeSpecValues), altFields.GetValueOrDefault(cat)) }
+                        : i).ToList()
+                };
+            }
+            return mapped;
         }).ToList();
     }
 
@@ -1117,7 +1184,10 @@ public class OfferService : IOfferService
                 i.OfferedQuantity,
                 i.TotalPrice,
                 i.MaterialSpecifications,
-                i.Notes))
+                i.Notes,
+                i.IsAlternative,
+                i.IsAlternative ? ParseAlternative(i.AlternativeSpecValuesJson) : null,
+                i.RfqItem?.Quantity))
             .ToList();
 
         // Privacy sanitization: Only show TradeName (or verified fallback) to buyer; never expose tax/phone/address

@@ -215,3 +215,40 @@ public class OfferValidatorTests
     }
 }
 
+
+public class QuoteAlternativeRulesTests
+{
+    [Fact]
+    public void NotAnAlternative_NeedsNothing() => Assert.Null(QuoteRules.AlternativeError(false, null));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Alternative_WithoutValues_IsInvalid(string? value)
+    {
+        var values = value is null ? null : new Dictionary<string, string>();
+        Assert.NotNull(QuoteRules.AlternativeError(true, values));
+    }
+
+    [Fact]
+    public void Alternative_WithShortValues_IsValid() =>
+        Assert.Null(QuoteRules.AlternativeError(true, new Dictionary<string, string> { ["gsm"] = "160", ["colour"] = "Navy" }));
+
+    [Theory]
+    [InlineData("bad key", "x")]
+    [InlineData("gsm", " ")]
+    [InlineData("gsm", "call me on 01012345678")]
+    public void Alternative_WithBadKeyEmptyOrContactValue_IsInvalid(string key, string value) =>
+        Assert.NotNull(QuoteRules.AlternativeError(true, new Dictionary<string, string> { [key] = value }));
+
+    [Fact]
+    public void Alternative_ValueTooLong_IsInvalid() =>
+        Assert.NotNull(QuoteRules.AlternativeError(true, new Dictionary<string, string> { ["colour"] = new string('a', QuoteRules.AlternativeValueMaxLength + 1) }));
+
+    [Fact]
+    public void ItemValidator_RejectsAnAlternativeWithoutValues()
+    {
+        var result = new CreateOfferItemRequestValidator().Validate(new CreateOfferItemRequest(Guid.NewGuid(), 10, 5, IsAlternative: true));
+        Assert.Contains(result.Errors, e => e.ErrorCode == "offer.alternative.invalid");
+    }
+}

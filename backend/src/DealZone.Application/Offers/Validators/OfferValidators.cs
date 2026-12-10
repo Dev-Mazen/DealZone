@@ -26,6 +26,10 @@ public class CreateOfferItemRequestValidator : AbstractValidator<CreateOfferItem
         RuleFor(x => x.Notes).ApplyNoteRules();
         RuleFor(x => x.MaterialSpecifications)
             .Must(s => !NegotiationNote.ContainsContactInfo(s)).WithMessage(NegotiationNote.ContactInfoMessage).WithErrorCode(ErrorCodes.NegotiationNoteContact);
+
+        RuleFor(x => x.AlternativeSpecValues)
+            .Must((x, v) => QuoteRules.AlternativeError(x.IsAlternative, v) is null)
+            .WithMessage("Say which spec values you changed (a short value for each).").WithErrorCode(ErrorCodes.OfferAlternativeInvalid);
     }
 }
 
@@ -151,6 +155,24 @@ public static class QuoteRules
         !string.IsNullOrWhiteSpace(value) && !int.TryParse(value, out _) && Enum.TryParse<DeliveryScope>(value.Trim(), true, out var s) && Enum.IsDefined(s) ? s : null;
 
     public static bool IsValidScope(string? value) => ParseScope(value) is not null;
+
+    public const int AlternativeMaxValues = 12;
+    public const int AlternativeValueMaxLength = 100;
+    private static readonly System.Text.RegularExpressions.Regex SpecKey = new("^[A-Za-z0-9_]{1,40}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>"I have an alternative" needs 1 to 12 changed spec values (key + short value, no contact details). Null = valid.</summary>
+    public static string? AlternativeError(bool isAlternative, IReadOnlyDictionary<string, string>? values)
+    {
+        if (!isAlternative) return null;
+        if (values is null || values.Count == 0 || values.Count > AlternativeMaxValues) return ErrorCodes.OfferAlternativeInvalid;
+        foreach (var (key, value) in values)
+        {
+            if (!SpecKey.IsMatch(key)) return ErrorCodes.OfferAlternativeInvalid;
+            if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > AlternativeValueMaxLength) return ErrorCodes.OfferAlternativeInvalid;
+            if (NegotiationNote.ContainsContactInfo(value)) return ErrorCodes.OfferAlternativeInvalid;
+        }
+        return null;
+    }
 
     public static IRuleBuilderOptions<T, string?> ApplyNoteRules<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Must(n => string.IsNullOrWhiteSpace(n) || n.Trim().Length <= NegotiationNote.MaxLength)

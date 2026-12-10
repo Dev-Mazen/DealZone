@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, ShieldCheck, Star } from 'lucide-react'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, formatCurrency } from '../../utils/format'
 import { statusMeta } from '../../utils/statusLabels'
 import Button from '../ui/Button'
 import Badge from '../ui/Badge'
+import { SpecValuesList } from '../rfq/SpecFields'
 import QuoteTermsSummary, { DeliveryWarning } from './QuoteTermsSummary'
 
 export const ACTIONABLE_OFFER_STATUSES = ['Submitted', 'UnderReview']
@@ -30,6 +31,9 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
   const { label: govLabel } = useGovernorates(isAr)
   const [expanded, setExpanded] = useState(false)
   const items = offer.items || []
+  const hasAlternative = items.some((i) => i.isAlternative)
+  const isPartial = (i) => i.requestedQuantity != null && Number(i.offeredQuantity) < Number(i.requestedQuantity)
+  const hasPartial = items.some(isPartial)
   const terms = offer.terms
   const s = offer.supplier
   const meta = statusMeta('offer', offer.status, isAr)
@@ -62,6 +66,21 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
         </div>
         <Badge variant={meta.variant}>{meta.label}</Badge>
       </div>
+
+      {(hasAlternative || hasPartial) && (
+        <div className="flex flex-wrap gap-2 mb-3" data-testid="offer-flags">
+          {hasAlternative && (
+            <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1 text-xs font-semibold" data-testid="alt-badge">
+              {t('quote.compare.hasAlternative')}
+            </span>
+          )}
+          {hasPartial && (
+            <span className="inline-flex items-center rounded-full bg-[#EAF4FF] text-[#06245B] border border-[#1266D6]/30 px-2.5 py-1 text-xs font-semibold" data-testid="partial-badge">
+              {t('quote.compare.partial')}
+            </span>
+          )}
+        </div>
+      )}
 
       <DeliveryWarning terms={terms} />
 
@@ -129,12 +148,31 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
             </thead>
             <tbody className="divide-y divide-[rgba(6,36,91,0.04)]">
               {items.map((item) => (
-                <tr key={item.id} className="text-[#1E293B]">
-                  <td className="py-2">{item.rfqItemMaterialName}</td>
-                  <td className="py-2 text-end" dir="ltr">{item.offeredQuantity}</td>
-                  <td className="py-2 text-end">{formatCurrency(item.unitPrice, language)}</td>
-                  <td className="py-2 text-end font-medium">{formatCurrency(item.totalPrice, language)}</td>
-                </tr>
+                <Fragment key={item.id}>
+                  <tr className="text-[#1E293B]">
+                    <td className="py-2">
+                      {item.rfqItemMaterialName}
+                      {item.isAlternative && (
+                        <span className="ms-2 rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-xs font-semibold">{t('quote.compare.alternative')}</span>
+                      )}
+                    </td>
+                    <td className="py-2 text-end" dir="ltr">
+                      {isPartial(item) ? t('quote.compare.partialOf', { offered: item.offeredQuantity, requested: item.requestedQuantity }) : item.offeredQuantity}
+                    </td>
+                    <td className="py-2 text-end">{formatCurrency(item.unitPrice, language)}</td>
+                    <td className="py-2 text-end font-medium">{formatCurrency(item.totalPrice, language)}</td>
+                  </tr>
+                  {item.isAlternative && item.alternativeSpecDisplay?.length > 0 && (
+                    <tr>
+                      <td colSpan={4} className="pb-2">
+                        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2" data-testid="alt-values">
+                          <p className="text-xs font-semibold text-amber-900">{t('quote.compare.alternativeValues')}</p>
+                          <SpecValuesList display={item.alternativeSpecDisplay} />
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

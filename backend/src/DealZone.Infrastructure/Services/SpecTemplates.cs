@@ -129,6 +129,31 @@ internal static class SpecTemplates
         return Validate(fields, values);
     }
 
+    /// <summary>
+    /// The values a supplier changes with "I have an alternative": only keys the sector template knows (never the quantity unit),
+    /// numbers must be positive. A template with no fields accepts any structurally valid key. Null when nothing valid is left.
+    /// </summary>
+    public static Dictionary<string, string>? CleanAlternative(IReadOnlyList<SpecField>? fields, IReadOnlyDictionary<string, string>? values)
+    {
+        if (values is null) return null;
+        var clean = new Dictionary<string, string>();
+        foreach (var (key, rawValue) in values)
+        {
+            var raw = rawValue?.Trim();
+            if (string.IsNullOrEmpty(raw) || key == QuantityUnitKey) continue;
+            var f = fields is { Count: > 0 } ? fields.FirstOrDefault(x => x.Key == key) : null;
+            if (fields is { Count: > 0 } && f is null) continue;
+            if (f?.Type == TypeNumber)
+            {
+                if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) || n <= 0) continue;
+                raw = n.ToString(CultureInfo.InvariantCulture);
+            }
+            else if (raw.Length > MaxTextLength) continue;
+            clean[key] = raw;
+        }
+        return clean.Count == 0 ? null : clean;
+    }
+
     public static string? Validate(IReadOnlyList<SpecField> fields, IReadOnlyDictionary<string, string>? values)
     {
         var clean = new Dictionary<string, string>();

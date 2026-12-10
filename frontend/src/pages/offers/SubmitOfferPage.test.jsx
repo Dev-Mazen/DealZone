@@ -9,16 +9,17 @@ import { photoService } from '../../shared/api/services/photoService'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useUIStore } from '../../store/uiStore'
 import { translations } from '../../hooks/useTranslation'
+import { validityEndOf } from '../../shared/validation/quoteSchema'
 import SubmitOfferPage from './SubmitOfferPage'
 
 const permission = vi.hoisted(() => ({ canSubmitOffers: true }))
 vi.mock('../../hooks/usePermissions', () => ({ usePermissions: () => permission }))
 const toastApi = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 vi.mock('../../hooks/useToast', () => ({ useToast: () => toastApi }))
-vi.mock('../../shared/api/services/photoService', () => ({ photoService: { uploadOffer: vi.fn(), listOffer: vi.fn(async () => []) } }))
+vi.mock('../../shared/api/services/photoService', () => ({ photoService: { uploadOffer: vi.fn(), listOffer: vi.fn(async () => []), listRfq: vi.fn(async () => []), rfqBlob: vi.fn(async () => { throw new Error('no image in tests') }) } }))
 vi.mock('../../shared/api/services/rfqService', () => ({ rfqService: { get: vi.fn() } }))
 vi.mock('../../shared/api/services/offerService', () => ({ offerService: { create: vi.fn() } }))
-vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getUnits: vi.fn(async () => []) } }))
+vi.mock('../../shared/api/services/catalogService', () => ({ catalogService: { getUnits: vi.fn(async () => []), getCategories: vi.fn(async () => []), getSectorTemplates: vi.fn(async () => []) } }))
 vi.mock('../../shared/api/services/referenceService', () => ({
   referenceService: {
     getGovernorates: vi.fn(async () => [
@@ -98,8 +99,8 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     })
     mount()
     await pricingHeading()
-    expect(screen.getAllByText(/Cotton poplin 150 GSM/).length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText(/Linen/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(/Cotton poplin 150 GSM/).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/Linen/).length).toBeGreaterThanOrEqual(1)
   })
 
   it('price accepts up to 2 decimals', () => {
@@ -149,7 +150,7 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     mount()
     await pricingHeading()
     fireEvent.change(prices()[1], { target: { value: '30.25' } })
-    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.change(document.getElementById('quote-validity'), { target: { value: '14' } })
     fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
     fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.SelectedGovernorates')))
     fireEvent.click(await screen.findByLabelText(lang === 'ar' ? 'القاهرة' : 'Cairo'))
@@ -158,7 +159,7 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
     await screen.findByText('RFQ detail')
     expect(offerService.create).toHaveBeenCalledExactlyOnceWith('rfq-1', {
-      deliveryLeadTimeDays: 7, paymentTerms: '', validityDateUtc: '2099-01-01T00:00:00.000Z', notes: 'Ready stock',
+      deliveryLeadTimeDays: 7, paymentTerms: '', validityDateUtc: validityEndOf(14).toISOString(), notes: 'Ready stock',
       depositPercent: 40, deliveryScope: 'SelectedGovernorates', deliveryGovernorateCodes: ['cairo'], deliveryCost: 150, shippingIncluded: false,
       items: [
         { rfqItemId: 'line-1', unitPrice: 20, offeredQuantity: 5, notes: undefined },
@@ -170,7 +171,7 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
   const submitWithPhotos = async (files) => {
     mount()
     await pricingHeading()
-    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.change(document.getElementById('quote-validity'), { target: { value: '14' } })
     fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
     fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
     fireEvent.change(prices()[1], { target: { value: '30' } })
@@ -220,10 +221,113 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
   it('blocks submit without a delivery scope and shows the translated error', async () => {
     mount()
     await pricingHeading()
-    fireEvent.change(byLabel('quote.validity.label'), { target: { value: '2099-01-01' } })
+    fireEvent.change(document.getElementById('quote-validity'), { target: { value: '14' } })
     fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
     expect(await screen.findByText(tr('quote.deliveryScope.required'))).toBeInTheDocument()
     expect(offerService.create).not.toHaveBeenCalled()
+  })
+
+  describe('lines: spec card, partial quantity, alternative, durations', () => {
+    const richRfq = {
+      ...rfq,
+      items: [
+        { id: 'line-1', materialName: 'Cotton poplin', categoryId: 'sec', quantity: 5, unitCode: 'm', specValues: { gsm: '150', colour: 'unsure' },
+          specDisplay: [
+            { key: 'gsm', labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)', value: '150' },
+            { key: 'colour', labelEn: 'Colour', labelAr: 'اللون', value: 'unsure', valueEn: 'Not sure', valueAr: 'مش متأكد' },
+          ] },
+        { id: 'line-2', materialName: 'Linen', categoryId: 'sec', quantity: 3, specValues: {} },
+      ],
+    }
+    const gsmLabel = () => (lang === 'ar' ? 'الوزن (جم/م٢)' : 'Weight (GSM)')
+    const fillRest = () => {
+      fireEvent.change(prices()[0], { target: { value: '20' } })
+      fireEvent.change(prices()[1], { target: { value: '30' } })
+      fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
+      fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '100' } })
+    }
+    const quantities = () => document.querySelectorAll('input[name$=".offeredQuantity"]')
+    const send = () => fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
+
+    beforeEach(() => {
+      rfqService.get.mockResolvedValue(richRfq)
+      catalogService.getCategories.mockResolvedValue([{ id: 'sec', parentCategoryId: null, subCategories: [] }])
+      catalogService.getSectorTemplates.mockResolvedValue([
+        { sectorId: 'sec', fields: [{ key: 'gsm', type: 'number', required: false, labelEn: 'Weight (GSM)', labelAr: 'الوزن (جم/م٢)' }] },
+      ])
+    })
+
+    it("shows the buyer's spec values beside each item, with Not sure where chosen, and the RFQ photos", async () => {
+      photoService.listRfq.mockResolvedValue([{ id: 'p1' }])
+      mount()
+      await pricingHeading()
+      const card = screen.getAllByTestId('buyer-spec-card')[0]
+      expect(card).toHaveTextContent(gsmLabel())
+      expect(card).toHaveTextContent('150')
+      expect(card).toHaveTextContent(lang === 'ar' ? 'مش متأكد' : 'Not sure')
+      await waitFor(() => expect(photoService.listRfq).toHaveBeenCalledWith('rfq-1'))
+      expect(await screen.findByTestId('rfq-photos')).toBeInTheDocument()
+    })
+
+    it('available quantity defaults to the full amount; a lower one is sent as a partial offer', async () => {
+      mount()
+      await pricingHeading()
+      expect(quantities()[0]).toHaveValue(5)
+      fireEvent.change(quantities()[0], { target: { value: '3' } })
+      expect(await screen.findByText(tr('quote.qty.partial').replace('{offered}', '3').replace('{requested}', '5').replace('{unit}', 'm'))).toBeInTheDocument()
+      fillRest()
+      send()
+      await screen.findByText('RFQ detail')
+      expect(offerService.create.mock.calls[0][1].items[0]).toMatchObject({ rfqItemId: 'line-1', offeredQuantity: 3, unitPrice: 20 })
+      expect(offerService.create.mock.calls[0][1].items[0].isAlternative).toBeUndefined()
+    })
+
+    it('blocks a quantity above what was requested, beside the field', async () => {
+      mount()
+      await pricingHeading()
+      fillRest()
+      fireEvent.change(quantities()[0], { target: { value: '6' } })
+      send()
+      expect(await screen.findByText(tr('quote.qty.tooHigh'))).toBeInTheDocument()
+      expect(offerService.create).not.toHaveBeenCalled()
+    })
+
+    it('"I have an alternative" lets the supplier change a spec value, and sends only what changed', async () => {
+      mount()
+      await pricingHeading()
+      fillRest()
+      fireEvent.click(screen.getAllByLabelText(new RegExp(tr('quote.alt.toggle')))[0])
+      const editor = await screen.findByTestId('alt-editor')
+      expect(editor).toBeInTheDocument()
+      const gsm = await screen.findByRole('spinbutton', { name: gsmLabel() })
+      expect(gsm).toHaveValue(150) // starts from the buyer value
+      send()
+      expect(await screen.findByText(tr('quote.alt.none'))).toBeInTheDocument()
+      expect(offerService.create).not.toHaveBeenCalled()
+      fireEvent.change(gsm, { target: { value: '170' } })
+      send()
+      await screen.findByText('RFQ detail')
+      const [first, second] = offerService.create.mock.calls[0][1].items
+      expect(first).toMatchObject({ isAlternative: true, alternativeSpecValues: { gsm: '170' } })
+      expect(second.isAlternative).toBeUndefined()
+    })
+
+    it('durations are chips plus a free number: the chip fills the number, any number works', async () => {
+      mount()
+      await pricingHeading()
+      const lead = document.getElementById('quote-lead-time')
+      expect(lead).toHaveValue(7)
+      fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${(lang === 'ar' ? '١٤|14' : '14')} `) })[0])
+      expect(lead).toHaveValue(14)
+      fireEvent.change(lead, { target: { value: '45' } })
+      expect(lead).toHaveValue(45)
+      const validity = document.getElementById('quote-validity')
+      fireEvent.change(validity, { target: { value: '60' } })
+      fillRest()
+      send()
+      await screen.findByText('RFQ detail')
+      expect(offerService.create.mock.calls[0][1]).toMatchObject({ deliveryLeadTimeDays: 45, validityDateUtc: validityEndOf(60).toISOString() })
+    })
   })
 
   it.each(['permission', 'status'])('does not mount a form when blocked by %s', async (gate) => {

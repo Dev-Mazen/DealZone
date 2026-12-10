@@ -16,4 +16,9 @@ public class OfferItem : BaseEntity
     public decimal TotalPrice { get; set; }
     public string? MaterialSpecifications { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>The supplier offers a substitute: the spec values in <see cref="AlternativeSpecValuesJson"/> replace the buyer's.</summary>
+    public bool IsAlternative { get; set; }
+    /// <summary>JSON object (spec key to value) of the values the supplier changed. Null when the item matches the request.</summary>
+    public string? AlternativeSpecValuesJson { get; set; }
 }
