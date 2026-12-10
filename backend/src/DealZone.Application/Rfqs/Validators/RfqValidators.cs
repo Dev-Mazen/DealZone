@@ -18,8 +18,8 @@ public class CreateRfqItemRequestValidator : AbstractValidator<CreateRfqItemRequ
             .NotEmpty().WithMessage("Material name is required.")
             .MaximumLength(200).WithMessage("Material name must not exceed 200 characters.");
 
+        // Optional free notes (the sector template carries the real specification).
         RuleFor(x => x.Specifications)
-            .NotEmpty().WithMessage("Technical specifications are required.")
             .MaximumLength(1500).WithMessage("Specifications must not exceed 1500 characters.");
 
         RuleFor(x => x.Quantity)
@@ -57,8 +57,8 @@ public class CreateRfqRequestValidator : AbstractValidator<CreateRfqRequest>
             .NotEmpty().WithMessage("Delivery city is required.")
             .MaximumLength(100).WithMessage("City must not exceed 100 characters.");
 
+        // Optional at submission: the buyer gives the exact address when confirming the purchase order.
         RuleFor(x => x.DeliveryAddress)
-            .NotEmpty().WithMessage("Delivery address is required.")
             .MaximumLength(300).WithMessage("Address must not exceed 300 characters.");
 
         RuleFor(x => x.ClosingDateUtc)
@@ -96,8 +96,8 @@ public class UpdateRfqItemRequestValidator : AbstractValidator<UpdateRfqItemRequ
             .NotEmpty().WithMessage("Material name is required.")
             .MaximumLength(200).WithMessage("Material name must not exceed 200 characters.");
 
+        // Optional free notes (the sector template carries the real specification).
         RuleFor(x => x.Specifications)
-            .NotEmpty().WithMessage("Technical specifications are required.")
             .MaximumLength(1500).WithMessage("Specifications must not exceed 1500 characters.");
 
         RuleFor(x => x.Quantity)
@@ -135,8 +135,8 @@ public class UpdateRfqRequestValidator : AbstractValidator<UpdateRfqRequest>
             .NotEmpty().WithMessage("Delivery city is required.")
             .MaximumLength(100).WithMessage("City must not exceed 100 characters.");
 
+        // Optional at submission: the buyer gives the exact address when confirming the purchase order.
         RuleFor(x => x.DeliveryAddress)
-            .NotEmpty().WithMessage("Delivery address is required.")
             .MaximumLength(300).WithMessage("Address must not exceed 300 characters.");
 
         RuleFor(x => x.ClosingDateUtc)

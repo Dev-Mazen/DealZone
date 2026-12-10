@@ -34,6 +34,9 @@ public record DealCommercialTermsSnapshot(
     decimal? DeliveryCost = null,
     decimal? ItemsTotal = null);
 
+/// <summary>Optional body of the PO confirm call: the buyer's exact delivery address (RFQ deals that have none).</summary>
+public record ConfirmDealRequest(string? DeliveryAddress = null);
+
 public record CancelDealRequest(string Reason);
 
 public record CreateDisputeRequest(DisputeCategory Category, string Description);

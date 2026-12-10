@@ -90,18 +90,100 @@ public class SectorSpecTemplateTests
     }
 
     [Theory]
-    [InlineData("gsm", null, ErrorCodes.RfqSpecRequired)]
     [InlineData("gsm", "abc", ErrorCodes.RfqSpecInvalid)]
     [InlineData("width", "-5", ErrorCodes.RfqSpecInvalid)]
-    [InlineData("fabricType", "plastic", ErrorCodes.RfqSpecInvalid)]
     [InlineData("quantityUnit", "ton", ErrorCodes.RfqSpecInvalid)]
-    [InlineData("colour", "", ErrorCodes.RfqSpecRequired)]
+    [InlineData("fabricType", null, ErrorCodes.RfqSpecRequired)]
+    [InlineData("quantityUnit", "", ErrorCodes.RfqSpecRequired)]
     public async Task BadValues_AreRejected_WithACode(string key, string? value, string expectedCode)
     {
         var spec = GoodTextile();
         if (value is null) spec.Remove(key); else spec[key] = value;
         var ex = await Assert.ThrowsAsync<ValidationException>(() => Create(_cotton, spec));
         Assert.Equal(expectedCode, ex.ErrorCodes.Single().Value.Single());
+    }
+
+    [Theory]
+    [InlineData("material")]
+    [InlineData("gsm")]
+    [InlineData("width")]
+    [InlineData("colour")]
+    public async Task OnlyFabricTypeAndQuantityUnitAreRequired_TheRestMayBeLeftOut(string key)
+    {
+        var spec = GoodTextile();
+        spec.Remove(key);
+        var rfq = await Create(_cotton, spec);
+        Assert.DoesNotContain(key, rfq.Items.Single().SpecValues!.Keys);
+    }
+
+    [Fact]
+    public async Task FabricTypeAndUnitOnly_IsEnough()
+    {
+        var rfq = await Create(_cotton, new Dictionary<string, string> { ["fabricType"] = "woven", ["quantityUnit"] = "kg" });
+        Assert.Equal(2, rfq.Items.Single().SpecValues!.Count);
+    }
+
+    [Theory]
+    [InlineData("gsm")]
+    [InlineData("width")]
+    [InlineData("colour")]
+    public async Task NotSure_IsStored_AndShownToTheSupplierInBothLanguages(string key)
+    {
+        var spec = GoodTextile();
+        spec[key] = SpecTemplates.Unsure;
+        var rfq = await Create(_cotton, spec);
+        Assert.Equal("unsure", rfq.Items.Single().SpecValues![key]);
+        var shown = rfq.Items.Single().SpecDisplay!.Single(d => d.Key == key);
+        Assert.Equal("Not sure", shown.ValueEn);
+        Assert.Matches("[؀-ۿ]", shown.ValueAr);
+    }
+
+    [Fact]
+    public async Task NotSure_IsNotAcceptedForTheRequiredQuantityUnit()
+    {
+        var spec = GoodTextile();
+        spec["quantityUnit"] = SpecTemplates.Unsure;
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Create(_cotton, spec));
+        Assert.Equal(ErrorCodes.RfqSpecInvalid, ex.ErrorCodes.Single().Value.Single());
+    }
+
+    [Fact]
+    public async Task SelectFields_AcceptOtherFreeText_OptionsNeverLockTheBuyer()
+    {
+        var spec = GoodTextile();
+        spec["fabricType"] = "Jacquard";
+        spec["material"] = "Linen";
+        var rfq = await Create(_cotton, spec);
+        Assert.Equal("Jacquard", rfq.Items.Single().SpecValues!["fabricType"]);
+        Assert.Equal("Linen", rfq.Items.Single().SpecValues!["material"]);
+    }
+
+    [Fact]
+    public void TextilesDefault_RequiresOnlyFabricTypeAndUnit()
+    {
+        var fields = SpecTemplates.Parse(SpecTemplates.DefaultFor("TEXTILES"));
+        Assert.Equal(["fabricType", "quantityUnit"], fields.Where(f => f.Required).Select(f => f.Key));
+    }
+
+    [Fact]
+    public void LegacyAllRequiredTextilesTemplate_IsRelaxed_ButAnEditedOneIsLeftAlone()
+    {
+        var relaxed = SpecTemplates.DefaultFor("TEXTILES");
+        var legacy = SpecTemplates.Serialize(SpecTemplates.Parse(relaxed).Select(f => f with { Required = true }));
+        Assert.Equal(relaxed, SpecTemplates.RelaxLegacyTextiles(legacy));
+
+        var edited = SpecTemplates.Serialize(SpecTemplates.Parse(legacy).Where(f => f.Key != "gsm"));
+        Assert.Equal(edited, SpecTemplates.RelaxLegacyTextiles(edited));
+    }
+
+    [Fact]
+    public async Task RfqWithoutDeliveryAddressOrSpecificationsText_IsAccepted()
+    {
+        var rfq = await Service().CreateRfqAsync(new CreateRfqRequest(
+            "Need fabric", null, null, "Cairo", "Cairo", null, new FixedClock().UtcNow.AddDays(5), null, null, null, null, false,
+            [new CreateRfqItemRequest(_cotton.Id, null, "Woven cotton", null, 100, null, null, null, GoodTextile())]));
+        Assert.Equal(string.Empty, rfq.DeliveryAddress);
+        Assert.Equal(string.Empty, rfq.Items.Single().Specifications);
     }
 
     [Theory]

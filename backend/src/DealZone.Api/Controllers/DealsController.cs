@@ -57,9 +57,9 @@ public class DealsController : ApiControllerBase
     /// </summary>
     [Authorize(Policy = "VerifiedCompany")]
     [HttpPost("{id:guid}/confirm")]
-    public async Task<IActionResult> ConfirmDeal(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmDeal(Guid id, [FromBody] ConfirmDealRequest? request, CancellationToken cancellationToken)
     {
-        var response = await _dealService.ConfirmDealAsync(id, cancellationToken);
+        var response = await _dealService.ConfirmDealAsync(id, cancellationToken, request?.DeliveryAddress);
         return Ok(response);
     }
 

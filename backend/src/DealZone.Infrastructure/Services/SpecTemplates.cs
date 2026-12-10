@@ -21,6 +21,9 @@ internal static class SpecTemplates
 
     public const int MaxTextLength = 200;
 
+    /// <summary>Stored when the buyer picks "Not sure" on an optional field (the supplier suggests in the quote).</summary>
+    public const string Unsure = "unsure";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static IReadOnlyList<SpecField> Parse(string? json)
@@ -105,6 +108,8 @@ internal static class SpecTemplates
         return values.Select(kv =>
         {
             var f = fields?.FirstOrDefault(x => x.Key == kv.Key);
+            if (kv.Value == Unsure)
+                return new SpecValueDisplay(kv.Key, f?.LabelEn, f?.LabelAr, kv.Value, "Not sure", "مش متأكد");
             var o = f?.Options?.FirstOrDefault(x => x.Value == kv.Value);
             return new SpecValueDisplay(kv.Key, f?.LabelEn, f?.LabelAr, kv.Value, o?.LabelEn, o?.LabelAr);
         }).ToList();
@@ -139,6 +144,13 @@ internal static class SpecTemplates
                 continue;
             }
 
+            // "Not sure" is a valid answer for any optional field; a required one still needs a real value.
+            if (raw == Unsure && !f.Required && f.Type != TypeUnit)
+            {
+                clean[f.Key] = Unsure;
+                continue;
+            }
+
             switch (f.Type)
             {
                 case TypeNumber:
@@ -147,6 +159,10 @@ internal static class SpecTemplates
                     raw = n.ToString(CultureInfo.InvariantCulture);
                     break;
                 case TypeSelect:
+                    // Options speed things up but never lock the buyer in: any other text is the "Other" answer.
+                    if (raw.Length > MaxTextLength)
+                        throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' is too long.", ErrorCodes.RfqSpecInvalid);
+                    break;
                 case TypeUnit:
                     if (f.Options is null || !f.Options.Any(o => o.Value == raw))
                         throw new ValidationException($"SpecValues.{f.Key}", $"'{f.LabelEn}' has an unknown option.", ErrorCodes.RfqSpecInvalid);
@@ -165,20 +181,34 @@ internal static class SpecTemplates
 
     private static SpecOption O(string v, string en, string ar) => new(v, en, ar);
 
+    /// <summary>
+    /// Only fabric type and the quantity unit are required: many small buyers do not know the GSM, width or
+    /// exact colour, and the supplier can suggest them in the quote. <paramref name="softRequired"/> = true is the
+    /// earlier draft (everything required), kept to recognise an untouched stored template.
+    /// </summary>
+    private static string TextilesDefault(bool softRequired) => Serialize([
+        new("fabricType", TypeSelect, true, "Fabric type", "نوع القماش",
+            [O("woven", "Woven", "منسوج"), O("knitted", "Knitted", "تريكو"), O("nonwoven", "Non-woven", "غير منسوج")]),
+        new("material", TypeSelect, softRequired, "Material", "الخامة",
+            [O("cotton", "Cotton", "قطن"), O("polyester", "Polyester", "بوليستر"), O("viscose", "Viscose", "فيسكوز"),
+             O("blend", "Blend", "خليط"), O("other", "Other", "أخرى")]),
+        new("gsm", TypeNumber, softRequired, "Weight (GSM)", "الوزن (جم/م٢)"),
+        new("width", TypeNumber, softRequired, "Width (cm)", "العرض (سم)"),
+        new("colour", TypeText, softRequired, "Colour", "اللون"),
+        new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
+            [O("meter", "Metre", "متر"), O("kg", "Kilogram", "كيلوجرام")])
+    ]);
+
+    /// <summary>
+    /// The stored textiles template if it is still the untouched earlier draft (all fields required) becomes the
+    /// relaxed default; an admin-edited template is returned unchanged.
+    /// </summary>
+    public static string? RelaxLegacyTextiles(string? storedJson)
+        => storedJson == TextilesDefault(softRequired: true) ? TextilesDefault(softRequired: false) : storedJson;
+
     public static string? DefaultFor(string sectorCode) => sectorCode.ToUpperInvariant() switch
     {
-        "TEXTILES" => Serialize([
-            new("fabricType", TypeSelect, true, "Fabric type", "نوع القماش",
-                [O("woven", "Woven", "منسوج"), O("knitted", "Knitted", "تريكو"), O("nonwoven", "Non-woven", "غير منسوج")]),
-            new("material", TypeSelect, true, "Material", "الخامة",
-                [O("cotton", "Cotton", "قطن"), O("polyester", "Polyester", "بوليستر"), O("viscose", "Viscose", "فيسكوز"),
-                 O("blend", "Blend", "خليط"), O("other", "Other", "أخرى")]),
-            new("gsm", TypeNumber, true, "Weight (GSM)", "الوزن (جم/م٢)"),
-            new("width", TypeNumber, true, "Width (cm)", "العرض (سم)"),
-            new("colour", TypeText, true, "Colour", "اللون"),
-            new("quantityUnit", TypeUnit, true, "Quantity unit", "وحدة الكمية",
-                [O("meter", "Metre", "متر"), O("kg", "Kilogram", "كيلوجرام")])
-        ]),
+        "TEXTILES" => TextilesDefault(softRequired: false),
         "METALS" => Serialize([
             new("grade", TypeText, true, "Grade", "الدرجة"),
             new("form", TypeSelect, true, "Form", "الشكل",

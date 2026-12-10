@@ -16,9 +16,11 @@ public interface IDealService
         Guid dealId,
         CancellationToken cancellationToken = default);
 
+    /// <param name="deliveryAddress">Buyer only, RFQ deals: the exact delivery address (required when the RFQ has none).</param>
     Task<DealDetailResponse> ConfirmDealAsync(
         Guid dealId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? deliveryAddress = null);
 
     Task<DealDetailResponse> StartDealAsync(
         Guid dealId,

@@ -130,7 +130,7 @@ public class RfqService : IRfqService
             DeliveryGovernorate = request.DeliveryGovernorate.Trim(),
             DeliveryGovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.DeliveryGovernorate, cancellationToken),
             DeliveryCity = request.DeliveryCity.Trim(),
-            DeliveryAddress = request.DeliveryAddress.Trim(),
+            DeliveryAddress = request.DeliveryAddress?.Trim() ?? string.Empty,
             ClosingDateUtc = request.ClosingDateUtc,
             RequiredDeliveryDateUtc = request.RequiredDeliveryDateUtc,
             TargetBudget = request.TargetBudget,
@@ -212,7 +212,7 @@ public class RfqService : IRfqService
         rfq.DeliveryGovernorate = request.DeliveryGovernorate.Trim();
         rfq.DeliveryGovernorateCode = await GovernorateCodes.ResolveAsync(_context, request.DeliveryGovernorate, cancellationToken);
         rfq.DeliveryCity = request.DeliveryCity.Trim();
-        rfq.DeliveryAddress = request.DeliveryAddress.Trim();
+        rfq.DeliveryAddress = request.DeliveryAddress?.Trim() ?? rfq.DeliveryAddress;
         rfq.ClosingDateUtc = request.ClosingDateUtc;
         rfq.RequiredDeliveryDateUtc = request.RequiredDeliveryDateUtc;
         rfq.TargetBudget = request.TargetBudget;
@@ -796,7 +796,7 @@ public class RfqService : IRfqService
             CategoryId = category.Id,
             MaterialId = material?.Id,
             MaterialName = req.MaterialName.Trim(),
-            Specifications = req.Specifications.Trim(),
+            Specifications = req.Specifications?.Trim() ?? string.Empty,
             Quantity = req.Quantity,
             Unit = MaterialUnit.MetricTon, // Backwards compatible fallback
             UnitOfMeasureId = unit?.Id,
@@ -851,7 +851,7 @@ public class RfqService : IRfqService
             CategoryId = category.Id,
             MaterialId = material?.Id,
             MaterialName = req.MaterialName.Trim(),
-            Specifications = req.Specifications.Trim(),
+            Specifications = req.Specifications?.Trim() ?? string.Empty,
             Quantity = req.Quantity,
             Unit = MaterialUnit.MetricTon,
             UnitOfMeasureId = unit?.Id,

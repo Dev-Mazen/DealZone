@@ -23,6 +23,9 @@ public static class ErrorCodes
     /// <summary>P2 D-04: an old shipping write endpoint was closed in favour of shipment tracking.</summary>
     public const string ShippingEndpointMoved = "shipping.endpointMoved";
 
+    /// <summary>The buyer must give the exact delivery address when confirming an RFQ deal that has none.</summary>
+    public const string DealDeliveryAddressRequired = "deal.deliveryAddress.required";
+
     public const string RfqSpecRequired = "rfq.spec.required";
     public const string RfqSpecInvalid = "rfq.spec.invalid";
 

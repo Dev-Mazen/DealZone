@@ -204,7 +204,8 @@ public class DealService : IDealService
 
     public async Task<DealDetailResponse> ConfirmDealAsync(
         Guid dealId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? deliveryAddress = null)
     {
         var (company, member) = await RequireApprovedCompanyAsync(cancellationToken);
         var now = _dateTimeProvider.UtcNow;
@@ -249,6 +250,19 @@ public class DealService : IDealService
 
             if (deal.ConfirmedByBuyerAtUtc.HasValue)
                 throw new ConflictException("Your company already confirmed this purchase order.").WithCode("order.alreadyConfirmed");
+
+            // The RFQ no longer asks for the exact address: the buyer gives it here, once, for this order.
+            if (deal.Rfq is not null)
+            {
+                var address = deliveryAddress?.Trim();
+                if (address is { Length: > 300 })
+                    throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(deliveryAddress), "Address must not exceed 300 characters.");
+                if (!string.IsNullOrEmpty(address))
+                    deal.Rfq.DeliveryAddress = address;
+                else if (string.IsNullOrWhiteSpace(deal.Rfq.DeliveryAddress))
+                    throw new DealZone.Application.Common.Exceptions.ValidationException(nameof(deliveryAddress), "The delivery address is required to confirm the purchase order.", ErrorCodes.DealDeliveryAddressRequired);
+            }
+
             deal.ConfirmedByBuyerAtUtc = now;
             deal.ConfirmedByBuyerUserId = userId;
             deal.RecordEvent("po.confirmedByBuyer", OrderActor.Buyer, userId, now);
