@@ -1553,10 +1553,10 @@ public static class DemoDataSeeder
             context.ShippingProviders.Add(carrier1);
         }
 
-        var carrier2 = await context.ShippingProviders.FirstOrDefaultAsync(p => p.Name == "السويس للنقل الثقيل وتفريغ الحاويات");
+        var carrier2 = await context.ShippingProviders.FirstOrDefaultAsync(p => p.Name == "الشروق للنقل الثقيل");
         if (carrier2 == null)
         {
-            carrier2 = new ShippingProvider { Name = "السويس للنقل الثقيل وتفريغ الحاويات", ContactPerson = "أ. محمود الجابري", Phone = "+201200055566", Email = "ops@suez-heavy-transport.eg", SupportedGovernorates = "السويس, بورسعيد, الإسماعيلية, البحر الأحمر, الجيزة", IsActive = true };
+            carrier2 = new ShippingProvider { Name = "الشروق للنقل الثقيل", ContactPerson = "أ. محمود الجابري", Phone = "+201200055566", Email = "ops@shorouk-heavy-transport.eg", SupportedGovernorates = "السويس, بورسعيد, الإسماعيلية, البحر الأحمر, الجيزة", IsActive = true };
             context.ShippingProviders.Add(carrier2);
         }
 
