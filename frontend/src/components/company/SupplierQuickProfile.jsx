@@ -6,7 +6,7 @@ const boxClass =
   'h-11 px-3 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 text-[#1E293B] bg-white placeholder:text-[#94A3B8]'
 
 /**
- * The short supplier-only questions at sign-up: minimum order, issues invoices, years active.
+ * The short supplier-only questions at sign-up: minimum order and years active (invoices are derived, not asked).
  * All optional; every chip also has a typed alternative. `values` / `onChange(patch)` are plain form values.
  */
 export default function SupplierQuickProfile({ values, onChange, errors = {} }) {
@@ -23,17 +23,6 @@ export default function SupplierQuickProfile({ values, onChange, errors = {} }) 
           <input id="supplier-min-order" type="text" maxLength={60} className={`${boxClass} w-56`}
             aria-label={t('onboarding.supplier.minOrder')} placeholder={t('onboarding.supplier.minOrderPlaceholder')}
             value={values.minimumOrder ?? ''} onChange={(e) => onChange({ minimumOrder: e.target.value })} />
-        </div>
-      </FieldShell>
-
-      <FieldShell label={t('onboarding.supplier.invoices')} required={false}>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('onboarding.supplier.invoices')}>
-          <Chip selected={values.issuesInvoices === 'yes'} onClick={() => onChange({ issuesInvoices: values.issuesInvoices === 'yes' ? '' : 'yes' })}>
-            {t('profile.facts.yes')}
-          </Chip>
-          <Chip selected={values.issuesInvoices === 'no'} onClick={() => onChange({ issuesInvoices: values.issuesInvoices === 'no' ? '' : 'no' })}>
-            {t('profile.facts.no')}
-          </Chip>
         </div>
       </FieldShell>
 

@@ -158,16 +158,20 @@ describe.each([
     await user.type(document.querySelector('input[name="city"]'), 'Cairo')
     await user.type(document.querySelector('input[name="addressLine1"]'), 'Industrial zone 5')
     await user.type(document.querySelector('#supplier-min-order'), '500 m')
-    const group = screen.getByRole('group', { name: invoicesLabel })
-    await user.click(within(group).getByRole('button', { name: yes }))
+    expect(screen.queryByRole('group', { name: invoicesLabel })).not.toBeInTheDocument()
+    expect(document.querySelector('input[name="taxIdNumber"]')).toBeNull()
+    expect(document.querySelector('input[name="commercialRegistrationNumber"]')).toBeNull()
     await user.click(screen.getByRole('button', { name: y10 }))
     expect(screen.getByRole('button', { name: y10 })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: lt1 })).toHaveAttribute('aria-pressed', 'false')
     await finish(user)
     await waitFor(() => expect(companyService.create).toHaveBeenCalled())
     const payload = companyService.create.mock.calls[0][0]
-    expect(payload).toMatchObject({ companyType: 'Supplier', minimumOrder: '500 m', issuesInvoices: true, establishedYear: new Date().getFullYear() - 10 })
+    expect(payload).toMatchObject({ companyType: 'Supplier', minimumOrder: '500 m', establishedYear: new Date().getFullYear() - 10 })
     expect(payload).not.toHaveProperty('yearsActive')
+    expect(payload).not.toHaveProperty('issuesInvoices')
+    expect(payload).not.toHaveProperty('taxIdNumber')
+    expect(payload).not.toHaveProperty('commercialRegistrationNumber')
   })
 
   it('falls back to the stored intent for older accounts', async () => {

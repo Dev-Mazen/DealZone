@@ -6,7 +6,6 @@ import { z } from 'zod'
 import {
   Building2,
   Factory,
-  FileText,
   MapPin,
   Mail,
   Phone,
@@ -58,23 +57,6 @@ const getCompanySchema = (isAr, t) =>
       .url(t('companyOnboarding.mustBeAValid2'))
       .optional()
       .or(z.literal('')),
-    // P2 A-11: optional like the commercial register; the format is checked only when a value is entered.
-    taxIdNumber: z
-      .string()
-      .trim()
-      .regex(
-        /^(?:\d{3}-\d{3}-\d{3}|\d{9})$/,
-        t('companyOnboarding.egyptianTaxIdMust')
-      )
-      .or(z.literal(''))
-      .optional(),
-    // Item 14: optional. Suppliers without a commercial register are verified by a field visit.
-    commercialRegistrationNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{4,10}$/, t('company.crInvalid'))
-      .or(z.literal(''))
-      .optional(),
     corporateEmail: z
       .string()
       .trim()
@@ -97,7 +79,6 @@ const getCompanySchema = (isAr, t) =>
     postalCode: z.string().optional(),
     // Supplier-only quick answers (all optional).
     minimumOrder: z.string().trim().max(60).optional(),
-    issuesInvoices: z.enum(['', 'yes', 'no']).optional(),
     yearsActive: z
       .string()
       .trim()
@@ -137,7 +118,6 @@ export default function CompanyOnboardingPage() {
       corporateEmail: user?.email || '',
       corporatePhone: user?.phoneNumber || '',
       minimumOrder: '',
-      issuesInvoices: '',
       yearsActive: '',
     },
   })
@@ -174,12 +154,11 @@ export default function CompanyOnboardingPage() {
         buyer: 'Buyer',
         supplier: 'Supplier',
       }
-      const { minimumOrder: _m, issuesInvoices: _i, yearsActive: _y, ...rest } = data
+      const { minimumOrder: _m, yearsActive: _y, ...rest } = data
       const payload = {
         ...rest,
         legalName: data.legalName?.trim() || null,
         ...(userIntent === 'supplier' ? supplierProfilePayload(data) : {}),
-        commercialRegistrationNumber: data.commercialRegistrationNumber?.trim() || null,
         notifyOnSectorOpen: chosenIsClosed && !!data.notifyOnSectorOpen,
         companyType: typeMapping[userIntent] || 'Buyer',
       }
@@ -363,39 +342,12 @@ export default function CompanyOnboardingPage() {
               </div>
               <p className="text-sm text-[#64748B] mb-4">{t('onboarding.supplier.subtitle')}</p>
               <SupplierQuickProfile
-                values={{ minimumOrder: watch('minimumOrder'), issuesInvoices: watch('issuesInvoices'), yearsActive: watch('yearsActive') }}
+                values={{ minimumOrder: watch('minimumOrder'), yearsActive: watch('yearsActive') }}
                 onChange={(patch) => Object.entries(patch).forEach(([k, v]) => setValue(k, v, { shouldDirty: true, shouldValidate: true }))}
                 errors={{ yearsActive: errors.yearsActive?.message }}
               />
             </div>
           )}
-
-          {/* Section 2: Official Registration & Tax Identifiers */}
-          <div>
-            <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
-              <FileText size={18} className="text-[#1266D6]" />
-              <h2 className="text-base font-extrabold text-[#06245B]">
-                {t('companyOnboarding.2LegalTaxCommercial')}
-              </h2>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Input
-                {...register('commercialRegistrationNumber')}
-                label={t('company.crOptional')}
-                placeholder="123456"
-                hint={t('company.crHint')}
-                error={errors.commercialRegistrationNumber?.message}
-              />
-              <Input
-                {...register('taxIdNumber')}
-                label={t('company.taxIdOptional')}
-                placeholder="987-654-321"
-                hint={t('company.crHint')}
-                error={errors.taxIdNumber?.message}
-              />
-            </div>
-          </div>
 
           {/* Section 3: Head Office & Location */}
           <div>

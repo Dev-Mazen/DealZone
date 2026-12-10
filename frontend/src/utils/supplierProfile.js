@@ -33,7 +33,6 @@ export function supplierProfilePayload(values, now = new Date()) {
   const minimumOrder = values.minimumOrder?.trim()
   return {
     minimumOrder: minimumOrder || null,
-    issuesInvoices: values.issuesInvoices === 'yes' ? true : values.issuesInvoices === 'no' ? false : null,
     establishedYear: establishedYearFromYears(values.yearsActive, now),
   }
 }
