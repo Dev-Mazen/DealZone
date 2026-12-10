@@ -252,3 +252,45 @@ public class QuoteAlternativeRulesTests
         Assert.Contains(result.Errors, e => e.ErrorCode == "offer.alternative.invalid");
     }
 }
+
+public class QuotePaymentPlanRulesTests
+{
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(0.0, true)]
+    [InlineData(30.0, true)]
+    [InlineData(100.0, true)]
+    [InlineData(25.5, true)]
+    [InlineData(-1.0, false)]
+    [InlineData(100.5, false)]
+    [InlineData(12.345, false)]
+    public void Deposit_IsBetweenZeroAndAHundred(double? percent, bool valid) =>
+        Assert.Equal(valid, QuoteRules.IsValidDeposit((decimal?)percent));
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(0, true)]
+    [InlineData(30, true)]
+    [InlineData(365, true)]
+    [InlineData(-1, false)]
+    [InlineData(366, false)]
+    public void BalanceTiming_IsOnDeliveryOrUpToAYearAfter(int? days, bool valid) =>
+        Assert.Equal(valid, QuoteRules.IsValidBalanceDays(days));
+
+    [Theory]
+    [InlineData(30.0, 14, 14)]
+    [InlineData(0.0, 14, 14)]
+    [InlineData(100.0, 14, null)]
+    [InlineData(null, 14, null)]
+    public void Timing_IsKeptOnlyWhenABalanceRemains(double? deposit, int days, int? expected) =>
+        Assert.Equal(expected, QuoteRules.NormalizeBalanceDays((decimal?)deposit, days));
+
+    [Fact]
+    public void Validators_RejectABadBalanceTiming()
+    {
+        var items = new List<CreateOfferItemRequest> { new(Guid.NewGuid(), 10, 5) };
+        var request = new CreateOfferRequest(7, false, "", DateTimeOffset.UtcNow.AddDays(5), null, null, items, 30m, "AllEgypt", null, 0m, 400);
+        Assert.Contains(new CreateOfferRequestValidator().Validate(request).Errors, e => e.ErrorCode == "quote.balance.invalid");
+        Assert.True(new CreateOfferRequestValidator().Validate(request with { BalanceDueDays = 14 }).IsValid);
+    }
+}

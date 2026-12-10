@@ -32,6 +32,8 @@ public class Offer : AuditableEntity, IConcurrencyToken
 
     /// <summary>Deposit % asked by the supplier (0–100). Null on older quotes: the global Payments:DepositPercent applies.</summary>
     public decimal? DepositPercent { get; set; }
+    /// <summary>When the rest is due: null or 0 = on delivery, N = N days after delivery. Null on older quotes and when the deposit is 100%.</summary>
+    public int? BalanceDueDays { get; set; }
     /// <summary>Where the quote delivers. Null on older quotes (before item 13).</summary>
     public DeliveryScope? DeliveryScope { get; set; }
     /// <summary>Delivery cost in the quote currency, on top of the items; 0 for pickup or when included.</summary>

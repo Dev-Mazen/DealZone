@@ -121,7 +121,7 @@ export default function OfferComparisonCard({ offer, onAccept, onReject, canAcce
 
       {offer.paymentTerms && (
         <p className="mt-3 text-sm text-[#475569]">
-          <span className="text-xs text-[#64748B]">{t('quote.paymentTerms.label')}: </span>
+          <span className="text-xs text-[#64748B]">{t('quote.paymentNote.shown')}: </span>
           {offer.paymentTerms}
         </p>
       )}

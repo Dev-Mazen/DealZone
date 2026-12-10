@@ -20,7 +20,8 @@ public record CreateOfferRequest(
     decimal? DepositPercent = null,
     string? DeliveryScope = null,
     IReadOnlyList<string>? DeliveryGovernorateCodes = null,
-    decimal? DeliveryCost = null);
+    decimal? DeliveryCost = null,
+    int? BalanceDueDays = null);
 
 public record ReviseOfferRequest(
     int DeliveryLeadTimeDays,
@@ -34,7 +35,8 @@ public record ReviseOfferRequest(
     decimal? DepositPercent = null,
     string? DeliveryScope = null,
     IReadOnlyList<string>? DeliveryGovernorateCodes = null,
-    decimal? DeliveryCost = null);
+    decimal? DeliveryCost = null,
+    int? BalanceDueDays = null);
 
 public record AcceptOfferRequest(string? Notes = null);
 
@@ -101,7 +103,8 @@ public record QuoteTermsResponse(
     decimal? DeliveryCost,
     decimal ItemsTotal,
     decimal GrandTotal,
-    bool? DeliversToBuyer);
+    bool? DeliversToBuyer,
+    int? BalanceDueDays = null);
 
 public record GovernorateRef(string Code, string NameAr, string NameEn);
 

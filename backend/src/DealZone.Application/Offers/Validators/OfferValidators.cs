@@ -56,6 +56,9 @@ public class CreateOfferRequestValidator : AbstractValidator<CreateOfferRequest>
         RuleFor(x => x.DepositPercent)
             .Must(QuoteRules.IsValidDeposit).WithMessage(QuoteRules.DepositMessage).WithErrorCode(ErrorCodes.QuoteDepositInvalid);
 
+        RuleFor(x => x.BalanceDueDays)
+            .Must(QuoteRules.IsValidBalanceDays).WithMessage(QuoteRules.BalanceMessage).WithErrorCode(ErrorCodes.QuoteBalanceInvalid);
+
         RuleFor(x => x.DeliveryScope)
             .Must(QuoteRules.IsValidScope).WithMessage("Choose where you deliver.").WithErrorCode(ErrorCodes.QuoteDeliveryScopeRequired);
 
@@ -96,6 +99,9 @@ public class ReviseOfferRequestValidator : AbstractValidator<ReviseOfferRequest>
 
         RuleFor(x => x.DepositPercent)
             .Must(QuoteRules.IsValidDeposit).WithMessage(QuoteRules.DepositMessage).WithErrorCode(ErrorCodes.QuoteDepositInvalid);
+
+        RuleFor(x => x.BalanceDueDays)
+            .Must(QuoteRules.IsValidBalanceDays).WithMessage(QuoteRules.BalanceMessage).WithErrorCode(ErrorCodes.QuoteBalanceInvalid);
 
         RuleFor(x => x.DeliveryScope)
             .Must(QuoteRules.IsValidScope).WithMessage("Choose where you deliver.").WithErrorCode(ErrorCodes.QuoteDeliveryScopeRequired);
@@ -142,12 +148,20 @@ public class WithdrawOfferRequestValidator : AbstractValidator<WithdrawOfferRequ
 /// <summary>Shared quote rules (item 13). Notes use the same 300-char + contact filter as P0 negotiation notes.</summary>
 public static class QuoteRules
 {
-    public const string DepositMessage = "The deposit must be between 1% and 100%, with at most 2 decimals.";
+    public const string DepositMessage = "The deposit must be between 0% and 100%, with at most 2 decimals.";
+    public const string BalanceMessage = "The balance is due on delivery or 1 to 365 days after it.";
+    public const int MaxBalanceDays = 365;
 
     public static bool HasAtMostTwoDecimals(decimal value) => decimal.Round(value, 2) == value;
 
-    /// <summary>Null = not set (the global default applies). 0 is not allowed: the order flow needs a deposit step.</summary>
-    public static bool IsValidDeposit(decimal? percent) => percent is null || (percent >= 1m && percent <= 100m && HasAtMostTwoDecimals(percent.Value));
+    /// <summary>Null = not set (the global default applies). 0 = everything is paid on delivery (the deposit step is skipped); 100 = everything upfront.</summary>
+    public static bool IsValidDeposit(decimal? percent) => percent is null || (percent >= 0m && percent <= 100m && HasAtMostTwoDecimals(percent.Value));
+
+    /// <summary>Null = not set (on delivery). 0 = on delivery, N = N days after delivery.</summary>
+    public static bool IsValidBalanceDays(int? days) => days is null || (days >= 0 && days <= MaxBalanceDays);
+
+    /// <summary>The stored balance timing: only meaningful when something is left to pay after the deposit.</summary>
+    public static int? NormalizeBalanceDays(decimal? depositPercent, int? days) => depositPercent is null or >= 100m ? null : days;
 
     public static bool IsValidDeliveryCost(decimal? cost) => cost is { } c && c >= 0 && HasAtMostTwoDecimals(c);
 

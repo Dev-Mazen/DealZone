@@ -1013,6 +1013,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("BalanceDueDays")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("BuyerCompanyId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2110,6 +2113,9 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("AcceptedByUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("BalanceDueDays")
+                        .HasColumnType("int");
 
                     b.Property<string>("ChangeSummary")
                         .HasMaxLength(1000)

@@ -24,6 +24,7 @@ import OfferPhotoField from '../../components/offers/OfferPhotoField'
 import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDrafts'
 import { photoService } from '../../shared/api/services/photoService'
 import { buildQuoteSchema, quoteTermsPayload, validityEndOf } from '../../shared/validation/quoteSchema'
+import { DEFAULT_PRESET } from '../../utils/paymentPlan'
 import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
 
 const LEAD_TIME_CHOICES = [3, 7, 14, 30]
@@ -95,7 +96,9 @@ function OfferForm({ rfqId, rfq, units }) {
       paymentTerms: '',
       validityDays: 7,
       notes: '',
-      depositPercent: '',
+      paymentPreset: DEFAULT_PRESET,
+      depositPercent: 30,
+      balanceDueDays: 0,
       deliveryScope: '',
       deliveryGovernorateCodes: [],
       deliveryCost: '',
@@ -218,14 +221,6 @@ function OfferForm({ rfqId, rfq, units }) {
             />
 
             <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
-
-            <Input
-              {...register('paymentTerms')}
-              label={t('quote.paymentTerms.label')}
-              placeholder={t('quote.paymentTerms.placeholder')}
-              maxLength={250}
-              error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
-            />
 
             <OfferPhotoField drafts={photos}  disabled={submitMutation.isPending} />
           </div>

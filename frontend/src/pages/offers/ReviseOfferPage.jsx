@@ -24,6 +24,7 @@ import { usePhotoDrafts, uploadDrafts } from '../../components/photos/usePhotoDr
 import { photoService } from '../../shared/api/services/photoService'
 import QuoteTermsSummary from '../../components/offers/QuoteTermsSummary'
 import { buildQuoteSchema, quoteTermsPayload, validityEndOf, validityDaysFrom } from '../../shared/validation/quoteSchema'
+import { DEFAULT_PRESET, presetOf } from '../../utils/paymentPlan'
 import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
 
 const LEAD_TIME_CHOICES = [3, 7, 14, 30]
@@ -74,8 +75,12 @@ export default function ReviseOfferPage() {
 /** Prefill the delivery terms from the current quote (older quotes have no scope yet). */
 function termsDefaults(offer) {
   const terms = offer.terms
+  // older quotes had no structured plan: open them on the default (30 / 70 on delivery); the old text stays as the note
+  const hasPlan = terms?.depositPercent != null
   return {
-    depositPercent: terms?.depositPercent ?? '',
+    paymentPreset: hasPlan ? presetOf(terms.depositPercent, terms.balanceDueDays) : DEFAULT_PRESET,
+    depositPercent: hasPlan ? terms.depositPercent : 30,
+    balanceDueDays: hasPlan ? terms.balanceDueDays ?? 0 : 0,
     deliveryScope: terms?.deliveryScope ?? '',
     deliveryGovernorateCodes: terms?.deliveryGovernorates?.map((g) => g.code) ?? [],
     deliveryCost: terms?.deliveryScope && terms.deliveryScope !== 'WarehousePickup' ? terms?.deliveryCost ?? '' : '',
@@ -181,7 +186,7 @@ function ReviseForm({ offerId, offer, rfq, units }) {
           </div>
           {offer.paymentTerms && (
             <div className="col-span-2">
-              <p className="text-[#64748B]">{t('quote.paymentTerms.label')}</p>
+              <p className="text-[#64748B]">{t('quote.paymentNote.shown')}</p>
               <p className="font-medium text-[#06245B]">{offer.paymentTerms}</p>
             </div>
           )}
@@ -236,14 +241,6 @@ function ReviseForm({ offerId, offer, rfq, units }) {
             />
 
             <QuoteTermsFields register={register} control={control} setValue={setValue} errors={errors} />
-
-            <Input
-              {...register('paymentTerms')}
-              label={t('quote.paymentTerms.label')}
-              placeholder={t('quote.paymentTerms.placeholder')}
-              maxLength={250}
-              error={errors.paymentTerms?.message ? t(errors.paymentTerms.message) : undefined}
-            />
 
             <OfferPhotoField drafts={photos} carriedFromOfferId={offerId} disabled={reviseMutation.isPending} />
           </div>

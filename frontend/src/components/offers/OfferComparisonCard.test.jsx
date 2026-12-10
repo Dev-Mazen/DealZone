@@ -38,7 +38,7 @@ describe.each(['ar', 'en'])('OfferComparisonCard in %s', (lang) => {
     show(offer())
     expect(screen.getByText('Nile Textiles')).toBeInTheDocument()
     for (const k of ['quote.compare.total', 'quote.compare.verification', 'quote.compare.rating', 'quote.compare.completedDeals',
-      'quote.compare.moq', 'quote.summary.deposit', 'quote.summary.deliversTo', 'quote.summary.deliveryCost'])
+      'quote.compare.moq', 'payPlan.title', 'quote.summary.deliversTo', 'quote.summary.deliveryCost'])
       expect(screen.getByText(tr(k))).toBeInTheDocument()
     expect(screen.getByText(tr('quote.summary.depositDefault').replace('{value}', '30'))).toBeInTheDocument()
     expect(screen.getByText(tr('quote.deliveryScope.AllEgypt'))).toBeInTheDocument()
@@ -87,5 +87,22 @@ describe.each(['ar', 'en'])('OfferComparisonCard in %s', (lang) => {
     o.items = [{ id: 'i2', rfqItemId: 'r2', rfqItemMaterialName: 'Linen', offeredQuantity: 5, requestedQuantity: 5, unitPrice: 8, totalPrice: 40, isAlternative: false }]
     show(o)
     expect(screen.queryByTestId('offer-flags')).toBeNull()
+  })
+
+  it('shows the structured payment plan, and the free text only as a note', () => {
+    const o = offer({ depositPercent: 30, effectiveDepositPercent: 30, balanceDueDays: 14 })
+    o.paymentTerms = 'InstaPay'
+    show(o)
+    expect(screen.getByText(tr('payPlan.splitAfter').replace('{deposit}', '30').replace('{balance}', '70').replace('{days}', '14'))).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(tr('quote.paymentNote.shown')))).toBeInTheDocument()
+    expect(screen.getByText('InstaPay')).toBeInTheDocument()
+  })
+
+  it.each([
+    [0, null, 'payPlan.allOnDelivery'],
+    [100, null, 'payPlan.allUpfront'],
+  ])('plan with deposit %s reads «%s»', (deposit, days, key) => {
+    show(offer({ depositPercent: deposit, effectiveDepositPercent: deposit, balanceDueDays: days }))
+    expect(screen.getByText(tr(key))).toBeInTheDocument()
   })
 })

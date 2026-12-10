@@ -6,6 +6,7 @@ import { translateErrorCodes } from '../../shared/api/axios'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency, formatDateTime } from '../../utils/format'
+import { paymentPlanText } from '../../utils/paymentPlan'
 import Card, { CardHeader } from '../ui/Card'
 import Button from '../ui/Button'
 import Badge from '../ui/Badge'
@@ -60,6 +61,12 @@ export default function PurchaseOrderCard({ dealId, enabled = true }) {
           <div><dt className="text-xs text-[#64748B]">{t('po.card.total')}</dt><dd className="font-semibold">{formatCurrency(po.terms.total, language)}</dd></div>
           <div><dt className="text-xs text-[#64748B]">{t('po.card.deposit', { percent: po.terms.depositPercent })}</dt><dd>{formatCurrency(po.terms.depositAmount, language)}</dd></div>
         </dl>
+        {paymentPlanText({ depositPercent: po.terms.depositPercent, balanceDueDays: po.terms.balanceDueDays }, t, language) && (
+          <p className="text-sm text-[#06245B]" data-testid="po-payment-plan">
+            <span className="text-xs text-[#64748B]">{t('payPlan.line')}: </span>
+            {paymentPlanText({ depositPercent: po.terms.depositPercent, balanceDueDays: po.terms.balanceDueDays }, t, language)}
+          </p>
+        )}
         {!po.contactVisible && <p className="text-xs text-[#64748B]">{t('po.card.contactHidden')}</p>}
         <p className="text-xs text-[#64748B]">{t(po.locked ? 'po.card.lockedHint' : 'po.card.confirmHint')}</p>
         <div className="flex flex-wrap gap-2">

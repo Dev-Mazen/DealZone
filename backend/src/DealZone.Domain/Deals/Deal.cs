@@ -39,6 +39,8 @@ public class Deal : AuditableEntity, IConcurrencyToken
     public decimal AgreedPrice { get; set; }
     /// <summary>Deposit % from the chosen quote (item 13); null = the global Payments:DepositPercent.</summary>
     public decimal? DepositPercent { get; set; }
+    /// <summary>Balance timing from the chosen quote: null or 0 = on delivery, N = N days after delivery.</summary>
+    public int? BalanceDueDays { get; set; }
     public string Currency { get; set; } = "EGP";
 
     public OrderStatus Status { get; set; } = OrderStatus.Confirmed;

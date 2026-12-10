@@ -298,6 +298,9 @@ public class DealService : IDealService
                 deal.DirectPurchase.Status = DirectPurchaseStatus.Confirmed;
             }
             _logger.LogInformation("Deal {DealNumber} has been mutually confirmed by both buyer and supplier.", deal.DealNumber);
+            // The payment plan has no deposit (all on delivery): nothing to pay or confirm, so the deposit step is skipped.
+            if (deal.DepositPercent == 0m && deal.Status == OrderStatus.Confirmed)
+                deal.TransitionTo(OrderStatus.DepositPaid, OrderActor.System, null, now, "deposit.notRequired");
         }
 
         await _context.SaveChangesAsync(cancellationToken);

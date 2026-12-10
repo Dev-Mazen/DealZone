@@ -248,8 +248,17 @@ public static class PurchaseOrderPdfRenderer
                 // Payment terms
                 col.Item().Element(e => Section(e, T("po.payment"), c =>
                 {
-                    c.Item().Text(T("po.payment.deposit", new Dictionary<string, string> { ["percent"] = Num(po.DepositPercent), ["amount"] = Money(po.DepositAmount) }));
-                    c.Item().Text(T("po.payment.balance", new Dictionary<string, string> { ["amount"] = Money(po.BalanceAmount) }));
+                    var balanceDays = po.BalanceDueDays is > 0 ? po.BalanceDueDays.Value.ToString(culture) : null;
+                    var balanceArgs = new Dictionary<string, string> { ["amount"] = Money(po.BalanceAmount), ["days"] = balanceDays ?? "0" };
+                    if (po.DepositPercent <= 0)
+                        c.Item().Text(T(balanceDays is null ? "po.payment.allOnDelivery" : "po.payment.allAfterDelivery", balanceArgs));
+                    else if (po.BalanceAmount <= 0)
+                        c.Item().Text(T("po.payment.allUpfront", new Dictionary<string, string> { ["amount"] = Money(po.DepositAmount) }));
+                    else
+                    {
+                        c.Item().Text(T("po.payment.deposit", new Dictionary<string, string> { ["percent"] = Num(po.DepositPercent), ["amount"] = Money(po.DepositAmount) }));
+                        c.Item().Text(T(balanceDays is null ? "po.payment.balance" : "po.payment.balanceDays", balanceArgs));
+                    }
                     if (!string.IsNullOrWhiteSpace(po.PaymentTerms))
                         c.Item().Text(T("po.payment.supplierTerms") + ": " + (DealZone.Application.Purchasing.DirectPurchaseTerms.IsStandard(po.PaymentTerms) ? T(DealZone.Application.Purchasing.DirectPurchaseTerms.StandardCode) : Auto(po.PaymentTerms)));
                     c.Item().Text(T("po.payment.direct")).FontSize(8).FontColor("#64748B");

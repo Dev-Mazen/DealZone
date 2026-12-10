@@ -34,7 +34,8 @@ public record DealCommercialTermsSnapshot(
     string? DeliveryScope = null,
     IReadOnlyList<string>? DeliveryGovernorateCodes = null,
     decimal? DeliveryCost = null,
-    decimal? ItemsTotal = null);
+    decimal? ItemsTotal = null,
+    int? BalanceDueDays = null);
 
 /// <summary>Optional body of the PO confirm call: the buyer's exact delivery address (RFQ deals that have none).</summary>
 public record ConfirmDealRequest(string? DeliveryAddress = null);

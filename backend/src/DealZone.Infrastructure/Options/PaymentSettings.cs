@@ -20,7 +20,7 @@ public class PaymentSettings
     /// <summary>The configured deposit percent, clamped to 1–100 so a bad setting can't break the flow.</summary>
     public decimal EffectiveDepositPercent => Math.Clamp(DepositPercent, 1m, 100m);
 
-    /// <summary>The deposit % of an order: the one in the chosen quote, else the global default (item 13).</summary>
+    /// <summary>The deposit % of an order: the one in the chosen quote (0 = all on delivery), else the global default (item 13).</summary>
     public decimal DepositPercentFor(decimal? orderDepositPercent) =>
-        orderDepositPercent is { } p ? Math.Clamp(p, 1m, 100m) : EffectiveDepositPercent;
+        orderDepositPercent is { } p ? Math.Clamp(p, 0m, 100m) : EffectiveDepositPercent;
 }

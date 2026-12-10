@@ -35,6 +35,7 @@ public static class ErrorCodes
     public const string SectorInvalid = "sector.invalid";
 
     public const string QuoteDepositInvalid = "quote.deposit.invalid";
+    public const string QuoteBalanceInvalid = "quote.balance.invalid";
     public const string QuoteDeliveryScopeRequired = "quote.deliveryScope.required";
     public const string QuoteDeliveryGovernoratesRequired = "quote.deliveryGovernorates.required";
     public const string QuoteDeliveryCostInvalid = "quote.deliveryCost.invalid";

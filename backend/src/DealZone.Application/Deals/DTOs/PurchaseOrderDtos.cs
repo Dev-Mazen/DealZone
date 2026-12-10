@@ -22,7 +22,8 @@ public record PurchaseOrderSnapshot(
     string? DeliveryScope = null,
     IReadOnlyList<DealZone.Application.Offers.DTOs.GovernorateRef>? DeliveryGovernorates = null,
     decimal? DeliveryCost = null,
-    decimal? ItemsTotal = null);
+    decimal? ItemsTotal = null,
+    int? BalanceDueDays = null);
 
 /// <summary>A party on the PO. Phone and detailed address are kept in the snapshot but only returned after confirmation.</summary>
 public record PurchaseOrderParty(

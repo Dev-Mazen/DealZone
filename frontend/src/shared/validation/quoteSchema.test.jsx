@@ -30,10 +30,24 @@ describe('quote schema (item 13)', () => {
     expect(issues(base({ items: [{ rfqItemId: 'a', unitPrice: '0', offeredQuantity: 1 }] }))).toContain('quote.price.required')
   })
 
-  it('deposit must be 1-100 when given', () => {
-    expect(issues(base({ depositPercent: '0' }))).toContain('quote.deposit.invalid')
+  it('deposit must be 0-100 when given (0 = all on delivery, 100 = all upfront)', () => {
+    expect(issues(base({ depositPercent: '-1' }))).toContain('quote.deposit.invalid')
     expect(issues(base({ depositPercent: '101' }))).toContain('quote.deposit.invalid')
-    expect(issues(base({ depositPercent: '25.5' }))).toEqual([])
+    expect(issues(base({ depositPercent: '1.234' }))).toContain('quote.deposit.invalid')
+    for (const ok of ['0', 0, '25.5', 100]) expect(issues(base({ depositPercent: ok })), String(ok)).toEqual([])
+  })
+
+  it('the balance is due on delivery (0) or a whole number of days after it', () => {
+    for (const ok of ['', 0, '0', 14, '365']) expect(issues(base({ balanceDueDays: ok })), String(ok)).toEqual([])
+    for (const bad of [-1, '2.5', 366, 'abc']) expect(issues(base({ balanceDueDays: bad })), String(bad)).toContain('quote.balance.invalid')
+    expect(issues(base({ paymentPreset: 'custom', depositPercent: '' }))).toContain('quote.deposit.invalid')
+  })
+
+  it('payload: structured plan, no balance timing when everything is upfront', () => {
+    expect(quoteTermsPayload(base({ depositPercent: 0, balanceDueDays: 0 }))).toMatchObject({ depositPercent: 0, balanceDueDays: 0 })
+    expect(quoteTermsPayload(base({ depositPercent: '30', balanceDueDays: '14' }))).toMatchObject({ depositPercent: 30, balanceDueDays: 14 })
+    expect(quoteTermsPayload(base({ depositPercent: 100, balanceDueDays: 14 }))).toMatchObject({ depositPercent: 100, balanceDueDays: null })
+    expect(quoteTermsPayload(base({ depositPercent: '', balanceDueDays: 14 }))).toMatchObject({ depositPercent: null, balanceDueDays: null })
   })
 
   it('needs a scope, governorates for selected scope, and a cost unless pickup', () => {
@@ -59,7 +73,7 @@ describe('quote schema (item 13)', () => {
 
   it('every message key the schema can return exists in Arabic and English', () => {
     const keys = ['quote.price.required', 'quote.price.decimals', 'quote.leadTime.invalid', 'quote.validity.invalid', 'quote.qty.invalid', 'quote.qty.tooHigh', 'quote.alt.none', 'quote.changeSummary.required',
-      'quote.deposit.invalid', 'quote.deliveryScope.required', 'quote.deliveryGovernorates.required', 'quote.deliveryCost.invalid',
+      'quote.deposit.invalid', 'quote.balance.invalid', 'quote.deliveryScope.required', 'quote.deliveryGovernorates.required', 'quote.deliveryCost.invalid',
       'negotiation.note.contact', 'negotiation.note.tooLong']
     for (const k of keys) {
       expect(translations.en[k], k).toBeTruthy()

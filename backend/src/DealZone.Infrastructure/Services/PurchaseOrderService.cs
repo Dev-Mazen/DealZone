@@ -322,7 +322,8 @@ public class PurchaseOrderService : IPurchaseOrderService
             deliveryScope,
             deliveryGovernorates,
             deliveryCost,
-            itemsTotal);
+            itemsTotal,
+            deal.BalanceDueDays);
     }
 
     /// <summary>

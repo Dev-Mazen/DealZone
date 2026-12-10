@@ -44,7 +44,7 @@ export const orderStatusLabel = (status, lang, source) => {
 // History notes written by the backend; unknown notes are not shown as text.
 const KNOWN_EVENTS = new Set([
   'order.created', 'po.confirmedByBuyer', 'po.confirmedBySupplier', 'delivery.receivedMatchesSpec',
-  'balance.confirmed', 'deposit.confirmed', 'cancel.beforePoConfirmed', 'cancel.mutual', 'dispute.opened',
+  'balance.confirmed', 'deposit.confirmed', 'deposit.notRequired', 'cancel.beforePoConfirmed', 'cancel.mutual', 'dispute.opened',
   'dispute.resumed', 'dispute.cancelled', 'review.bothParties', 'admin.change', 'order.completedNoBalance', 'po.reissued',
   'receipt.depositUploaded', 'receipt.balanceUploaded', 'receipt.depositNotReceived', 'receipt.balanceNotReceived',
   'directOrder.supplierConfirmed', 'directOrder.priceChanged', 'directOrder.priceAccepted', 'directOrder.declined', 'directOrder.withdrawn',

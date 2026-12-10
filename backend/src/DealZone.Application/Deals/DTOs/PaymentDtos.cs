@@ -19,7 +19,8 @@ public record OrderPaymentsResponse(
     string? NextReceiptKind,
     bool CanUploadReceipt,
     bool CanReviewReceipt,
-    IReadOnlyList<PaymentReceiptResponse> Receipts);
+    IReadOnlyList<PaymentReceiptResponse> Receipts,
+    int? BalanceDueDays = null);
 
 public record PaymentReceiptResponse(
     Guid Id,

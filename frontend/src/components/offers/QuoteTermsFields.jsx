@@ -3,8 +3,9 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { useGovernorates } from '../../hooks/useGovernorates'
 import { DELIVERY_SCOPES } from '../../shared/validation/quoteSchema'
 import { NEGOTIATION_NOTE_MAX } from '../../shared/validation/negotiationNote'
+import PaymentPlanField from './PaymentPlanField'
 
-/** Item 13 quote terms: deposit %, delivery scope, governorates (from the API), delivery cost. */
+/** Item 13 quote terms: payment plan, delivery scope, governorates (from the API), delivery cost. */
 export default function QuoteTermsFields({ register, control, setValue, errors }) {
   const { t, language } = useTranslation()
   const isAr = language === 'ar'
@@ -19,12 +20,7 @@ export default function QuoteTermsFields({ register, control, setValue, errors }
 
   return (
     <div className="space-y-4">
-      <div>
-        <label htmlFor="quote-deposit" className="block text-sm font-medium text-[#1E293B] mb-1">{t('quote.deposit.label')}</label>
-        <input id="quote-deposit" {...register('depositPercent')} type="number" inputMode="decimal" min="1" max="100" step="0.01" dir="ltr" className={input} />
-        <p className="text-xs text-[#64748B] mt-1">{t('quote.deposit.help')}</p>
-        {err(errors.depositPercent)}
-      </div>
+      <PaymentPlanField register={register} control={control} setValue={setValue} errors={errors} />
 
       <fieldset>
         <legend className="block text-sm font-medium text-[#1E293B] mb-2">{t('quote.deliveryScope.label')} *</legend>

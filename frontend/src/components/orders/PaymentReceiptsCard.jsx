@@ -6,6 +6,7 @@ import { translateErrorCodes } from '../../shared/api/axios'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency, formatDateTime } from '../../utils/format'
+import { paymentPlanText } from '../../utils/paymentPlan'
 import Card, { CardHeader } from '../ui/Card'
 import Button from '../ui/Button'
 import Badge from '../ui/Badge'
@@ -121,6 +122,13 @@ export default function PaymentReceiptsCard({ dealId, onChanged }) {
           <Info size={14} className="shrink-0 mt-0.5" />
           {t('payments.noHolding')}
         </p>
+
+        {paymentPlanText({ depositPercent: p.depositPercent, balanceDueDays: p.balanceDueDays }, t, language) && (
+          <p className="text-sm text-[#06245B]" data-testid="payments-plan">
+            <span className="text-xs text-[#64748B]">{t('payPlan.line')}: </span>
+            {paymentPlanText({ depositPercent: p.depositPercent, balanceDueDays: p.balanceDueDays }, t, language)}
+          </p>
+        )}
 
         <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
           <div className="p-3 rounded-lg bg-[#F4F7FB]">

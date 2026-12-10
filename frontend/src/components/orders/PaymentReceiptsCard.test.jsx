@@ -64,6 +64,13 @@ describe.each(['ar', 'en'])('PaymentReceiptsCard in %s', (lang) => {
     for (const m of PAYMENT_METHODS) expect(tr(`payments.method.${m}`)).toBeTruthy()
   })
 
+  it('shows the agreed payment plan as a sentence (deposit and when the balance is due)', async () => {
+    dealService.getPayments.mockResolvedValue({ ...base, balanceDueDays: 14 })
+    renderCard()
+    const plan = await screen.findByTestId('payments-plan')
+    expect(plan).toHaveTextContent(tr('payPlan.splitAfter').replace('{deposit}', '30').replace('{balance}', '70').replace('{days}', '14'))
+  })
+
   it('no InstaPay hint when the amount is within the limit', async () => {
     dealService.getPayments.mockResolvedValue({ ...base, total: 100000, expectedDeposit: 30000, expectedBalance: 70000 })
     renderCard()

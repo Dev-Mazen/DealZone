@@ -31,6 +31,7 @@ import DisputeCard from '../../components/orders/DisputeCard'
 import { translateErrorCodes } from '../../shared/api/axios'
 import { enumLabel } from '../../hooks/useLabels'
 import { paymentTermsText } from '../../hooks/useLabels'
+import { paymentPlanText } from '../../utils/paymentPlan'
 
 const disputeCategories = [
   { value: 1, labelKey: 'dispute.category.QualityDefect' },
@@ -617,9 +618,14 @@ export default function DealDetailPage() {
               <p className="text-[#64748B] text-xs mb-1">
                 {t('dealDetail.paymentTerms')}
               </p>
-              <p className="font-medium text-[#1E293B]">
-                {paymentTermsText(terms.paymentTerms, isAr ? 'ar' : 'en') || '—'}
-              </p>
+              {paymentPlanText(terms, t, language) ? (
+                <>
+                  <p className="font-medium text-[#1E293B]" data-testid="deal-payment-plan">{paymentPlanText(terms, t, language)}</p>
+                  {terms.paymentTerms && <p className="text-xs text-[#64748B] mt-1">{paymentTermsText(terms.paymentTerms, isAr ? 'ar' : 'en')}</p>}
+                </>
+              ) : (
+                <p className="font-medium text-[#1E293B]">{paymentTermsText(terms.paymentTerms, isAr ? 'ar' : 'en') || '—'}</p>
+              )}
             </div>
 
             <div>

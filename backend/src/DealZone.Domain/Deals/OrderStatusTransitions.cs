@@ -24,7 +24,7 @@ public static class OrderStatusTransitions
         (OrderStatus.QuotesReceived, OrderStatus.Cancelled, Parties | OrderActor.Admin),  // buyer rejects the new price
 
         // Execution
-        (OrderStatus.Confirmed, OrderStatus.DepositPaid, OrderActor.Supplier),   // supplier confirms the deposit receipt
+        (OrderStatus.Confirmed, OrderStatus.DepositPaid, OrderActor.Supplier | OrderActor.System),   // supplier confirms the deposit receipt (the system does it when the plan has no deposit)
         (OrderStatus.DepositPaid, OrderStatus.Delivered, OrderActor.Buyer),      // buyer: received and matches spec
         (OrderStatus.Delivered, OrderStatus.Completed, OrderActor.Supplier),     // supplier confirms the balance receipt
         (OrderStatus.Completed, OrderStatus.Rated, OrderActor.System),           // both parties rated

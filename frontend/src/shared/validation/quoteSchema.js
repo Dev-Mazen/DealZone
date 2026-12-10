@@ -31,10 +31,16 @@ export function buildQuoteSchema({ revise = false } = {}) {
       paymentTerms: note,
       notes: note,
       changeSummary: revise ? z.string().trim().min(5, 'quote.changeSummary.required').max(300, 'negotiation.note.tooLong') : z.any().optional(),
+      // payment plan: deposit 0 = all on delivery, 100 = all upfront; the balance is due on delivery (0) or N days after it
+      paymentPreset: z.string().optional(),
       depositPercent: z
         .union([z.string(), z.number()])
         .optional()
-        .refine((v) => isBlank(v) || (hasTwoDecimalsMax(v) && Number(v) >= 1 && Number(v) <= 100), 'quote.deposit.invalid'),
+        .refine((v) => isBlank(v) || (hasTwoDecimalsMax(v) && Number(v) >= 0 && Number(v) <= 100), 'quote.deposit.invalid'),
+      balanceDueDays: z
+        .union([z.string(), z.number()])
+        .optional()
+        .refine((v) => isBlank(v) || (/^\d+$/.test(String(v).trim()) && Number(v) <= MAX_QUOTE_DAYS), 'quote.balance.invalid'),
       deliveryScope: z.string().refine((v) => DELIVERY_SCOPES.includes(v), 'quote.deliveryScope.required'),
       deliveryGovernorateCodes: z.array(z.string()).optional(),
       deliveryCost: z.union([z.string(), z.number()]).optional(),
@@ -64,6 +70,9 @@ export function buildQuoteSchema({ revise = false } = {}) {
         .min(1),
     })
     .superRefine((d, ctx) => {
+      if (d.paymentPreset === 'custom' && isBlank(d.depositPercent)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['depositPercent'], message: 'quote.deposit.invalid' })
+      }
       if (d.deliveryScope === 'SelectedGovernorates' && !(d.deliveryGovernorateCodes?.length > 0)) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['deliveryGovernorateCodes'], message: 'quote.deliveryGovernorates.required' })
       }
@@ -75,11 +84,13 @@ export function buildQuoteSchema({ revise = false } = {}) {
     })
 }
 
-/** API payload for the quote terms (deposit blank = null → the platform default applies). */
+/** API payload for the quote terms (deposit blank = null → the platform default applies; no balance timing when all is upfront). */
 export function quoteTermsPayload(d) {
   const pickup = d.deliveryScope === 'WarehousePickup'
+  const deposit = isBlank(d.depositPercent) ? null : Number(d.depositPercent)
   return {
-    depositPercent: isBlank(d.depositPercent) ? null : Number(d.depositPercent),
+    depositPercent: deposit,
+    balanceDueDays: deposit == null || deposit >= 100 ? null : isBlank(d.balanceDueDays) ? 0 : Number(d.balanceDueDays),
     deliveryScope: d.deliveryScope,
     deliveryGovernorateCodes: d.deliveryScope === 'SelectedGovernorates' ? d.deliveryGovernorateCodes || [] : [],
     deliveryCost: pickup ? 0 : Number(d.deliveryCost),

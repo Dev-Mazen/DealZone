@@ -135,7 +135,7 @@ public class OfferService : IOfferService
             Notes = request.Notes?.Trim(),
             SubmittedAtUtc = now
         };
-        await ApplyQuoteTermsAsync(offer, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, cancellationToken);
+        await ApplyQuoteTermsAsync(offer, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, request.BalanceDueDays, cancellationToken);
 
         foreach (var itemReq in request.Items)
         {
@@ -414,7 +414,7 @@ public class OfferService : IOfferService
             ChangeSummary = request.ChangeSummary?.Trim(),
             SubmittedAtUtc = now
         };
-        await ApplyQuoteTermsAsync(newRevision, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, cancellationToken);
+        await ApplyQuoteTermsAsync(newRevision, request.DepositPercent, request.DeliveryScope, request.DeliveryGovernorateCodes, request.DeliveryCost, request.BalanceDueDays, cancellationToken);
 
         foreach (var itemReq in request.Items)
         {
@@ -680,7 +680,8 @@ public class OfferService : IOfferService
             offer.DeliveryScope?.ToString(),
             await _context.OfferDeliveryGovernorates.AsNoTracking().Where(g => g.OfferId == offer.Id).Select(g => g.GovernorateCode).ToListAsync(cancellationToken),
             offer.DeliveryCost,
-            offer.TotalAmount);
+            offer.TotalAmount,
+            offer.BalanceDueDays);
 
         var termsSnapshotJson = JsonSerializer.Serialize(termsSnapshot);
 
@@ -695,6 +696,7 @@ public class OfferService : IOfferService
             // The order total is what the buyer pays the supplier: items + the quote's delivery cost.
             AgreedPrice = offer.TotalAmount + (offer.DeliveryCost ?? 0m),
             DepositPercent = offer.DepositPercent,
+            BalanceDueDays = offer.BalanceDueDays,
             Currency = offer.Currency,
             Status = OrderStatus.Confirmed,
             DeliveryTerms = deliveryTermsSummary,
@@ -1039,14 +1041,17 @@ public class OfferService : IOfferService
     }
 
     /// <summary>Validates against the Governorates table and sets the terms. Pickup forces cost 0; "shipping included" = delivered at cost 0.</summary>
-    private async Task ApplyQuoteTermsAsync(Offer offer, decimal? depositPercent, string? scopeText, IReadOnlyList<string>? codes, decimal? cost, CancellationToken cancellationToken)
+    private async Task ApplyQuoteTermsAsync(Offer offer, decimal? depositPercent, string? scopeText, IReadOnlyList<string>? codes, decimal? cost, int? balanceDueDays, CancellationToken cancellationToken)
     {
+        if (!QuoteRules.IsValidBalanceDays(balanceDueDays))
+            throw new ValidationException("BalanceDueDays", QuoteRules.BalanceMessage, ErrorCodes.QuoteBalanceInvalid);
         if (!QuoteRules.IsValidDeposit(depositPercent))
             throw new ValidationException("DepositPercent", QuoteRules.DepositMessage, ErrorCodes.QuoteDepositInvalid);
         var scope = QuoteRules.ParseScope(scopeText)
             ?? throw new ValidationException("DeliveryScope", "Choose where you deliver.", ErrorCodes.QuoteDeliveryScopeRequired);
 
         offer.DepositPercent = depositPercent;
+        offer.BalanceDueDays = QuoteRules.NormalizeBalanceDays(depositPercent, balanceDueDays);
         offer.DeliveryScope = scope;
         offer.DeliveryGovernorates.Clear();
 
@@ -1130,7 +1135,8 @@ public class OfferService : IOfferService
                 o.DeliveryCost,
                 o.TotalAmount,
                 o.TotalAmount + (o.DeliveryCost ?? 0m),
-                DeliversTo(o.DeliveryScope, mine, o.Rfq?.DeliveryGovernorateCode));
+                DeliversTo(o.DeliveryScope, mine, o.Rfq?.DeliveryGovernorateCode),
+                o.BalanceDueDays);
 
             SupplierComparisonInfo? supplier = null;
             if (withSupplier && o.SupplierCompany is { } c)

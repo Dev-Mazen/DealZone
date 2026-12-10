@@ -116,11 +116,11 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     const client = mount()
     await pricingHeading()
     fireEvent.change(prices()[0], { target: { value: '75.5' } })
-    fireEvent.change(byLabel('quote.paymentTerms.label'), { target: { value: 'Net 30' } })
+    fireEvent.change(document.getElementById('quote-payment-note'), { target: { value: 'Net 30' } })
     await act(async () => client.setQueryData(['rfq', 'rfq-1'], { ...rfq, deliveryGovernorate: 'Giza' }))
     await screen.findByText(new RegExp(lang === 'ar' ? 'الجيزة' : 'Giza'))
     expect(prices()[0]).toHaveValue(75.5)
-    expect(byLabel('quote.paymentTerms.label')).toHaveValue('Net 30')
+    expect(document.getElementById('quote-payment-note')).toHaveValue('Net 30')
   })
 
   it('waits for unit labels before mounting the form', async () => {
@@ -151,7 +151,9 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     await pricingHeading()
     fireEvent.change(prices()[1], { target: { value: '30.25' } })
     fireEvent.change(document.getElementById('quote-validity'), { target: { value: '14' } })
+    fireEvent.click(screen.getByRole('button', { name: tr('payPlan.preset.custom') }))
     fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
+    fireEvent.change(document.getElementById('quote-balance-days'), { target: { value: '10' } })
     fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.SelectedGovernorates')))
     fireEvent.click(await screen.findByLabelText(lang === 'ar' ? 'القاهرة' : 'Cairo'))
     fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '150' } })
@@ -160,7 +162,7 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     await screen.findByText('RFQ detail')
     expect(offerService.create).toHaveBeenCalledExactlyOnceWith('rfq-1', {
       deliveryLeadTimeDays: 7, paymentTerms: '', validityDateUtc: validityEndOf(14).toISOString(), notes: 'Ready stock',
-      depositPercent: 40, deliveryScope: 'SelectedGovernorates', deliveryGovernorateCodes: ['cairo'], deliveryCost: 150, shippingIncluded: false,
+      depositPercent: 40, balanceDueDays: 10, deliveryScope: 'SelectedGovernorates', deliveryGovernorateCodes: ['cairo'], deliveryCost: 150, shippingIncluded: false,
       items: [
         { rfqItemId: 'line-1', unitPrice: 20, offeredQuantity: 5, notes: undefined },
         { rfqItemId: 'line-2', unitPrice: 30.25, offeredQuantity: 3, notes: undefined },
@@ -172,7 +174,6 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
     mount()
     await pricingHeading()
     fireEvent.change(document.getElementById('quote-validity'), { target: { value: '14' } })
-    fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '40' } })
     fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
     fireEvent.change(prices()[1], { target: { value: '30' } })
     fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '100' } })
@@ -327,6 +328,67 @@ describe.each(['en', 'ar'])('SubmitOfferPage in %s', (lang) => {
       send()
       await screen.findByText('RFQ detail')
       expect(offerService.create.mock.calls[0][1]).toMatchObject({ deliveryLeadTimeDays: 45, validityDateUtc: validityEndOf(60).toISOString() })
+    })
+  })
+
+  describe('payment plan', () => {
+    const fillRest = () => {
+      fireEvent.change(prices()[1], { target: { value: '30' } })
+      fireEvent.click(screen.getByLabelText(tr('quote.deliveryScope.AllEgypt')))
+      fireEvent.change(document.getElementById('quote-delivery-cost'), { target: { value: '100' } })
+    }
+    const send = () => fireEvent.click(screen.getByRole('button', { name: tr('quote.submit') }))
+    const sentTerms = () => offerService.create.mock.calls[0][1]
+
+    it('defaults to 30% deposit / 70% on delivery, shown as a sentence', async () => {
+      mount()
+      await pricingHeading()
+      expect(screen.getByRole('button', { name: tr('payPlan.preset.p30') })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByTestId('plan-summary')).toHaveTextContent(tr('payPlan.split').replace('{deposit}', '30').replace('{balance}', '70'))
+      fillRest()
+      send()
+      await screen.findByText('RFQ detail')
+      expect(sentTerms()).toMatchObject({ depositPercent: 30, balanceDueDays: 0 })
+    })
+
+    it.each([
+      ['allOnDelivery', 0, 0],
+      ['p50', 50, 0],
+      ['allUpfront', 100, null],
+    ])('the %s preset sends deposit %s and balance timing %s', async (id, deposit, days) => {
+      mount()
+      await pricingHeading()
+      fireEvent.click(screen.getByRole('button', { name: tr(`payPlan.preset.${id}`) }))
+      expect(screen.getByRole('button', { name: tr(`payPlan.preset.${id}`) })).toHaveAttribute('aria-pressed', 'true')
+      fillRest()
+      send()
+      await screen.findByText('RFQ detail')
+      expect(sentTerms()).toMatchObject({ depositPercent: deposit, balanceDueDays: days })
+    })
+
+    it('custom split: any deposit and "X days after delivery" with a free number; the note stays optional', async () => {
+      mount()
+      await pricingHeading()
+      fireEvent.click(screen.getByRole('button', { name: tr('payPlan.preset.custom') }))
+      fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '25' } })
+      fireEvent.change(document.getElementById('quote-balance-days'), { target: { value: '21' } })
+      expect(screen.getByTestId('plan-summary')).toHaveTextContent(tr('payPlan.splitAfter').replace('{deposit}', '25').replace('{balance}', '75').replace('{days}', '21'))
+      fireEvent.change(document.getElementById('quote-payment-note'), { target: { value: 'InstaPay' } })
+      fillRest()
+      send()
+      await screen.findByText('RFQ detail')
+      expect(sentTerms()).toMatchObject({ depositPercent: 25, balanceDueDays: 21, paymentTerms: 'InstaPay' })
+    })
+
+    it('custom split rejects a deposit above 100 beside the field', async () => {
+      mount()
+      await pricingHeading()
+      fireEvent.click(screen.getByRole('button', { name: tr('payPlan.preset.custom') }))
+      fireEvent.change(document.getElementById('quote-deposit'), { target: { value: '120' } })
+      fillRest()
+      send()
+      expect(await screen.findByText(tr('quote.deposit.invalid'))).toBeInTheDocument()
+      expect(offerService.create).not.toHaveBeenCalled()
     })
   })
 

@@ -72,7 +72,8 @@ public class PaymentReceiptService : IPaymentReceiptService
     /// <summary>Which receipt the order is waiting for now, or null.</summary>
     public static ReceiptKind? NextReceiptKind(Deal deal) => deal.Status switch
     {
-        OrderStatus.Confirmed when deal.IsPurchaseOrderConfirmed => ReceiptKind.Deposit,
+        // a plan with no deposit (0%) skips this step: the order moves on when both parties confirm the PO
+        OrderStatus.Confirmed when deal.IsPurchaseOrderConfirmed && deal.DepositPercent != 0m => ReceiptKind.Deposit,
         OrderStatus.Delivered => ReceiptKind.Balance,
         _ => null
     };
@@ -394,6 +395,7 @@ public class PaymentReceiptService : IPaymentReceiptService
                     r.Id, r.Kind.ToString(), r.Status.ToString(), r.Amount, r.ExpectedAmount, r.Currency,
                     r.Method.ToString(), r.TransactionReference, r.FileName, r.ContentType, r.SizeBytes,
                     r.UploadedAtUtc, r.ReviewedAtUtc, r.NotReceivedReason))
-                .ToList());
+                .ToList(),
+            deal.BalanceDueDays);
     }
 }

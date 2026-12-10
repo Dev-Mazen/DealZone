@@ -1,5 +1,6 @@
 import { useTranslation } from '../../hooks/useTranslation'
 import { formatCurrency } from '../../utils/format'
+import { paymentPlanText } from '../../utils/paymentPlan'
 
 /** Item 13: read-only quote terms (deposit, delivery scope + governorates, delivery cost). */
 export default function QuoteTermsSummary({ terms, className = '' }) {
@@ -10,12 +11,13 @@ export default function QuoteTermsSummary({ terms, className = '' }) {
   const scope = terms.deliveryScope
   const govNames = (terms.deliveryGovernorates || []).map((g) => (isAr ? g.nameAr : g.nameEn)).join(t('common.listSeparator'))
   const deposit = terms.effectiveDepositPercent
+  // new quotes carry a structured plan; older ones only had a deposit % (or the platform default)
   const depositText =
-    deposit == null
-      ? '—'
-      : terms.depositPercent == null
-        ? t('quote.summary.depositDefault', { value: deposit })
-        : t('quote.summary.depositValue', { value: deposit })
+    terms.depositPercent != null
+      ? paymentPlanText({ depositPercent: terms.depositPercent, balanceDueDays: terms.balanceDueDays }, t, language)
+      : deposit == null
+        ? '—'
+        : t('quote.summary.depositDefault', { value: deposit })
 
   let deliveryText = t('quote.summary.scopeUnknown')
   if (scope === 'SelectedGovernorates') deliveryText = govNames || t('quote.deliveryScope.SelectedGovernorates')
@@ -29,7 +31,7 @@ export default function QuoteTermsSummary({ terms, className = '' }) {
   return (
     <dl className={`grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm ${className}`} data-testid="quote-terms-summary">
       <div>
-        <dt className="text-[#64748B] text-xs mb-0.5">{t('quote.summary.deposit')}</dt>
+        <dt className="text-[#64748B] text-xs mb-0.5">{t('payPlan.title')}</dt>
         <dd className="font-medium text-[#1E293B]" dir="auto">{depositText}</dd>
       </div>
       <div>

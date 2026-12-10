@@ -104,7 +104,7 @@ public class QuoteTermsTests : OrderFlowTestBase
     }
 
     [Theory]
-    [InlineData(0)]
+    [InlineData(-1)]
     [InlineData(101)]
     [InlineData(12.345)]
     public async Task InvalidDeposit_IsRejected(double deposit)
