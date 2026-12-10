@@ -137,14 +137,7 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
   const itemErrors = errors.items?.[index]
   const categoryId = watch(`items.${index}.categoryId`)
 
-  const { data: materials } = useQuery({
-    queryKey: ['catalog', 'materials', categoryId],
-    queryFn: () => catalogService.getMaterials({ categoryId, pageSize: 200 }),
-    enabled: !!categoryId,
-  })
-
   const nameOf = (o) => (isAr ? o.nameAr || o.nameEn : o.nameEn || o.nameAr)
-  const materialItems = materials?.items || []
 
   const categoryReg = register(`items.${index}.categoryId`)
   const materialReg = register(`items.${index}.materialName`)
@@ -194,26 +187,20 @@ function LineItemRow({ index, canRemove, onRemove, categories, templates, units,
           {itemErrors?.categoryId && <p className="text-[#EF4444] text-xs mt-1">{itemErrors.categoryId.message}</p>}
         </div>
 
-        {/* Material: ONE field. Type freely, or pick a catalog suggestion. */}
+        {/* Material: one free-text field (no catalog suggestions; Phase 2 redesigns the form). */}
         <div>
           <Input
             label={`${t('catalog.material')} *`}
-            placeholder={materialItems.length ? t('createRfq.typeOrPickFrom') : t('createRfq.materialName')}
-            list={`materials-${index}`}
+            placeholder={t('createRfq.materialName')}
             autoComplete="off"
             {...materialReg}
             onChange={(e) => {
               materialReg.onChange(e)
-              const match = materialItems.find((m) => nameOf(m) === e.target.value)
-              setValue(`items.${index}.materialId`, match?.id || '')
+              // typing a different name drops a pre-filled catalog link
+              setValue(`items.${index}.materialId`, '')
             }}
             error={itemErrors?.materialName?.message}
           />
-          <datalist id={`materials-${index}`}>
-            {materialItems.map((m) => (
-              <option key={m.id} value={nameOf(m)} />
-            ))}
-          </datalist>
         </div>
 
         {/* Quantity + unit + target price */}
