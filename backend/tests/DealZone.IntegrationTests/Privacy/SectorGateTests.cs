@@ -1,3 +1,6 @@
+using DealZone.Domain.Exceptions;
+using DealZone.Application.Common.Interfaces;
+using DealZone.Application.Companies.DTOs;
 using DealZone.Domain.Catalog;
 using DealZone.Domain.Companies;
 using DealZone.Domain.Identity;
@@ -151,5 +154,76 @@ public class SectorGateTests
     {
         var svc = new SectorAdminService(_db, new FakeCurrentUser(), NullLogger<SectorAdminService>.Instance);
         await Assert.ThrowsAnyAsync<Exception>(() => svc.SetOpenAsync(_cotton.Id, false));
+    }
+
+    // ----- A-06: the supplier directory follows the same gate -----
+
+    private static readonly RoutingSettings Keywords = new()
+    {
+        SectorKeywords =
+        {
+            ["TEXTILES"] = ["textile", "fabric"],
+            ["METALS"] = ["metal", "steel"],
+        },
+    };
+
+    private CompanyService Directory() => new(_db, new FakeCurrentUser { Id = Guid.NewGuid() },
+        TestServiceKit.NoOp<IDateTimeProvider>(), TestServiceKit.NoOp<ICurrentCompanyContext>(), Options.Create(Keywords));
+
+    private Company Declared(string name, string industry)
+    {
+        var c = Company(name, CompanyType.Supplier);
+        c.IndustrySector = industry;
+        _db.SaveChanges();
+        return c;
+    }
+
+    [Fact]
+    public async Task Directory_ListsOpenSectorSuppliers_AndHidesClosedSectorOnes()
+    {
+        var cotton = Declared("Cotton Co", "Textiles & Industrial Fibers");
+        var steel = Declared("Steel Co", "Metals & Steel");
+        var mixed = Declared("Mixed Co", "Textile and steel trading");
+
+        var page = await Directory().GetPublicSuppliersAsync(new CompanyDirectoryFilter(PageSize: 50));
+
+        Assert.Contains(page.Items, s => s.Id == cotton.Id);
+        Assert.Contains(page.Items, s => s.Id == mixed.Id); // also in an open sector, so it stays
+        Assert.DoesNotContain(page.Items, s => s.Id == steel.Id);
+    }
+
+    [Fact]
+    public async Task Directory_AskingForAClosedSector_ReturnsNoSuppliers_AndAnOpenOneReturnsItsSuppliers()
+    {
+        var cotton = Declared("Cotton Co", "Textiles");
+        Declared("Steel Co", "Metals & Steel");
+
+        var closed = await Directory().GetPublicSuppliersAsync(new CompanyDirectoryFilter(Sector: "METALS"));
+        var open = await Directory().GetPublicSuppliersAsync(new CompanyDirectoryFilter(Sector: "TEXTILES"));
+
+        Assert.Empty(closed.Items);
+        Assert.Equal([cotton.Id], open.Items.Select(s => s.Id));
+    }
+
+    [Fact]
+    public async Task Profile_OfAClosedSectorSupplier_IsNotFound_ButAnOpenOneIsReadable()
+    {
+        var steel = Declared("Steel Co", "Metals & Steel");
+        var cotton = Declared("Cotton Co", "Textiles");
+
+        await Assert.ThrowsAsync<NotFoundException>(() => Directory().GetPublicCompanyProfileAsync(steel.Id));
+        var profile = await Directory().GetPublicCompanyProfileAsync(cotton.Id);
+        Assert.Equal(cotton.Id, profile.Id);
+    }
+
+    [Fact]
+    public async Task OpeningTheSector_MakesItsSuppliersVisible_WithoutCode()
+    {
+        var steel = Declared("Steel Co", "Metals & Steel");
+        _metals.IsOpen = true;
+        _db.SaveChanges();
+
+        var page = await Directory().GetPublicSuppliersAsync(new CompanyDirectoryFilter());
+        Assert.Contains(page.Items, s => s.Id == steel.Id);
     }
 }

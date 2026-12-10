@@ -86,7 +86,8 @@ public record CompanyDirectoryFilter(
     string? City = null,
     string? Governorate = null,
     int PageNumber = 1,
-    int PageSize = 12);
+    int PageSize = 12,
+    string? Sector = null);
 
 /// <summary>LegalName is always null here: it is shown only to the parties of a confirmed PO (ContactVisibility).</summary>
 public record PublicSupplierSummaryResponse(

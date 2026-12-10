@@ -1052,6 +1052,11 @@ const en = {
   'notFound.body': "The link may be wrong or the page was moved.",
   'notFound.toDashboard': "Go to the dashboard",
   'notFound.toHome': "Go to the home page",
+  'sector.comingSoon': "Coming soon",
+  'sector.closed.message': "This sector is not open yet. Submit your request and we'll contact you.",
+  'sector.closed.cta': "Submit a request",
+  'sector.landing.title': "Our sectors",
+  'sector.landing.subtitle': "Open sectors are live now. The others open when there is enough demand.",
 }
 
 const ar = {
@@ -2103,6 +2108,11 @@ const ar = {
   'notFound.body': "ممكن الرابط يكون غلط أو الصفحة اتنقلت.",
   'notFound.toDashboard': "روح للوحة التحكم",
   'notFound.toHome': "روح للصفحة الرئيسية",
+  'sector.comingSoon': "قريباً",
+  'sector.closed.message': "القطاع ده لسه ما اتفتحش، سجّل طلبك وهنتواصل معاك",
+  'sector.closed.cta': "سجّل طلبك",
+  'sector.landing.title': "قطاعاتنا",
+  'sector.landing.subtitle': "القطاعات المفتوحة شغالة دلوقتي. باقي القطاعات بتتفتح لما الطلب يكفي.",
 }
 
 export const translations = { en, ar }

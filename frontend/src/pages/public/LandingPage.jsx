@@ -21,10 +21,13 @@ import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
 import { howItWorksSteps } from '../../components/public/howItWorks'
 import SiteImage from '../../components/public/SiteImage'
+import { useSectors } from '../../hooks/useSectors'
+import { ComingSoonBadge } from '../../components/sector/ClosedSectorPanel'
 
 export default function LandingPage() {
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
+  const { sectors } = useSectors()
 
   const features = [
     {
@@ -59,12 +62,6 @@ export default function LandingPage() {
 
   // Plain, true statements only. No invented numbers (see CLAUDE.md "Rules").
   const highlights = [
-    {
-      icon: Layers,
-      text: isAr
-        ? 'بنخدم 3 قطاعات: النسيج، والمعادن، ومدخلات الصناعات الغذائية، وبنبدأ بالنسيج'
-        : 'We serve 3 sectors: textiles, metals and food-industry inputs, starting with textiles',
-    },
     {
       icon: MapPin,
       text: isAr ? 'متاحة في كل محافظات مصر' : 'Available in every governorate of Egypt',
@@ -197,6 +194,28 @@ export default function LandingPage() {
               )
             })}
           </div>
+
+          {/* A-06: sectors from the sector table; closed ones are shown as "Coming soon" */}
+          {sectors.length > 0 && (
+            <div className="mt-10 text-center">
+              <h2 className="text-lg font-extrabold text-[#06245B]">{tx('sector.landing.title')}</h2>
+              <p className="text-sm text-slate-500 mt-1">{tx('sector.landing.subtitle')}</p>
+              <ul className="mt-4 flex flex-wrap justify-center gap-3">
+                {sectors.map((sec) => (
+                  <li
+                    key={sec.id}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm font-semibold ${
+                      sec.isOpen ? 'bg-[#EAF4FF] border-[#1266D6]/30 text-[#06245B]' : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    <Layers size={16} className="text-[#1266D6]" />
+                    <span>{sec.name}</span>
+                    {!sec.isOpen && <ComingSoonBadge />}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 

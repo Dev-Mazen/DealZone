@@ -29,6 +29,7 @@ import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
 import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import { formatDate } from '../../utils/format'
+import ClosedSectorPanel, { ComingSoonBadge } from '../../components/sector/ClosedSectorPanel'
 
 const FETCH_SIZE = 100 // أقصى عدد منتجات بيتحمّل من السيرفر في الطلب
 const PAGE_STEP = 12 // عدد البطاقات المعروضة في كل "عرض المزيد"
@@ -325,10 +326,11 @@ export default function MarketplacePage() {
     queryFn: () => catalogService.getCategories(),
     staleTime: 60_000,
   })
+  const closedSector = (apiCategories || []).find((c) => c.id === categoryId && c.isOpen === false)
   const categories = useMemo(
     () =>
       (apiCategories || []).filter((c) =>
-        (c.isMarketplaceAllowed ?? true) && c.isOpen !== false
+        (c.isMarketplaceAllowed ?? true)
       ),
     [apiCategories]
   )
@@ -350,6 +352,7 @@ export default function MarketplacePage() {
         pageSize: FETCH_SIZE,
       }),
     staleTime: 30_000,
+    enabled: !closedSector,
     placeholderData: keepPreviousData,
   })
 
@@ -385,7 +388,7 @@ export default function MarketplacePage() {
 
   const categoryOptions = [
     { id: undefined, label: isAr ? 'جميع القطاعات' : 'All categories' },
-    ...categories.map((c) => ({ id: c.id, label: isAr ? c.nameAr : c.nameEn || c.nameAr })),
+    ...categories.map((c) => ({ id: c.id, label: isAr ? c.nameAr : c.nameEn || c.nameAr, closed: c.isOpen === false })),
   ]
 
   return (
@@ -518,7 +521,7 @@ export default function MarketplacePage() {
                 onClick={() => updateParams({ cat: opt.id })}
                 activeClass="bg-[#06245B] text-white"
               >
-                {opt.label}
+                {opt.label}{opt.closed && <ComingSoonBadge className="ms-1.5" />}
               </FilterPill>
             ))}
           </div>
@@ -546,7 +549,7 @@ export default function MarketplacePage() {
                           : 'text-slate-600 hover:bg-[#F4F7FB] hover:text-[#06245B]'
                       }`}
                     >
-                      <span className="truncate block">{opt.label}</span>
+                      <span className="truncate block">{opt.label}{opt.closed && <ComingSoonBadge className="ms-1.5" />}</span>
                     </button>
                   </li>
                 )
@@ -569,6 +572,9 @@ export default function MarketplacePage() {
 
         {/* Products */}
         <section className="lg:col-span-3" aria-busy={isFetching}>
+          {closedSector ? (
+            <ClosedSectorPanel sector={{ id: closedSector.id, name: isAr ? closedSector.nameAr : closedSector.nameEn || closedSector.nameAr }} />
+          ) : (<>
           {!isLoading && !isError && (
             <p className="text-xs text-slate-500 mb-3" aria-live="polite">
               {isAr
@@ -650,6 +656,7 @@ export default function MarketplacePage() {
               )}
             </>
           )}
+          </>)}
         </section>
       </div>
 

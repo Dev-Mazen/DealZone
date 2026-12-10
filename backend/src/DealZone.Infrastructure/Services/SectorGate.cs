@@ -1,3 +1,6 @@
+using System.Linq.Expressions;
+using DealZone.Domain.Companies;
+using DealZone.Infrastructure.Options;
 using DealZone.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,5 +43,71 @@ internal static class SectorGate
     {
         var ids = rfqCategoryIds.Distinct().ToList();
         return ids.Count > 0 && ids.All(closedCategoryIds.Contains);
+    }
+
+    // ----- Suppliers: a supplier belongs to a sector through the configured keywords (Routing:SectorKeywords) -----
+
+    /// <summary>Keywords of the closed sectors and of the open ones, read from the sector table + configuration.</summary>
+    public sealed record SectorKeywords(IReadOnlyList<string> Closed, IReadOnlyList<string> Open)
+    {
+        public static readonly SectorKeywords None = new([], []);
+
+        public bool AnyClosed => Closed.Count > 0;
+
+        /// <summary>A company is in a closed sector when it matches a closed sector and no open one ("Textiles &amp; Food" stays).</summary>
+        public bool IsInClosedSector(string? industrySector)
+        {
+            if (!AnyClosed || string.IsNullOrWhiteSpace(industrySector)) return false;
+            var text = industrySector.ToLowerInvariant();
+            return Closed.Any(text.Contains) && !Open.Any(text.Contains);
+        }
+    }
+
+    public static async Task<SectorKeywords> KeywordsAsync(DealZoneDbContext db, RoutingSettings? settings, CancellationToken ct = default)
+    {
+        if (settings is null || settings.SectorKeywords.Count == 0) return SectorKeywords.None;
+        var roots = await db.MaterialCategories.AsNoTracking()
+            .Where(c => c.ParentCategoryId == null)
+            .Select(c => new { c.Code, c.IsOpen })
+            .ToListAsync(ct);
+        List<string> Words(bool open) => roots.Where(r => r.IsOpen == open)
+            .SelectMany(r => settings.SectorKeywords.TryGetValue(r.Code, out var w) ? w : [])
+            .Where(w => !string.IsNullOrWhiteSpace(w))
+            .Select(w => w.Trim().ToLowerInvariant())
+            .Distinct().ToList();
+        return new SectorKeywords(Words(false), Words(true));
+    }
+
+    /// <summary>Keywords of one sector (root code), for the directory sector filter.</summary>
+    public static IReadOnlyList<string> KeywordsOf(RoutingSettings? settings, string sectorCode)
+        => settings is not null && settings.SectorKeywords.TryGetValue(sectorCode.Trim(), out var w)
+            ? w.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim().ToLowerInvariant()).Distinct().ToList()
+            : [];
+
+    /// <summary>EF form of <see cref="SectorKeywords.IsInClosedSector"/>, negated: the company may be listed.</summary>
+    public static Expression<Func<Company, bool>> NotInClosedSector(SectorKeywords k)
+    {
+        var closed = DeclaresAny(k.Closed);
+        var open = DeclaresAny(k.Open);
+        var c = closed.Parameters[0];
+        var openBody = new ParameterReplacer(open.Parameters[0], c).Visit(open.Body);
+        return Expression.Lambda<Func<Company, bool>>(Expression.OrElse(Expression.Not(closed.Body), openBody), c);
+    }
+
+    private sealed class ParameterReplacer(ParameterExpression from, Expression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : base.VisitParameter(node);
+    }
+
+    /// <summary>EF predicate: the company's declared industry contains any of the keywords.</summary>
+    public static Expression<Func<Company, bool>> DeclaresAny(IReadOnlyList<string> keywords)
+    {
+        var c = Expression.Parameter(typeof(Company), "c");
+        var lower = Expression.Call(Expression.Property(c, nameof(Company.IndustrySector)), nameof(string.ToLower), Type.EmptyTypes);
+        var contains = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+        Expression body = Expression.Constant(false);
+        foreach (var k in keywords)
+            body = Expression.OrElse(body, Expression.Call(lower, contains, Expression.Constant(k)));
+        return Expression.Lambda<Func<Company, bool>>(body, c);
     }
 }

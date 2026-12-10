@@ -7,7 +7,9 @@ using DealZone.Domain.Common;
 using DealZone.Domain.Companies;
 using DealZone.Domain.Exceptions;
 using DealZone.Infrastructure.Persistence;
+using DealZone.Infrastructure.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DealZone.Infrastructure.Services;
 
@@ -17,13 +19,16 @@ public class CompanyService : ICompanyService
     private readonly ICurrentUser _currentUser;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ICurrentCompanyContext _currentCompany;
+    private readonly RoutingSettings? _routing;
 
     public CompanyService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IDateTimeProvider dateTimeProvider,
-        ICurrentCompanyContext currentCompany)
+        ICurrentCompanyContext currentCompany,
+        IOptions<RoutingSettings>? routing = null)
     {
+        _routing = routing?.Value;
         _context = context;
         _currentUser = currentUser;
         _dateTimeProvider = dateTimeProvider;
@@ -476,6 +481,21 @@ public class CompanyService : ICompanyService
             query = query.Where(c => c.IndustrySector == sector);
         }
 
+        // A-06: one rule (SectorGate). Suppliers of a closed sector are not listed, and asking for a closed sector gives nothing.
+        var sectorKeywords = await SectorGate.KeywordsAsync(_context, _routing, cancellationToken);
+        if (sectorKeywords.AnyClosed)
+        {
+            query = query.Where(SectorGate.NotInClosedSector(sectorKeywords));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Sector))
+        {
+            var closedRoot = await _context.MaterialCategories.AsNoTracking()
+                .AnyAsync(c => c.ParentCategoryId == null && !c.IsOpen && c.Code == filter.Sector.Trim(), cancellationToken);
+            var words = closedRoot ? [] : SectorGate.KeywordsOf(_routing, filter.Sector);
+            query = words.Count == 0 ? query.Where(c => false) : query.Where(SectorGate.DeclaresAny(words));
+        }
+
         if (!string.IsNullOrWhiteSpace(filter.City))
         {
             var city = filter.City.Trim();
@@ -570,6 +590,16 @@ public class CompanyService : ICompanyService
         if (company == null)
         {
             throw new NotFoundException("Company not found or not eligible for public profile display.");
+        }
+
+        // A-06: no profile access for a supplier of a closed sector (the company itself and admins still see it).
+        if (company.CompanyType == CompanyType.Supplier && !_currentCompany.IsSystemAdmin && _currentCompany.CompanyId != company.Id)
+        {
+            var sectorKeywords = await SectorGate.KeywordsAsync(_context, _routing, cancellationToken);
+            if (sectorKeywords.IsInClosedSector(company.IndustrySector))
+            {
+                throw new NotFoundException("Company not found or not eligible for public profile display.");
+            }
         }
 
         if (company.CompanyType == CompanyType.Buyer)

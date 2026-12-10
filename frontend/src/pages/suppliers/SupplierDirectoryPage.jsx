@@ -19,7 +19,8 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
-import { featureService } from '../../shared/api/services/featureService'
+import { useSectors } from '../../hooks/useSectors'
+import ClosedSectorPanel from '../../components/sector/ClosedSectorPanel'
 import { useGovernorates } from '../../hooks/useGovernorates'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useSectorLabel } from '../../hooks/useLabels'
@@ -43,12 +44,10 @@ export default function SupplierDirectoryPage() {
   const [pageNumber, setPageNumber] = useState(1)
   const pageSize = 12
 
-  // Sectors come from backend config (off-scope sectors hidden by a feature flag).
-  const { data: industrySectors = [] } = useQuery({
-    queryKey: ['companies', 'industry-sectors'],
-    queryFn: featureService.getIndustrySectors,
-    staleTime: 5 * 60 * 1000,
-  })
+  // A-06: sectors come from the sector table; a closed one is listed as "Coming soon" and shows no suppliers.
+  const { sectors } = useSectors()
+  const selectedSector = sectors.find((s) => s.code === industrySector)
+  const sectorClosed = selectedSector && !selectedSector.isOpen
   const { options: governorates } = useGovernorates(isAr)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -56,11 +55,12 @@ export default function SupplierDirectoryPage() {
     queryFn: () =>
       companyService.getSuppliers({
         search: search.trim() || undefined,
-        industrySector: industrySector || undefined,
+        sector: industrySector || undefined,
         governorate: governorate || undefined,
         pageNumber,
         pageSize,
       }),
+    enabled: !sectorClosed,
     keepPreviousData: true,
   })
 
@@ -122,9 +122,9 @@ export default function SupplierDirectoryPage() {
               className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-[#1266D6] bg-white text-slate-800"
             >
               <option value="">{isAr ? 'جميع القطاعات الصناعية' : 'All Industries'}</option>
-              {industrySectors.map((sec) => (
-                <option key={sec.value} value={sec.value}>
-                  {isAr ? sec.nameAr : sec.nameEn}
+              {sectors.map((sec) => (
+                <option key={sec.code} value={sec.code}>
+                  {sec.name}{sec.isOpen ? '' : ` (${tx('sector.comingSoon')})`}
                 </option>
               ))}
             </select>
@@ -156,8 +156,10 @@ export default function SupplierDirectoryPage() {
         </div>
       </div>
 
+      {sectorClosed && <ClosedSectorPanel sector={selectedSector} />}
+
       {/* Error State */}
-      {error && !isLoading && (
+      {!sectorClosed && error && !isLoading && (
         <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <AlertCircle className="text-red-500 shrink-0" size={20} />
@@ -177,10 +179,10 @@ export default function SupplierDirectoryPage() {
       )}
 
       {/* Loading State */}
-      {isLoading && <PageSpinner />}
+      {!sectorClosed && isLoading && <PageSpinner />}
 
       {/* Empty State */}
-      {!isLoading && !error && suppliers.length === 0 && (
+      {!sectorClosed && !isLoading && !error && suppliers.length === 0 && (
         <EmptyState
           icon={Building2}
           title={isAr ? 'لا يوجد موردون يطابقون معايير البحث' : 'No Suppliers Found'}
@@ -207,7 +209,7 @@ export default function SupplierDirectoryPage() {
       )}
 
       {/* Suppliers Grid */}
-      {!isLoading && !error && suppliers.length > 0 && (
+      {!sectorClosed && !isLoading && !error && suppliers.length > 0 && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {suppliers.map((supplier) => (

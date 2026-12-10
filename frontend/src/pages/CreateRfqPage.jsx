@@ -300,13 +300,14 @@ export default function CreateRfqPage() {
     const targetSupplierId = get('supplierId') || get('targetSupplierId')
     const targetSupplierName = get('supplierName') || get('targetSupplierName')
 
-    if (!(materialId || materialCode || materialName || targetSupplierId || targetSupplierName)) return null
+    const catId = get('catId')
+    if (!(materialId || materialCode || materialName || targetSupplierId || targetSupplierName || catId)) return null
     const qty = get('qty')
     return {
       materialId,
       materialCode,
       materialName,
-      categoryId: get('catId'),
+      categoryId: catId,
       unit: get('unit'),
       quantity: qty ? Number(qty) : undefined,
       targetSupplierId,
