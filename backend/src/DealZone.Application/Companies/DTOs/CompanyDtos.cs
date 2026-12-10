@@ -33,7 +33,7 @@ public record UpdateCompanyProfileRequest(
     int? EstablishedYear = null);
 
 /// <summary>Item 14: what the supplier profile shows before confirmation (level badge, MOQ, invoices, years active).</summary>
-public record SupplierProfileInfo(string? VerificationLevel, string? MinimumOrder, bool? IssuesInvoices, int? YearsActive, int? EstablishedYear = null);
+public record SupplierProfileInfo(string? VerificationLevel, string? MinimumOrder, bool? IssuesInvoices, int? YearsActive, int? EstablishedYear = null, string? IssuesInvoicesSource = null);
 
 public record CompanyResponse(
     Guid Id,

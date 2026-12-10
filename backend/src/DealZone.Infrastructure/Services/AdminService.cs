@@ -140,7 +140,8 @@ public class AdminService : IAdminService
             company.CompanyType.ToString(),
             company.VerificationLevel.ToString(),
             VerificationRules.RouteFor(company.CompanyType, company.VerificationDocuments.Select(d => d.DocumentType)).ToString(),
-            VerificationRules.MissingBaseDocuments(company.VerificationDocuments.Select(d => d.DocumentType)).Select(t => t.ToString()).ToList());
+            VerificationRules.MissingBaseDocuments(company.VerificationDocuments.Select(d => d.DocumentType)).Select(t => t.ToString()).ToList(),
+            SupplierProfileRules.YearsActive(company.EstablishedYear, _dateTimeProvider.UtcNow));
     }
 
     // -------------------------------------------------------------------------

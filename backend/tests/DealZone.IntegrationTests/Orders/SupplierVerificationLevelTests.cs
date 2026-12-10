@@ -74,7 +74,9 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         var company = Db.Companies.Single(c => c.Id == Supplier.Id);
         Assert.Equal(CompanyVerificationStatus.Approved, company.VerificationStatus);
         Assert.Equal(VerificationLevel.FieldVerified, company.VerificationLevel);
-        Assert.False(company.IssuesInvoices); // "no" is a valid answer and is shown on the profile
+        Assert.Null(company.IssuesInvoices); // derived at read time, the visit no longer overwrites the company row
+        var derived = (await SupplierInvoicesResolver.ResolveAsync(Db, [company], default))[company.Id];
+        Assert.Equal((false, InvoicesSource.FieldVisit), derived); // "no" is a valid answer and is shown on the profile
         Assert.Null(Db.CompanyContactDetails.Single(c => c.CompanyId == Supplier.Id).CommercialRegistrationNumber);
 
         var decision = Db.VerificationDecisions.Single(d => d.CompanyId == Supplier.Id);
@@ -313,6 +315,31 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
     }
 
     [Fact]
+    public async Task IssuesInvoices_IsTrueFromAnApprovedTaxCard_AndFromTheFieldVisitOtherwise()
+    {
+        var company = Db.Companies.Single(c => c.Id == Supplier.Id);
+        company.IssuesInvoices = null;
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+
+        // A tax card that is not approved yet decides nothing.
+        var none = await SupplierInvoicesResolver.ResolveAsync(Db, [company], default);
+        Assert.Equal(((bool?)null, (string?)null), none[company.Id]);
+
+        // Field-visit answer decides when there is no approved tax card.
+        AsAdmin();
+        await Visits().RecordCheckAsync(company.Id, new RecordFieldVisitCheckRequest("Invoices", true, IssuesInvoices: false));
+        var visit = await SupplierInvoicesResolver.ResolveAsync(Db, [company], default);
+        Assert.Equal((false, InvoicesSource.FieldVisit), visit[company.Id]);
+
+        // An approved tax card wins and the source says so.
+        Db.VerificationDocuments.Single(d => d.CompanyId == company.Id && d.DocumentType == VerificationDocumentType.TaxCard).Status = VerificationDocumentStatus.Approved;
+        Db.SaveChanges();
+        var tax = await SupplierInvoicesResolver.ResolveAsync(Db, [company], default);
+        Assert.Equal((true, InvoicesSource.TaxCard), tax[company.Id]);
+    }
+
+    [Fact]
     public async Task FieldVerifiedSupplier_ReceivesMatchingRfqs()
     {
         var textiles = new MaterialCategory { Id = Guid.NewGuid(), Code = "TEXTILES", NameAr = "منسوجات", NameEn = "Textiles" };
@@ -348,11 +375,13 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         company.MinimumOrder = "500 m";
         company.EstablishedYear = 2010;
 
-        var profile = CompanyService.ProfileOf(company, Clock.UtcNow);
+        var invoices = (await SupplierInvoicesResolver.ResolveAsync(Db, [company], default))[company.Id];
+        var profile = CompanyService.ProfileOf(company, Clock.UtcNow, invoices);
 
         Assert.Equal("FieldVerified", profile.VerificationLevel);
         Assert.Equal("500 m", profile.MinimumOrder);
         Assert.False(profile.IssuesInvoices);
+        Assert.Equal(InvoicesSource.FieldVisit, profile.IssuesInvoicesSource);
         Assert.Equal(Clock.UtcNow.Year - 2010, profile.YearsActive);
 
         company.VerificationStatus = CompanyVerificationStatus.Rejected;

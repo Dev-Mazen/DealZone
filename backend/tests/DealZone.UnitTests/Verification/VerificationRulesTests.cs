@@ -47,4 +47,13 @@ public class VerificationRulesTests
         Assert.False(VerificationRules.IsBaseDocument(VerificationDocumentType.IndustrialRegister));
         Assert.False(VerificationRules.IsBaseDocument(VerificationDocumentType.Other));
     }
+
+    [Fact]
+    public void IssuesInvoices_IsDerived_TaxCardFirst_ThenFieldVisit_ThenLegacyAnswer()
+    {
+        Assert.Equal((true, InvoicesSource.TaxCard), SupplierProfileRules.ResolveIssuesInvoices(true, false, false));
+        Assert.Equal((false, InvoicesSource.FieldVisit), SupplierProfileRules.ResolveIssuesInvoices(false, false, true));
+        Assert.Equal((true, InvoicesSource.Profile), SupplierProfileRules.ResolveIssuesInvoices(false, null, true));
+        Assert.Equal(((bool?)null, (string?)null), SupplierProfileRules.ResolveIssuesInvoices(false, null, null));
+    }
 }

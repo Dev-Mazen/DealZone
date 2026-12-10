@@ -123,8 +123,29 @@ public class SupplierFieldVisitCheck : BaseEntity
     public string CheckedByName { get; set; } = string.Empty;
 }
 
+/// <summary>Where a supplier's "issues invoices" value comes from. Shown next to the value.</summary>
+public static class InvoicesSource
+{
+    public const string TaxCard = "TaxCard";
+    public const string FieldVisit = "FieldVisit";
+    /// <summary>Legacy: the answer the company typed in its own profile before it was derived. Never verified.</summary>
+    public const string Profile = "Profile";
+}
+
 public static class SupplierProfileRules
 {
+    /// <summary>
+    /// "Issues invoices" is derived, never asked twice: an approved tax card means yes; otherwise the field-visit
+    /// Invoices point decides; otherwise only an old self-declared answer (if any) is kept, labelled as such.
+    /// </summary>
+    public static (bool? Value, string? Source) ResolveIssuesInvoices(bool taxCardApproved, bool? fieldVisitAnswer, bool? legacyProfileAnswer)
+    {
+        if (taxCardApproved) return (true, InvoicesSource.TaxCard);
+        if (fieldVisitAnswer is { } v) return (v, InvoicesSource.FieldVisit);
+        if (legacyProfileAnswer is { } l) return (l, InvoicesSource.Profile);
+        return (null, null);
+    }
+
     /// <summary>Years active from the founding year; null when unknown.</summary>
     public static int? YearsActive(int? establishedYear, DateTimeOffset now) =>
         establishedYear is { } y && y > 1800 && y <= now.Year ? now.Year - y : null;

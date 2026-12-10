@@ -26,7 +26,8 @@ public record CompanyVerificationDetailDto(
     string? CompanyType = null,
     string VerificationLevel = "None",
     string VerificationRoute = "Documents",
-    IReadOnlyList<string>? MissingBaseDocuments = null);
+    IReadOnlyList<string>? MissingBaseDocuments = null,
+    int? YearsActive = null);
 
 public record VerificationDecisionDto(
     Guid Id,

@@ -119,7 +119,8 @@ public record SupplierComparisonInfo(
     int CompletedDeals,
     string? MinOrderQuantity,
     bool? IssuesInvoices,
-    int? YearsActive);
+    int? YearsActive,
+    string? IssuesInvoicesSource = null);
 
 public record OfferSummaryResponse(
     Guid Id,

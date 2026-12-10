@@ -190,7 +190,6 @@ public class CompanyService : ICompanyService
         member.Company.Description = request.Description?.Trim();
         member.Company.Website = request.Website?.Trim();
         member.Company.MinimumOrder = string.IsNullOrWhiteSpace(request.MinimumOrder) ? null : request.MinimumOrder.Trim();
-        member.Company.IssuesInvoices = request.IssuesInvoices;
         member.Company.EstablishedYear = request.EstablishedYear;
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -558,6 +557,7 @@ public class CompanyService : ICompanyService
             })
             .ToDictionaryAsync(x => x.CompanyId, x => (x.Count, x.Avg), cancellationToken);
 
+        var invoicesById = await SupplierInvoicesResolver.ResolveAsync(_context, companies, cancellationToken);
         var dtos = companies.Select(c =>
         {
             reviewStats.TryGetValue(c.Id, out var stats);
@@ -575,7 +575,7 @@ public class CompanyService : ICompanyService
                 true,
                 stats.Count > 0 ? Math.Round(stats.Avg, 1) : null,
                 stats.Count,
-                ProfileOf(c, _dateTimeProvider.UtcNow)
+                ProfileOf(c, _dateTimeProvider.UtcNow, invoicesById.GetValueOrDefault(c.Id))
             );
         }).ToList();
 
@@ -722,7 +722,8 @@ public class CompanyService : ICompanyService
             activeProductCount,
             sectorsSourced,
             openPublicRfqs,
-            ProfileOf(company, _dateTimeProvider.UtcNow),
+            ProfileOf(company, _dateTimeProvider.UtcNow,
+                (await SupplierInvoicesResolver.ResolveAsync(_context, [company], cancellationToken)).GetValueOrDefault(company.Id)),
             disputes
         );
     }
@@ -756,12 +757,17 @@ public class CompanyService : ICompanyService
         c.VerificationStatus.ToString(), c.CanPerformCommercialActivities, c.CreatedAtUtc, c.CompanyType.ToString(),
         ProfileOf(c, _dateTimeProvider.UtcNow), c.SectorId, c.NotifyOnSectorOpen);
 
-    /// <summary>Item 14: level badge only while approved; MOQ, invoices and years active as the supplier stated (invoices confirmed by the field visit).</summary>
-    internal static SupplierProfileInfo ProfileOf(Company c, DateTimeOffset now) => new(
+    /// <summary>Item 14: level badge only while approved; MOQ, invoices and years active as the supplier stated (invoices derived from the tax card or the field visit).</summary>
+    internal static SupplierProfileInfo ProfileOf(Company c, DateTimeOffset now, (bool? Value, string? Source)? invoices = null)
+    {
+        var inv = invoices ?? SupplierProfileRules.ResolveIssuesInvoices(false, null, c.IssuesInvoices);
+        return new(
         c.VerificationStatus == CompanyVerificationStatus.Approved && c.VerificationLevel != VerificationLevel.None ? c.VerificationLevel.ToString() : null,
         c.MinimumOrder,
-        c.IssuesInvoices,
+        inv.Value,
         SupplierProfileRules.YearsActive(c.EstablishedYear, now),
-        c.EstablishedYear);
+        c.EstablishedYear,
+        inv.Source);
+    }
 }
 

@@ -87,8 +87,7 @@ public class FieldVerificationService : IFieldVerificationService
             visit.Latitude = request.Latitude;
             visit.Longitude = request.Longitude;
         }
-        if (point == FieldVisitPoint.Invoices && request.Passed)
-            company.IssuesInvoices = request.IssuesInvoices; // the visit confirms the profile answer
+        // "Issues invoices" is derived at read time (tax card, else this check); the company row is not overwritten.
 
         await _context.SaveChangesAsync(cancellationToken);
         return Map(visit, company);

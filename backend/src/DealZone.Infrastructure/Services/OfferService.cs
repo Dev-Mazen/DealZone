@@ -1107,8 +1107,11 @@ public class OfferService : IOfferService
 
         var ratings = new Dictionary<Guid, (decimal Avg, int Count)>();
         var completed = new Dictionary<Guid, int>();
+        var invoices = new Dictionary<Guid, (bool? Value, string? Source)>();
         if (withSupplier && offers.Count > 0)
         {
+            invoices = await SupplierInvoicesResolver.ResolveAsync(
+                _context, offers.Where(o => o.SupplierCompany is not null).Select(o => o.SupplierCompany!).DistinctBy(c => c.Id).ToList(), cancellationToken);
             var supplierIds = offers.Select(o => o.SupplierCompanyId).Distinct().ToList();
             ratings = (await _context.Reviews.AsNoTracking()
                     .Where(r => supplierIds.Contains(r.TargetCompanyId) && !r.IsDeleted)
@@ -1148,7 +1151,8 @@ public class OfferService : IOfferService
                     SupplierVerificationLevelOf(c),
                     rating.Count > 0 ? rating.Avg : null, rating.Count,
                     completed.GetValueOrDefault(c.Id),
-                    SupplierMinOrderOf(c), SupplierIssuesInvoicesOf(c), SupplierYearsActiveOf(c));
+                    SupplierMinOrderOf(c), invoices.GetValueOrDefault(c.Id).Value, SupplierYearsActiveOf(c),
+                    invoices.GetValueOrDefault(c.Id).Source);
             }
             var mapped = map(o) with { Terms = terms, Supplier = supplier };
             if (altCategories.Count > 0)
@@ -1169,7 +1173,6 @@ public class OfferService : IOfferService
     private static string? SupplierVerificationLevelOf(Company c) =>
         c.VerificationStatus == CompanyVerificationStatus.Approved && c.VerificationLevel != VerificationLevel.None ? c.VerificationLevel.ToString() : null;
     private static string? SupplierMinOrderOf(Company c) => c.MinimumOrder;
-    private static bool? SupplierIssuesInvoicesOf(Company c) => c.IssuesInvoices;
     private int? SupplierYearsActiveOf(Company c) => SupplierProfileRules.YearsActive(c.EstablishedYear, _dateTimeProvider.UtcNow);
 
     private static string GenerateOfferNumber(DateTimeOffset date)
