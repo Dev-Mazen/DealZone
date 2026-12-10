@@ -16,27 +16,6 @@ namespace DealZone.Infrastructure.Services;
 /// </summary>
 public class VerificationService : IVerificationService
 {
-    private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
-
-    private static readonly HashSet<string> AllowedExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png" };
-
-    // Magic-byte signatures: (offset, bytes)
-    private static readonly (int offset, byte[] signature)[] FileSignatures =
-    [
-        (0, [0x25, 0x50, 0x44, 0x46]),                         // PDF  %PDF
-        (0, [0xFF, 0xD8, 0xFF]),                                 // JPEG
-        (0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) // PNG
-    ];
-
-    private static readonly Dictionary<string, string[]> ExtensionToMime = new(StringComparer.OrdinalIgnoreCase)
-    {
-        { ".pdf",  ["application/pdf"] },
-        { ".jpg",  ["image/jpeg"] },
-        { ".jpeg", ["image/jpeg"] },
-        { ".png",  ["image/png"] }
-    };
-
     private readonly DealZoneDbContext _context;
     private readonly ICurrentUser _currentUser;
     private readonly IFileStorageService _fileStorage;
@@ -44,14 +23,18 @@ public class VerificationService : IVerificationService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<VerificationService> _logger;
 
+    private readonly IUploadValidator _uploads;
+
     public VerificationService(
         DealZoneDbContext context,
         ICurrentUser currentUser,
         IFileStorageService fileStorage,
         INotificationService notificationService,
         IDateTimeProvider dateTimeProvider,
+        IUploadValidator uploads,
         ILogger<VerificationService> logger)
     {
+        _uploads = uploads;
         _context = context;
         _currentUser = currentUser;
         _fileStorage = fileStorage;
@@ -89,10 +72,7 @@ public class VerificationService : IVerificationService
         GuardUploadAllowed(company, docType, alreadyUploaded);
 
         // Validate file
-        ValidateFile(stream, fileName, length);
-
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        var resolvedMime = ResolveMime(extension);
+        var (extension, resolvedMime) = _uploads.ValidateDocument(UploadKind.Verification, stream, fileName, length);
 
         var storageKey = await _fileStorage.StoreAsync(
             companyId, docType.ToString(), extension, stream, cancellationToken);
@@ -311,47 +291,4 @@ public class VerificationService : IVerificationService
         throw new ConflictException(
             $"Document upload is not permitted while verification status is {company.VerificationStatus}.");
     }
-
-    private static void ValidateFile(Stream stream, string fileName, long length)
-    {
-        if (length == 0)
-            throw new ValidationException("File", "Uploaded file is empty.");
-
-        if (length > MaxFileSizeBytes)
-            throw new ValidationException("File", $"File size must not exceed {MaxFileSizeBytes / 1024 / 1024} MB.");
-
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        if (!AllowedExtensions.Contains(extension))
-            throw new ValidationException("File", $"File extension '{extension}' is not allowed.");
-
-        if (!stream.CanSeek)
-            throw new ValidationException("File", "File stream must be seekable.");
-
-        stream.Position = 0;
-        var buffer = new byte[8];
-        var read = stream.Read(buffer, 0, buffer.Length);
-        stream.Position = 0;
-
-        if (!IsValidSignature(buffer, read))
-            throw new ValidationException("File", "File content does not match a recognised document type (PDF, JPEG, or PNG).");
-    }
-
-    private static bool IsValidSignature(byte[] buffer, int availableBytes)
-    {
-        foreach (var (offset, signature) in FileSignatures)
-        {
-            if (availableBytes < offset + signature.Length) continue;
-
-            var matches = true;
-            for (var i = 0; i < signature.Length; i++)
-            {
-                if (buffer[offset + i] != signature[i]) { matches = false; break; }
-            }
-            if (matches) return true;
-        }
-        return false;
-    }
-
-    private static string ResolveMime(string extension) =>
-        ExtensionToMime.TryGetValue(extension, out var mimes) ? mimes[0] : "application/octet-stream";
 }

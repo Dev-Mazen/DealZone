@@ -26,7 +26,7 @@ public class DisputeEvidenceService : IDisputeEvidenceService
     private readonly IFileStorageService _fileStorage;
     private readonly INotificationService _notificationService;
     private readonly IDateTimeProvider _clock;
-    private readonly PaymentSettings _payments;
+    private readonly IUploadValidator _uploads;
     private readonly DisputeSettings _settings;
     private readonly IValidator<DisputeResponseRequest> _responseValidator;
     private readonly ILogger<DisputeEvidenceService> _logger;
@@ -37,7 +37,7 @@ public class DisputeEvidenceService : IDisputeEvidenceService
         IFileStorageService fileStorage,
         INotificationService notificationService,
         IDateTimeProvider clock,
-        IOptions<PaymentSettings> payments,
+        IUploadValidator uploads,
         IOptions<DisputeSettings> settings,
         IValidator<DisputeResponseRequest> responseValidator,
         ILogger<DisputeEvidenceService> logger)
@@ -47,7 +47,7 @@ public class DisputeEvidenceService : IDisputeEvidenceService
         _fileStorage = fileStorage;
         _notificationService = notificationService;
         _clock = clock;
-        _payments = payments.Value;
+        _uploads = uploads;
         _settings = settings.Value;
         _responseValidator = responseValidator;
         _logger = logger;
@@ -105,7 +105,7 @@ public class DisputeEvidenceService : IDisputeEvidenceService
             throw new ConflictException("The evidence limit for this dispute was reached.").WithCode(ErrorCodes.DisputeEvidenceLimit);
 
         // Same checks as receipts: real file type from the first bytes, size limit, safe name.
-        var (extension, contentType) = PaymentReceiptService.ValidateFile(content, fileName, length, _payments.MaxReceiptSizeBytes);
+        var (extension, contentType) = _uploads.ValidateDocument(UploadKind.Receipt, content, fileName, length);
 
         var now = _clock.UtcNow;
         var storageKey = await _fileStorage.StoreAsync(caller.CompanyId!.Value, StorageFolder, extension, content, cancellationToken);

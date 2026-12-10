@@ -23,7 +23,7 @@ public class PaymentReceiptFlowTests : OrderFlowTestBase
 
     private PaymentReceiptService Receipts(PaymentSettings? settings = null) => new(
         Db, User, _storage, TestServiceKit.NoOp<INotificationService>(), Clock,
-        MsOptions.Create(settings ?? new PaymentSettings()), NullLogger<PaymentReceiptService>.Instance);
+        MsOptions.Create(settings ?? new PaymentSettings()), new UploadValidator(MsOptions.Create(new UploadSettings())), NullLogger<PaymentReceiptService>.Instance);
 
     private Task<OrderPaymentsResponse> Upload(Guid dealId, string kind = "Deposit", decimal amount = 30_000m,
         byte[]? bytes = null, string fileName = "receipt.png", string method = "InstaPay", string? reference = "TX-123",

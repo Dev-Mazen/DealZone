@@ -45,7 +45,7 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
 
     private void AsAdmin() { User.Id = _adminId; User.CompanyId = null; User.IsSystemAdmin = true; }
 
-    private FieldVerificationService Visits() => new(Db, User, _storage, Clock, TestServiceKit.NoOp<INotificationService>(), NullLogger<FieldVerificationService>.Instance);
+    private FieldVerificationService Visits() => new(Db, User, _storage, Clock, TestServiceKit.NoOp<INotificationService>(), new UploadValidator(Options.Create(new UploadSettings())), NullLogger<FieldVerificationService>.Instance);
 
     private Task<FieldVisitDto> Check(string point, bool passed = true, string? value = null, bool? invoices = null, decimal? lat = null, decimal? lng = null) =>
         Visits().RecordCheckAsync(Supplier.Id, new RecordFieldVisitCheckRequest(point, passed, value, invoices, lat, lng));
@@ -174,7 +174,7 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
         Clock, NullLogger<AdminService>.Instance);
 
     private VerificationService Verification() => new(Db, User, _storage, TestServiceKit.NoOp<INotificationService>(), Clock,
-        NullLogger<VerificationService>.Instance);
+        new UploadValidator(Options.Create(new UploadSettings())), NullLogger<VerificationService>.Instance);
 
     // P2 A-11 — both documents uploaded: normal documents review, result level 1.
     [Fact]

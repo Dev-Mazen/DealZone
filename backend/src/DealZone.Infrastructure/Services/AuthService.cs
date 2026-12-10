@@ -22,6 +22,8 @@ public class AuthService : IAuthService
     private readonly ICurrentUser _currentUser;
     private readonly JwtSettings _jwtSettings;
 
+    private readonly IUploadValidator _uploads;
+
     public AuthService(
         DealZoneDbContext context,
         IPasswordHasher passwordHasher,
@@ -29,8 +31,10 @@ public class AuthService : IAuthService
         IEmailService emailService,
         IDateTimeProvider dateTimeProvider,
         ICurrentUser currentUser,
-        IOptions<JwtSettings> jwtSettings)
+        IOptions<JwtSettings> jwtSettings,
+        IUploadValidator uploads)
     {
+        _uploads = uploads;
         _context = context;
         _passwordHasher = passwordHasher;
         _tokenGenerator = tokenGenerator;
@@ -584,7 +588,7 @@ public class AuthService : IAuthService
 
         if (image != null || removeAvatar)
         {
-            var bytes = image == null ? null : await AvatarImage.NormalizeAsync(image, cancellationToken);
+            var bytes = image == null ? null : await AvatarImage.NormalizeAsync(image, _uploads.MaxBytes(UploadKind.Avatar), cancellationToken);
             var avatar = await _context.UserAvatars.SingleOrDefaultAsync(a => a.UserId == user.Id, cancellationToken);
             if (bytes != null)
             {

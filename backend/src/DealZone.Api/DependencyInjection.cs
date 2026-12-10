@@ -11,8 +11,6 @@ namespace DealZone.Api;
 
 public static class ApiServiceRegistration
 {
-    private const long MaxUploadSizeBytes = 10 * 1024 * 1024; // 10 MB
-
     public static IServiceCollection AddApiServices(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -25,10 +23,12 @@ public static class ApiServiceRegistration
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
-        // Increase the request body size limit to accommodate file uploads (max 10 MB)
+        // The multipart limit follows the per-kind upload limits in configuration (Uploads:*:MaxBytes).
+        var uploadSettings = configuration.GetSection(DealZone.Infrastructure.Options.UploadSettings.SectionName)
+            .Get<DealZone.Infrastructure.Options.UploadSettings>() ?? new DealZone.Infrastructure.Options.UploadSettings();
         services.Configure<FormOptions>(opts =>
         {
-            opts.MultipartBodyLengthLimit = MaxUploadSizeBytes;
+            opts.MultipartBodyLengthLimit = uploadSettings.RequestLimitBytes;
         });
 
         // CORS Configuration

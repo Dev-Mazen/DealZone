@@ -33,7 +33,7 @@ public class ShipmentTrackingTests : OrderFlowTestBase
         Db, User, _storage, RecordingNotifications(), Clock,
         new FakeRegistry(),
         MsOptions.Create(settings ?? new ShippingSettings { LiveLinkAllowedHosts = ["google.com", "wa.me"] }),
-        MsOptions.Create(new PaymentSettings()),
+        new UploadValidator(MsOptions.Create(new UploadSettings())),
         NullLogger<ShipmentTrackingService>.Instance);
 
     private INotificationService RecordingNotifications()

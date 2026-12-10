@@ -134,6 +134,8 @@ public static class DependencyInjection
         services.Configure<AdminSettings>(configuration.GetSection(AdminSettings.SectionName));
         services.Configure<PricingSettings>(configuration.GetSection(PricingSettings.SectionName));
         services.Configure<PaymentSettings>(configuration.GetSection(PaymentSettings.SectionName));
+        services.Configure<UploadSettings>(configuration.GetSection(UploadSettings.SectionName));
+        services.AddSingleton<IUploadValidator, UploadValidator>();
         services.Configure<DisputeSettings>(configuration.GetSection(DisputeSettings.SectionName));
         services.Configure<PurchaseOrderSettings>(configuration.GetSection(PurchaseOrderSettings.SectionName));
         services.Configure<CommissionSettings>(configuration.GetSection(CommissionSettings.SectionName));

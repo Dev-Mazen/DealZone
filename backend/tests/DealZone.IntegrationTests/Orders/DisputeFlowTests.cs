@@ -23,7 +23,7 @@ public class DisputeFlowTests : OrderFlowTestBase
 
     private DisputeEvidenceService Evidence(int maxPerCompany = 5, long maxBytes = 5 * 1024 * 1024) => new(
         Db, User, _storage, TestServiceKit.NoOp<INotificationService>(), Clock,
-        MsOptions.Create(new PaymentSettings { MaxReceiptSizeBytes = maxBytes }),
+        new UploadValidator(MsOptions.Create(new UploadSettings { Receipt = new UploadLimit { MaxBytes = maxBytes } })),
         MsOptions.Create(new DisputeSettings { MaxEvidencePerCompany = maxPerCompany }),
         new DisputeResponseRequestValidator(), NullLogger<DisputeEvidenceService>.Instance);
 

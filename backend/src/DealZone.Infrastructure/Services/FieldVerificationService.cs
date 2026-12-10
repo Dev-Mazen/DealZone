@@ -19,8 +19,6 @@ namespace DealZone.Infrastructure.Services;
 /// </summary>
 public class FieldVerificationService : IFieldVerificationService
 {
-    /// <summary>Shop photo size limit (5 MB) and type (JPG/PNG checked by content, not by the file name).</summary>
-    public const long MaxPhotoBytes = 5 * 1024 * 1024;
     private const string StorageFolder = "field-visits";
     private const int RequiredReferences = 3;
 
@@ -31,9 +29,12 @@ public class FieldVerificationService : IFieldVerificationService
     private readonly INotificationService _notifications;
     private readonly ILogger<FieldVerificationService> _logger;
 
+    private readonly IUploadValidator _uploads;
+
     public FieldVerificationService(DealZoneDbContext context, ICurrentUser currentUser, IFileStorageService fileStorage,
-        IDateTimeProvider clock, INotificationService notifications, ILogger<FieldVerificationService> logger)
+        IDateTimeProvider clock, INotificationService notifications, IUploadValidator uploads, ILogger<FieldVerificationService> logger)
     {
+        _uploads = uploads;
         _context = context;
         _currentUser = currentUser;
         _fileStorage = fileStorage;
@@ -222,12 +223,12 @@ public class FieldVerificationService : IFieldVerificationService
             throw new ValidationException("Value", NegotiationNote.ContactInfoMessage, ErrorCodes.NegotiationNoteContact);
     }
 
-    /// <summary>Images only (JPG/PNG by content), at most <see cref="MaxPhotoBytes"/>.</summary>
-    public static (string Extension, string ContentType) ValidatePhoto(Stream content, string fileName, long length)
+    /// <summary>Images only (JPG/PNG by content), within the FieldVisit upload limit.</summary>
+    private (string Extension, string ContentType) ValidatePhoto(Stream content, string fileName, long length)
     {
         if (length <= 0)
             throw new ValidationException("Photo", "Upload the shop photo.", ErrorCodes.FieldVisitPhotoRequired);
-        var (extension, contentType) = PaymentReceiptService.ValidateFile(content, fileName, length, MaxPhotoBytes);
+        var (extension, contentType) = _uploads.ValidateDocument(UploadKind.FieldVisit, content, fileName, length);
         if (extension == ".pdf")
             throw new ValidationException("Photo", "The shop photo must be a JPG or PNG image.", ErrorCodes.FieldVisitPhotoType);
         return (extension, contentType);

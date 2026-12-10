@@ -41,7 +41,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
     private readonly IDateTimeProvider _clock;
     private readonly IShipmentProviderRegistry _registry;
     private readonly ShippingSettings _settings;
-    private readonly PaymentSettings _paymentSettings;
+    private readonly IUploadValidator _uploads;
     private readonly ILogger<ShipmentTrackingService> _logger;
 
     public ShipmentTrackingService(
@@ -52,7 +52,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
         IDateTimeProvider clock,
         IShipmentProviderRegistry registry,
         IOptions<ShippingSettings> settings,
-        IOptions<PaymentSettings> paymentSettings,
+        IUploadValidator uploads,
         ILogger<ShipmentTrackingService> logger)
     {
         _context = context;
@@ -62,7 +62,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
         _clock = clock;
         _registry = registry;
         _settings = settings.Value;
-        _paymentSettings = paymentSettings.Value;
+        _uploads = uploads;
         _logger = logger;
     }
 
@@ -229,7 +229,7 @@ public class ShipmentTrackingService : IShipmentTrackingService
             if (status != ShipmentTrackingStatus.OutForDelivery)
                 throw new ValidationException("File", "A photo can only be added when the shipment goes out for delivery.", ErrorCodes.ShipmentStatusInvalid);
 
-            var (extension, contentType) = PaymentReceiptService.ValidateFile(photo, photoFileName ?? string.Empty, photoLength, _paymentSettings.MaxReceiptSizeBytes);
+            var (extension, contentType) = _uploads.ValidateDocument(UploadKind.Receipt, photo, photoFileName ?? string.Empty, photoLength);
             storageKey = await _fileStorage.StoreAsync(deal.BuyerCompanyId, PhotoFolder, extension, photo, cancellationToken);
             photoContentType = contentType;
         }

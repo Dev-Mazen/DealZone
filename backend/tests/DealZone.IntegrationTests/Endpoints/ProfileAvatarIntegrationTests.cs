@@ -112,7 +112,7 @@ public class ProfileAvatarIntegrationTests
         bitmap.Erase(SKColors.Blue);
         using var encoded = bitmap.Encode(format, 90);
         using var source = new MemoryStream(encoded.ToArray());
-        var normalized = await DealZone.Infrastructure.Services.AvatarImage.NormalizeAsync(source, default);
+        var normalized = await DealZone.Infrastructure.Services.AvatarImage.NormalizeAsync(source, 5 * 1024 * 1024, default);
         using var codec = SKCodec.Create(new MemoryStream(normalized));
         Assert.Equal(SKEncodedImageFormat.Webp, codec.EncodedFormat);
         Assert.Equal(384, codec.Info.Width);

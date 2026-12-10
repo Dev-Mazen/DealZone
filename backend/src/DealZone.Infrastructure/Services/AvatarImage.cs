@@ -5,17 +5,15 @@ namespace DealZone.Infrastructure.Services;
 
 internal static class AvatarImage
 {
-    internal const int MaxBytes = 5 * 1024 * 1024;
-
-    internal static async Task<byte[]> NormalizeAsync(Stream input, CancellationToken ct)
+    internal static async Task<byte[]> NormalizeAsync(Stream input, long maxBytes, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         var chunk = new byte[64 * 1024];
         int count;
         while ((count = await input.ReadAsync(chunk, ct)) != 0)
         {
-            if (buffer.Length + count > MaxBytes)
-                throw new ValidationException("avatar", "Profile picture must be at most 5 MB.");
+            if (buffer.Length + count > maxBytes)
+                throw new ValidationException("avatar", $"Profile picture must be at most {maxBytes / 1024 / 1024} MB.");
             buffer.Write(chunk, 0, count);
         }
 

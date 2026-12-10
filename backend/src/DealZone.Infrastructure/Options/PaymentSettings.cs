@@ -17,9 +17,6 @@ public class PaymentSettings
     /// <summary>InstaPay daily limit (EGP), shown in the same helper text.</summary>
     public decimal InstaPayDailyLimit { get; set; } = 120_000m;
 
-    /// <summary>Maximum receipt file size in bytes. Default 5 MB.</summary>
-    public long MaxReceiptSizeBytes { get; set; } = 5 * 1024 * 1024;
-
     /// <summary>The configured deposit percent, clamped to 1–100 so a bad setting can't break the flow.</summary>
     public decimal EffectiveDepositPercent => Math.Clamp(DepositPercent, 1m, 100m);
 
