@@ -146,7 +146,7 @@ The free plan has 1 GB for code and uploads together. Watch the size of `private
 ### New JWT key (run locally; paste only into the MonsterASP setting)
 
 ```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
+$b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
 ### Email: Gmail (`contactdealzoneinfo@gmail.com`)
