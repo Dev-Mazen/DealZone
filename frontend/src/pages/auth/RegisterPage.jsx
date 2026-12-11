@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import Alert from '../../components/ui/Alert'
 import Logo from '../../components/common/Logo'
+import { SITE_IMAGES } from '../../components/public/SiteImage'
 import { getRegisterSchema } from '../../shared/validation/formSchemas'
 
 // Schema is dynamically generated using getRegisterSchema(isAr)
@@ -88,55 +89,69 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex" dir={isAr ? 'rtl' : 'ltr'}>
-      {/* ── Left brand panel (desktop only) ── */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        {/* Brand gradient (placeholder until real fabric/workshop photography is available) */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#06245B] via-[#0A3078] to-[#1266D6]" />
+    <div className="py-2 sm:py-6" dir={isAr ? 'rtl' : 'ltr'}>
+      {/* One card holds both halves, so they always share the same height and sit side by side. */}
+      <div className="mx-auto w-full max-w-6xl flex items-stretch bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+        {/* ── Brand panel with a fabric photo (desktop only) ── */}
+        <div className="hidden lg:flex lg:w-[46%] relative overflow-hidden">
+          <img
+            src={SITE_IMAGES.fabrics.src}
+            width={SITE_IMAGES.fabrics.width}
+            height={SITE_IMAGES.fabrics.height}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#06245B]/85 via-[#06245B]/70 to-[#06245B]/95" />
 
-        <div className="relative z-10 p-12 flex flex-col justify-between h-full text-white">
-          {/* Logo + tagline */}
-          <div>
-            <Logo size="lg" variant="white" link={false} />
-            <p className="mt-4 text-sm font-medium text-[#00D9F5]">
-              {t('register.b2bRawMaterialsSourcing')}
+          <div className="relative z-10 p-10 xl:p-12 flex flex-col justify-between w-full text-white">
+            {/* Logo + tagline */}
+            <div>
+              <Logo size="lg" variant="white" link={false} />
+              <p className="mt-4 text-sm font-medium text-[#00D9F5]">
+                {t('register.b2bRawMaterialsSourcing')}
+              </p>
+            </div>
+
+            {/* Headline + trust points */}
+            <div className="space-y-6">
+              <h2 className="text-3xl xl:text-4xl font-extrabold leading-tight text-white">
+                {t('register.hero.line1')}{' '}
+                <span className="block text-[#00D9F5]">{t('register.hero.line2')}</span>
+              </h2>
+              <ul className="space-y-3">
+                {trustPoints.map(({ icon: Icon, key }) => (
+                  <li
+                    key={key}
+                    className="flex items-center gap-3 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-4 py-3"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-[#00D9F5]/20 border border-[#00D9F5]/30 flex items-center justify-center shrink-0">
+                      <Icon size={18} className="text-[#00D9F5]" />
+                    </span>
+                    <span className="text-sm text-white/90 leading-snug">{t(key)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Slogan */}
+            <p className="text-xs font-semibold tracking-wide text-white/60">
+              {t('landing.v2.cta.slogan')}
             </p>
           </div>
-
-          {/* Trust bullets */}
-          <div className="space-y-5">
-            <h2 className="text-2xl sm:text-3xl font-extrabold leading-snug text-white">
-              {t('register.hero.line1')} <br />
-              <span className="text-[#00D9F5]">{t('register.hero.line2')}</span>
-            </h2>
-            <ul className="space-y-4">
-              {trustPoints.map(({ icon: Icon, key }) => (
-                <li key={key} className="flex items-start gap-3">
-                  <span className="w-8 h-8 rounded-lg bg-[#00D9F5]/20 border border-[#00D9F5]/30 flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon size={16} className="text-[#00D9F5]" />
-                  </span>
-                  <span className="text-sm text-slate-200 leading-snug">{t(key)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Footer note */}
-          <p className="text-xs text-slate-400">
-            {t('register.2025DealzoneAllData')}
-          </p>
         </div>
-      </div>
 
-      {/* ── Right form panel ── */}
-      <div className="flex-1 flex items-center justify-center p-6 bg-[#F4F7FB] overflow-y-auto">
-        <div className="w-full max-w-lg py-8">
+        {/* ── Form panel ── */}
+        <div className="flex-1 flex items-center justify-center px-5 py-8 sm:px-10 sm:py-10 lg:px-14">
+          <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="flex justify-center mb-6 lg:hidden">
             <Logo size="lg" link={true} />
           </div>
 
-          <div className="bg-white rounded-3xl shadow-xl p-8 sm:p-10 border border-slate-200/80">
+          <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#06245B] text-center mb-1 tracking-tight">
               {t('register.createYourAccount')}
             </h1>
@@ -309,6 +324,7 @@ export default function RegisterPage() {
                 {t('auth.login.submit')}
               </Link>
             </div>
+          </div>
           </div>
         </div>
       </div>
