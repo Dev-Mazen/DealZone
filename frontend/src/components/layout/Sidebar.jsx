@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useUIStore } from '../../store/uiStore'
@@ -6,7 +7,8 @@ import { useAuthStore } from '../../store/authStore'
 import Avatar from '../ui/Avatar'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
-import { getNavSections, getRoleKey, getRoleLabel, isPathActive } from './navConfig'
+import { getNavSections, getRoleKey, getRoleLabel, getActiveItemKey } from './navConfig'
+import { notificationService } from '../../shared/api/services/notificationService'
 import { useFeatureFlags } from '../../hooks/useFeatureFlags'
 
 export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } }) {
@@ -22,6 +24,17 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
   const roleKey = getRoleKey({ isSystemAdmin, isSupplierOnly, isBuyerOnly })
   const { flags: featureFlags } = useFeatureFlags()
   const sections = useMemo(() => getNavSections(roleKey, isAr, featureFlags), [roleKey, isAr, featureFlags])
+
+  // Same query key as the Navbar bell, so the count is shared and no extra request is made.
+  const { data: unreadData } = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: ({ signal }) => notificationService.getUnreadCount({ signal }),
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+    staleTime: 20_000,
+  })
+  const unreadCount = unreadData?.unreadCount ?? 0
+  const activeKey = getActiveItemKey(pathname, sections)
 
   // قفل على الموبايل عند تغيير الصفحة
   useEffect(() => {
@@ -97,28 +110,51 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
                 <ul className="space-y-1">
                   {section.items.map((item) => {
                     const Icon = item.icon
-                    const active = isPathActive(pathname, item)
+                    const active = item.key === activeKey
+                    const badge = item.key === 'notifications' ? unreadCount : 0
                     return (
                       <li key={item.key}>
                         <Link
                           to={item.path}
                           title={collapsed ? item.label : undefined}
+                          aria-label={collapsed ? item.label : undefined}
                           aria-current={active ? 'page' : undefined}
                           className={[
-                            'group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors duration-150',
+                            'group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors duration-150',
                             collapsed ? 'md:justify-center' : '',
                             active
                               ? 'bg-[#EAF4FF] text-[#06245B] font-semibold'
                               : 'text-[#64748B] hover:bg-[#F4F7FB] hover:text-[#06245B]',
                           ].join(' ')}
                         >
-                          <Icon
-                            size={20}
-                            className={`shrink-0 ${active ? 'text-[#1266D6]' : 'group-hover:text-[#1266D6]'}`}
-                          />
+                          {active && (
+                            <span aria-hidden="true" className="absolute start-0 top-2 bottom-2 w-1 rounded-e-full bg-[#1266D6]" />
+                          )}
+                          <span className="relative shrink-0">
+                            <Icon
+                              size={20}
+                              className={active ? 'text-[#1266D6]' : 'group-hover:text-[#1266D6]'}
+                            />
+                            {badge > 0 && (
+                              <span
+                                title={t('sidebar.unreadCount', { count: badge })}
+                                className={`absolute -top-1.5 -end-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-4 text-center hidden ${collapsed ? 'md:block' : ''}`}
+                              >
+                                {badge > 9 ? '9+' : badge}
+                              </span>
+                            )}
+                          </span>
                           <span className={`truncate flex-1 text-sm ${collapsed ? 'md:hidden' : ''}`}>
                             {item.label}
                           </span>
+                          {badge > 0 && (
+                            <span
+                              title={t('sidebar.unreadCount', { count: badge })}
+                              className={`min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold leading-5 text-center ${collapsed ? 'md:hidden' : ''}`}
+                            >
+                              {badge > 9 ? '9+' : badge}
+                            </span>
+                          )}
                         </Link>
                       </li>
                     )

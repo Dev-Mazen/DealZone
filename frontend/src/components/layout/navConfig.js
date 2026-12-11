@@ -14,6 +14,11 @@ import {
     Home,
     Info,
     Store,
+    ClipboardList,
+    Activity,
+    Percent,
+    MapPin,
+    Bell,
 } from 'lucide-react'
 import { FEATURES, isFeatureEnabled } from '../../hooks/useFeatureFlags'
 import { getTranslation } from '../../hooks/useTranslation'
@@ -66,8 +71,20 @@ export function getRoleLabel(roleKey, isAr) {
     return labels[roleKey]
 }
 
+function buildAccountSection(isAr) {
+    const t = trFor(isAr)
+    return {
+        key: 'account',
+        title: t('navConfig.myAccount'),
+        items: [
+            { key: 'notifications', label: t('nav.notifications'), icon: Bell, path: '/notifications' },
+            { key: 'company', label: t('nav.company'), icon: Building2, path: '/company' },
+        ],
+    }
+}
+
 export function getNavSections(roleKey, isAr, flags) {
-    return buildNavSections(roleKey, isAr)
+    return [...buildNavSections(roleKey, isAr), buildAccountSection(isAr)]
         .map((section) => ({ ...section, items: section.items.filter((item) => isItemVisible(item, flags)) }))
         .filter((section) => section.items.length > 0)
 }
@@ -111,6 +128,15 @@ function buildNavSections(roleKey, isAr) {
                     items: [
                         { key: 'admin-catalog', label: t('navConfig.marketplaceManagement'), icon: Package, path: '/admin/catalog' },
                         { key: 'admin-shipping', label: t('navConfig.shipping'), icon: Truck, path: '/admin/shipping' },
+                        { key: 'admin-operations', label: t('admin.ops.nav'), icon: Activity, path: '/admin/operations' },
+                    ],
+                },
+                {
+                    key: 'settings',
+                    title: t('navConfig.settings'),
+                    items: [
+                        { key: 'admin-commission', label: t('admin.commission.nav'), icon: Percent, path: '/admin/commission' },
+                        { key: 'admin-governorates', label: t('admin.governorates'), icon: MapPin, path: '/admin/governorates' },
                     ],
                 },
             ]
@@ -133,7 +159,7 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: t('navConfig.orders'), icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: t('navConfig.orders'), icon: ClipboardList, path: '/deals' },
                         shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
@@ -157,7 +183,7 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: t('navConfig.orders'), icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: t('navConfig.orders'), icon: ClipboardList, path: '/deals' },
                         shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
@@ -182,12 +208,31 @@ function buildNavSections(roleKey, isAr) {
                     key: 'operations',
                     title: t('navConfig.operations'),
                     items: [
-                        { key: 'deals', label: t('deals.title.all'), icon: Handshake, path: '/deals' },
+                        { key: 'deals', label: t('deals.title.all'), icon: ClipboardList, path: '/deals' },
                         shipments(t('navConfig.shipmentTracking')),
                     ],
                 },
             ]
     }
+}
+
+// Only ONE item is active at a time: the one with the longest matching path, so
+// /catalog/my-products activates "my-products" and not the "marketplace" (match: ['/catalog']).
+export function getActiveItemKey(pathname, sections) {
+    let bestKey = null
+    let bestLength = -1
+    for (const section of sections) {
+        for (const item of section.items) {
+            for (const p of [item.path, ...(item.match || [])]) {
+                const matches = p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(p + '/')
+                if (matches && p.length > bestLength) {
+                    bestKey = item.key
+                    bestLength = p.length
+                }
+            }
+        }
+    }
+    return bestKey
 }
 
 export function isPathActive(pathname, item) {
