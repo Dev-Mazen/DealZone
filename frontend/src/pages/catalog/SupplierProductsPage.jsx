@@ -19,13 +19,15 @@ import {
   Info,
   ChevronDown,
   AlertCircle,
+  RotateCcw,
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
 import { photoService, parseProductImages } from '../../shared/api/services/photoService'
 import ProductImagesField from '../../components/catalog/ProductImagesField'
 import ProductImages from '../../components/catalog/ProductImages'
-import ProductCard from '../../components/catalog/ProductCard'
+import ProductCard, { SpecChips, PriceBlock } from '../../components/catalog/ProductCard'
 import { specRowsOf, suggestProductName } from '../../components/catalog/productSpecs'
+import { ROUTES } from '../../constants/routes'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
@@ -799,7 +801,7 @@ export default function SupplierProductsPage() {
   const isAr = language === 'ar'
   const toast = useToast()
   const queryClient = useQueryClient()
-  const { isSupplier } = usePermissions()
+  const { isSupplier, isVerified } = usePermissions()
   const { requireVerified } = useRequireVerified()
   const user = useAuthStore((s) => s.user)
   const myCompanyId = user?.company?.id
@@ -819,6 +821,11 @@ export default function SupplierProductsPage() {
     queryKey: ['catalog', 'categories'],
     queryFn: () => catalogService.getCategories(),
     staleTime: 60_000,
+  })
+  const { data: sectorTemplates } = useQuery({
+    queryKey: ['catalog', 'sector-templates'],
+    queryFn: () => catalogService.getSectorTemplates(),
+    staleTime: 5 * 60_000,
   })
   const { data: units } = useQuery({
     queryKey: ['catalog', 'units'],
@@ -853,8 +860,11 @@ export default function SupplierProductsPage() {
 
   const counts = useMemo(() => {
     const active = products.filter(isActive).length
-    return { all: products.length, active, archived: products.length - active }
-  }, [products])
+    // "Hidden" = live products buyers cannot see yet: the whole supplier is unverified, or the product's sector is closed.
+    const hidden = products.filter((p) => isActive(p) && (!isVerified || closedCategoryIds.has(p.categoryId))).length
+    return { all: products.length, active, archived: products.length - active, hidden }
+  }, [products, isVerified, closedCategoryIds])
+  const companySectorClosed = !!(user?.company?.sectorId && closedCategoryIds.has(user.company.sectorId))
 
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -885,6 +895,31 @@ export default function SupplierProductsPage() {
       queryClient.invalidateQueries({ queryKey: ['catalog'] })
     },
     onError: (e) => toast.error(e?.problem?.detail || t('supplierProducts.couldNotArchiveThe')),
+  })
+
+  // Restore = a normal update with isActive: true (the backend also clears the archived flag). The full product is re-sent because an update replaces it.
+  const restoreMutation = useMutation({
+    mutationFn: (p) => catalogService.updateProduct(p.id, {
+      categoryId: p.categoryId,
+      nameAr: p.nameAr,
+      nameEn: p.nameEn || undefined,
+      pricingMode: p.pricingMode,
+      unitPrice: isFixedMode(p) ? p.unitPrice : null,
+      unit: p.unit,
+      minimumOrderQuantity: p.minimumOrderQuantity,
+      availableQuantity: p.availableQuantity ?? undefined,
+      deliveryLeadTimeDays: p.deliveryLeadTimeDays,
+      specifications: p.specifications || undefined,
+      descriptionAr: p.descriptionAr || undefined,
+      descriptionEn: p.descriptionEn || undefined,
+      imageUrlsJson: p.imageUrlsJson ?? null,
+      isActive: true,
+    }),
+    onSuccess: () => {
+      toast.success(t('supplierProducts.productRestored'))
+      queryClient.invalidateQueries({ queryKey: ['catalog'] })
+    },
+    onError: (e) => toast.error(e?.problem?.detail || t('supplierProducts.couldNotRestore')),
   })
 
   // Unverified suppliers see the button; clicking it opens the verification prompt (also covers duplicate).
@@ -963,6 +998,38 @@ export default function SupplierProductsPage() {
           </div>
         </div>
       </div>
+
+      {!isVerified && (
+        <div role="alert" data-testid="unverified-banner" className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <AlertTriangle size={18} className="text-amber-700 shrink-0" />
+          <div className="flex-1 text-sm text-amber-900">
+            <p className="font-bold">{t('supplierProducts.unverifiedTitle')}</p>
+            <p className="text-xs mt-0.5">{t('supplierProducts.unverifiedBody')}</p>
+          </div>
+          <Button as={Link} to={ROUTES.VERIFICATION} variant="outline" size="sm">{t('supplierProducts.goToVerification')}</Button>
+        </div>
+      )}
+      {isVerified && companySectorClosed && (
+        <div role="note" data-testid="sector-closed-note" className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-[#06245B]">
+          <AlertTriangle size={18} className="text-[#1266D6] shrink-0 mt-0.5" />
+          <p>{t('supplierProducts.sectorClosedNote')}</p>
+        </div>
+      )}
+
+      {products.length > 0 && (
+        <dl data-testid="products-summary" className="grid grid-cols-3 gap-3">
+          {[
+            ['active', t('supplierProducts.active'), counts.active],
+            ['archived', t('supplierProducts.archived2'), counts.archived],
+            ['hidden', t('supplierProducts.summaryHidden'), counts.hidden],
+          ].map(([key, label, value]) => (
+            <div key={key} className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3">
+              <dd className="text-xl font-extrabold text-[#06245B]">{nf.format(value)}</dd>
+              <dt className="text-xs text-slate-500">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {/* Toolbar */}
       {products.length > 0 && (
@@ -1079,17 +1146,8 @@ export default function SupplierProductsPage() {
                   <h3 className="font-extrabold text-[#06245B] text-base leading-snug">{isAr ? p.nameAr : p.nameEn || p.nameAr}</h3>
                   {p.sku && <p className="text-xs font-mono text-slate-400 mt-0.5">{t('common.sku')}: {p.sku}</p>}
 
-                  <div className="mt-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500">{fixed ? t('quote.compare.unitPrice') : t('supplierProducts.pricing')}</span>
-                    {fixed && p.unitPrice != null ? (
-                      <span className="font-extrabold text-[#06245B] text-base text-end">
-                        {fmt.currency(p.unitPrice, p.currency)}
-                        {p.unit && <span className="font-normal text-xs text-slate-400"> / {unitLabel(p.unit)}</span>}
-                      </span>
-                    ) : (
-                      <span className="text-xs font-bold text-amber-700">{t('supplierProducts.priceOnRequest')}</span>
-                    )}
-                  </div>
+                  <div className="mt-3"><SpecChips rows={specRowsOf(p, sectorTemplates, categories, isAr, 4)} /></div>
+                  <div className="mt-3"><PriceBlock product={p} isAr={isAr} /></div>
 
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                     {[
@@ -1119,6 +1177,14 @@ export default function SupplierProductsPage() {
                     {t('common.edit')}
                   </Button>
                   <Button variant="ghost" size="xs" icon={<Copy size={13} />} onClick={() => duplicate(p)} aria-label={t('supplierProducts.duplicateAsNew')} title={t('supplierProducts.duplicateAsNew')} />
+                  {active && !closedCategoryIds.has(p.categoryId) && isVerified && (
+                    <Button as={Link} to={ROUTES.PRODUCT_DETAIL(p.id)} variant="ghost" size="xs" icon={<Eye size={13} />} aria-label={t('supplierProducts.viewInMarketplace')} title={t('supplierProducts.viewInMarketplace')} />
+                  )}
+                  {!active && (
+                    <Button variant="outline" size="xs" icon={<RotateCcw size={13} />} loading={restoreMutation.isPending && restoreMutation.variables?.id === p.id} onClick={() => restoreMutation.mutate(p)}>
+                      {t('supplierProducts.restore')}
+                    </Button>
+                  )}
                   {active && (
                     <Button variant="ghost" size="xs" icon={<Archive size={13} />} onClick={() => setArchiveTarget(p)} aria-label={t('supplierProducts.archive')} title={t('supplierProducts.archive')} className="text-red-600 hover:bg-red-50" />
                   )}
