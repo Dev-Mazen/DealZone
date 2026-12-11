@@ -9,6 +9,8 @@
 
 Do the steps in order. Never paste a secret value into this file, a commit or a chat.
 
+> MonsterASP has no settings screen: secrets go into the server's `web.config` (§2).
+
 ## 0. Before anything (Omar)
 
 1. **Rotate the leaked secrets** (`docs/SECURITY_TODO.md` §2). The old MonsterASP DB password and the old dev JWT key are in git history.
@@ -55,28 +57,49 @@ dotnet publish backend/src/DealZone.Api -c Release -o publish-api
 - With Web Deploy, the project's `MsDeploySkipRules` keep `private-storage/` and `logs/` on the server even when "remove additional files" is on.
 - **With FTP, never delete `private-storage/` on the server.** It holds all uploads: receipts, verification documents and photos.
 
-### Settings (MonsterASP panel → environment variables)
+### Settings: in `web.config` on the server
 
-Required. The app refuses to start without the JWT key.
+MonsterASP has no environment-variables screen, so the settings go into the `<environmentVariables>` block of the **server's** `web.config` (IIS passes them to the app).
 
-| Name | Value |
-|---|---|
-| `ConnectionStrings__DefaultConnection` | new SQL user from step 0 |
-| `JwtSettings__SecretKey` | new 64+ char key |
-| `CorsSettings__AllowedOrigins__0` | exact site origin, e.g. `https://dealzone.vercel.app` (no trailing slash) |
-| `SmtpSettings__FrontendBaseUrl` | same site origin (used in email links) |
-| `SmtpSettings__Host`, `__Port`, `__Username`, `__Password`, `__FromEmail` | email provider |
-| `AdminSettings__SeedAdminEmail` | the admin's email. Register that account on the site first, then restart the API; on start it is promoted to admin (`AdminUserSeeder`) |
+**What changed since the November deploy:**
+- In November the API ran with a JWT key that was built into the code. That key is public in git history.
+- Since the security fix (P0 item 7, 2026-12-09), the API refuses to start with that old key, or with no key at all.
+- So the server's `web.config` must now carry a new key. Everything else works as before.
 
-Recommended:
+Edit `web.config` **on the server** (MonsterASP File Manager or FTP). **Never put these values into the `web.config` in the repo.**
+
+```xml
+<environmentVariables>
+  <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
+  <environmentVariable name="ConnectionStrings__DefaultConnection" value="CHANGE_ME" />
+  <environmentVariable name="JwtSettings__SecretKey" value="CHANGE_ME_64_RANDOM_CHARS" />
+  <environmentVariable name="CorsSettings__AllowedOrigins__0" value="https://CHANGE_ME.vercel.app" />
+  <environmentVariable name="SmtpSettings__FrontendBaseUrl" value="https://CHANGE_ME.vercel.app" />
+  <environmentVariable name="SmtpSettings__Password" value="CHANGE_ME_GMAIL_APP_PASSWORD" />
+  <environmentVariable name="AdminSettings__SeedAdminEmail" value="CHANGE_ME" />
+</environmentVariables>
+```
+
+- `CorsSettings__AllowedOrigins__0` and `SmtpSettings__FrontendBaseUrl` are the exact Vercel site address, with no trailing slash. With a wrong origin, every request from the site is refused.
+- `AdminSettings__SeedAdminEmail`: register that account on the site first, then restart the API. On start it is promoted to admin.
+- The SMTP host, port, username and sender are already in `appsettings.Production.json` (Gmail, see §5). Only the password goes here.
+
+**Every publish overwrites `web.config` with the repo version, which has no secrets.**
+1. Keep your filled server copy saved **outside the repo** (for example in a password manager).
+2. Re-apply it after each upload.
+3. If the site shows HTTP 500.30 after a publish, this is the first thing to check.
+
+Optional:
 
 | Name | Value | Why |
 |---|---|---|
-| `FileStorage__RootPath` | an absolute folder **outside** the site folder, if MonsterASP gives one | Uploads survive any redeploy. If not available, keep the default and rely on the skip rules. |
+| `FileStorage__RootPath` | an absolute folder **outside** the site folder, if MonsterASP gives one | Uploads survive any redeploy. Otherwise keep the default and rely on the skip rules. |
 | `Notifications__BackfillTemplates` | `false` after the first successful start | Avoids a full scan on every start. |
-| `Features__EmailNotifications` | `true` once SMTP works | |
+| `Features__EmailNotifications` | `true` once Gmail sending works | |
 
-The feature flags (`Features__*`) keep the values in `appsettings.json` unless overridden. Commission stays OFF.
+Feature flags keep the values in `appsettings.json` unless overridden. Commission stays OFF.
+
+If the database is not migrated yet, the API still starts. It logs "Startup seeding failed" and pages that need the new tables fail. Run the migration script (§1), then restart the site.
 
 ### Keep it awake
 
@@ -126,21 +149,20 @@ The free plan has 1 GB for code and uploads together. Watch the size of `private
 [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
 ```
 
-### Email (SMTP)
+### Email: Gmail (`contactdealzoneinfo@gmail.com`)
 
-The sender address `SmtpSettings__FromEmail` must be on a domain we own and have verified with the provider. Otherwise emails go to spam or are refused.
+We don't own a domain yet, so emails are sent from the company Gmail. Host `smtp.gmail.com`, port 587, SSL on, and the username and sender are already set in `appsettings.Production.json`. Only the password is needed, and it is **not** the normal Gmail password:
 
-1. Confirm the domain first. Is `dealzone.eg` really ours?
-2. Add the provider's SPF and DKIM DNS records for that domain.
+1. Sign in to that Gmail account and turn on 2-Step Verification (Google Account → Security).
+2. Google Account → Security → **App passwords** → create one named "DealZone API". Google shows a 16-letter password once.
+3. Put it in the server `web.config` as `SmtpSettings__Password` (§2), with no spaces. Never put it in the repo or in a chat.
+4. Restart the site, register a test account, and check that the confirmation email arrives (look in spam too).
 
-Two providers with a free tier (check their current limits before choosing):
+Limits:
+- Gmail allows about 500 emails per day. Enough for the pilot.
+- If Google blocks the sign-in, check that the App password is used, not the account password.
 
-| Provider | `Host` | `Port` | `Username` | `Password` |
-|---|---|---|---|---|
-| Brevo | `smtp-relay.brevo.com` | 587 | the SMTP login shown in Brevo | an SMTP key created in Brevo |
-| Resend | `smtp.resend.com` | 587 | `resend` | an API key |
-
-Keep `SmtpSettings__EnableSsl=true`. Then register a test account and check that the confirmation email arrives in the inbox, not in spam.
+When we own a domain, move to a sending provider with that domain: change `Host`, `Username` and `FromEmail`, and add the provider's SPF/DKIM records.
 
 ### Uptime monitor
 
@@ -154,10 +176,9 @@ The monitor also tells us when the API is down.
 
 ## 6. Privacy policy and terms (`/privacy`, `/terms`)
 
-The pages exist in Arabic and English and are linked from the footer and the registration form. **The text is a draft written from what the code actually collects and does. A lawyer must review it before launch.** Replace these placeholders in `frontend/src/hooks/useTranslation.js` (search for `[`):
+The pages exist in Arabic and English and are linked from the footer and the registration form. **The text is a draft written from what the code actually collects and does. A lawyer must review it before launch.** Replace the remaining placeholders in `frontend/src/hooks/useTranslation.js` (search for `[`):
 
 - `legal.lastUpdated`: the approval date.
-- `legal.contact` and `legal.privacy.rights.body`: the contact / privacy email.
 - `legal.privacy.who.body`: the legal company name and address.
 - `legal.privacy.keep.body`: how long deal records are kept.
 

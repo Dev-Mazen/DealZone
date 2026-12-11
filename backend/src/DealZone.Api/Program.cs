@@ -28,11 +28,25 @@ var app = builder.Build();
 // Every environment: promote AdminSettings:SeedAdminEmail (an already registered user) and ensure the
 // reference data (units, the three sectors, spec templates). Idempotent.
 // Development only: sample materials/products and demo data (invented values).
-await AdminUserSeeder.SeedAsync(app.Services);
-await CatalogSeeder.SeedAsync(app.Services, includeSamples: app.Environment.IsDevelopment());
 if (app.Environment.IsDevelopment())
 {
+    await AdminUserSeeder.SeedAsync(app.Services);
+    await CatalogSeeder.SeedAsync(app.Services, includeSamples: true);
     await DemoDataSeeder.SeedAsync(app.Services);
+}
+else
+{
+    // Outside Development a seeding failure (for example the database is not migrated yet) must not stop the
+    // site from starting: log it and continue. Run the migration script, then restart to seed.
+    try
+    {
+        await AdminUserSeeder.SeedAsync(app.Services);
+        await CatalogSeeder.SeedAsync(app.Services, includeSamples: false);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Startup seeding failed. Is the database migrated? The API keeps running.");
+    }
 }
 
 // Centralized error handling
