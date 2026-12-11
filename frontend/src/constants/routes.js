@@ -2,6 +2,8 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   REGISTER: '/register',
+  PRIVACY: '/privacy',
+  TERMS: '/terms',
   DASHBOARD: '/dashboard',
   MARKETPLACE: '/marketplace',
   SECTOR: (code) => `/sectors/${encodeURIComponent(code)}`,

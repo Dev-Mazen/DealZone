@@ -118,7 +118,53 @@ The free plan has 1 GB for code and uploads together. Watch the size of `private
 6. Six wrong logins from one network get `429`, and a login from another network still works. If both are blocked, the app sees one IP for everyone: apply `docs/SECURITY_TODO.md` §6.
 7. Redeploy the API once, then check that an uploaded file still opens.
 
+## 5. How-to for the manual steps
+
+### New JWT key (run locally; paste only into the MonsterASP setting)
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
+```
+
+### Email (SMTP)
+
+The sender address `SmtpSettings__FromEmail` must be on a domain we own and have verified with the provider. Otherwise emails go to spam or are refused.
+
+1. Confirm the domain first. Is `dealzone.eg` really ours?
+2. Add the provider's SPF and DKIM DNS records for that domain.
+
+Two providers with a free tier (check their current limits before choosing):
+
+| Provider | `Host` | `Port` | `Username` | `Password` |
+|---|---|---|---|---|
+| Brevo | `smtp-relay.brevo.com` | 587 | the SMTP login shown in Brevo | an SMTP key created in Brevo |
+| Resend | `smtp.resend.com` | 587 | `resend` | an API key |
+
+Keep `SmtpSettings__EnableSsl=true`. Then register a test account and check that the confirmation email arrives in the inbox, not in spam.
+
+### Uptime monitor
+
+UptimeRobot (free) setup:
+- Monitor type: HTTP(s).
+- URL: `https://<api-domain>/health`.
+- Interval: 5 minutes.
+- Add an email alert to Omar.
+
+The monitor also tells us when the API is down.
+
+## 6. Privacy policy and terms (`/privacy`, `/terms`)
+
+The pages exist in Arabic and English and are linked from the footer and the registration form. **The text is a draft written from what the code actually collects and does. A lawyer must review it before launch.** Replace these placeholders in `frontend/src/hooks/useTranslation.js` (search for `[`):
+
+- `legal.lastUpdated`: the approval date.
+- `legal.contact` and `legal.privacy.rights.body`: the contact / privacy email.
+- `legal.privacy.who.body`: the legal company name and address.
+- `legal.privacy.keep.body`: how long deal records are kept.
+
+Also confirm with the lawyer:
+- The future-commission wording (`legal.terms.fees.body`).
+- The court clause (`legal.terms.law.body`).
+
 ## Not covered here
 
-- Privacy policy and terms pages (Law 151/2020): the text is needed from Youssef.
 - Real homepage images: `docs/IMAGES_TODO.md`.

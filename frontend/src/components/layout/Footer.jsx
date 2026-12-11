@@ -52,6 +52,8 @@ export default function Footer({ className = '' }) {
             )}
             <Link to="/login" className="hover:text-white transition-colors">{t('footer.signIn')}</Link>
             <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{t('footer.register')}</Link>
+            <Link to="/privacy" className="hover:text-white transition-colors">{t('footer.privacy')}</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">{t('footer.terms')}</Link>
           </nav>
 
           {/* Official Social Media Links */}

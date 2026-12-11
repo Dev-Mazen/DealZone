@@ -9,6 +9,8 @@ import { useTranslation } from '../../hooks/useTranslation'
 export const ROUTE_TITLES = [
   ['/admin', 'title.admin'],
   ['/about', 'title.about'],
+  ['/privacy', 'title.privacy'],
+  ['/terms', 'title.terms'],
   ['/marketplace', 'title.marketplace'],
   ['/suppliers', 'title.suppliers'],
   ['/buyers', 'title.company'],
