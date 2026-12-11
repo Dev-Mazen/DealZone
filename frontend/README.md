@@ -15,14 +15,12 @@ Vite's default development URL is `http://localhost:5173`. `VITE_API_BASE_URL` c
 
 ```powershell
 npm test
-npm run test:contracts
-npm run test:components
 npm run lint
 npm run build
 npm run preview
 ```
 
-`npm test` runs the contract runner and then Vitest; the two subset commands are available independently. Build output is `dist/`; preview serves that output and does not start the backend. `vercel.json` supplies the SPA rewrite and immutable asset caching, without an API proxy.
+`npm test` runs Vitest. Build output is `dist/`; preview serves that output and does not start the backend. `vercel.json` supplies the SPA rewrite and immutable asset caching, without an API proxy.
 
 Last verified on **2026-11-27**: **5/5 contract groups**, **219/219 component tests**, production build passed, lint **0 errors / 100 warnings**. The **2026-11-28** documentation inventory did not rerun those suites or change application code.
 

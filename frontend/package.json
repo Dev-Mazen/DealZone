@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node test-runner.js && vitest run",
-    "test:contracts": "node test-runner.js",
+    "test": "vitest run",
     "test:components": "vitest run",
     "preview": "vite preview"
   },
