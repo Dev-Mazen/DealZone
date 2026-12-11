@@ -154,10 +154,11 @@ function App() {
                 <Route path="/privacy" element={<FeatureRoute feature={FEATURES.LEGAL_PAGES}><LegalPage page="privacy" /></FeatureRoute>} />
                 <Route path="/terms" element={<FeatureRoute feature={FEATURES.LEGAL_PAGES}><LegalPage page="terms" /></FeatureRoute>} />
                 <Route path="/sectors/:code" element={<SectorPage />} />
-                <Route path="/marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><MarketplacePage /></FeatureRoute>} />
-                <Route path="/marketplace/:id" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><ProductDetailPage /></FeatureRoute>} />
+                {/* Guests see the marketplace and directory as standalone public pages; signed-in users get them inside the dashboard layout below. */}
                 {!isAuthenticated && (
                   <>
+                    <Route path="/marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><MarketplacePage /></FeatureRoute>} />
+                    <Route path="/marketplace/:id" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><ProductDetailPage /></FeatureRoute>} />
                     <Route path="/suppliers" element={<SupplierDirectoryPage />} />
                     <Route path="/suppliers/:companyId" element={<CompanyProfilePage />} />
                     <Route path="/buyers/:companyId" element={<CompanyProfilePage />} />

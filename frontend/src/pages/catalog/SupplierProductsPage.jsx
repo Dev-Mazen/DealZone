@@ -433,10 +433,11 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
   const title = editing ? t('supplierProducts.editProduct') : t('supplierProducts.newProduct')
 
   const drawer = (
-    <div className="fixed inset-0 z-[1100] flex justify-end" dir={isAr ? 'rtl' : 'ltr'} role="dialog" aria-modal="true" aria-labelledby="pf-title">
+    <div className="fixed inset-0 z-[1100] flex items-center justify-center sm:p-4 lg:p-6" dir={isAr ? 'rtl' : 'ltr'} role="dialog" aria-modal="true" aria-labelledby="pf-title">
       <div className="absolute inset-0 bg-[#06245B]/55 backdrop-blur-sm" onMouseDown={requestClose} aria-hidden="true" />
 
-      <div className="relative h-full w-full lg:max-w-5xl bg-[#F4F7FB] flex flex-col shadow-2xl animate-fade-in">
+      {/* Centered dialog with margins on tablet/desktop; full screen on phones. */}
+      <div className="relative h-full sm:h-[calc(100dvh-2rem)] lg:h-[calc(100dvh-3rem)] w-full lg:max-w-5xl bg-[#F4F7FB] flex flex-col shadow-2xl sm:rounded-3xl overflow-hidden animate-fade-in">
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
