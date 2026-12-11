@@ -14,15 +14,18 @@ import {
   Search,
   X,
   Eye,
+  Wand2,
   AlertTriangle,
   Info,
   ChevronDown,
   AlertCircle,
 } from 'lucide-react'
 import { catalogService } from '../../shared/api/services/catalogService'
-import { photoService, parseProductImages, publicPhotoUrl } from '../../shared/api/services/photoService'
+import { photoService, parseProductImages } from '../../shared/api/services/photoService'
 import ProductImagesField from '../../components/catalog/ProductImagesField'
 import ProductImages from '../../components/catalog/ProductImages'
+import ProductCard from '../../components/catalog/ProductCard'
+import { specRowsOf, suggestProductName } from '../../components/catalog/productSpecs'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useUnitLabel } from '../../hooks/useLabels'
 import { useFormat } from '../../hooks/useFormat'
@@ -197,69 +200,30 @@ const fieldCls = 'text-[11px] text-slate-400'
 /*                              Live preview card                             */
 /* -------------------------------------------------------------------------- */
 
-function ProductPreview({ form, categoryLabel, unitLabel, supplierName, isAr, nf }) {
+function ProductPreview({ form, category, supplierName, isAr, templates, categories }) {
   const { t } = useTranslation()
-  const fmt = useFormat()
   const fixed = form.pricingMode === PRICING.FIXED
-  const price = Number(form.unitPrice)
-  const hasPrice = fixed && price > 0
-  const name = (isAr ? form.nameAr : form.nameEn || form.nameAr).trim()
-
-  return (
-    <article className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm">
-      <ProductImages images={(form.images || []).map(publicPhotoUrl)} className="mb-3" />
-      <div className="flex items-center justify-between gap-2 mb-3">
-        {categoryLabel ? (
-          <span className="text-xs font-bold text-[#1266D6] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 truncate">{categoryLabel}</span>
-        ) : (
-          <span className="h-5 w-20 rounded-full bg-slate-100" />
-        )}
-        <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${fixed ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-amber-700 bg-amber-50 border-amber-200'}`}>
-          {fixed ? t('supplierProducts.fixedPrice2') : t('supplierProducts.negotiable')}
-        </span>
-      </div>
-
-      {supplierName && (
-        <div className="mb-2 text-xs bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-[#06245B] font-semibold truncate">
-          {supplierName}
-        </div>
-      )}
-
-      <h3 className={`font-bold text-base leading-snug mb-2 ${name ? 'text-[#06245B]' : 'text-slate-300'}`}>
-        {name || t('supplierProducts.productNameAppearsHere')}
-      </h3>
-
-      <div className="mb-3 p-3 bg-[#EAF4FF]/50 rounded-2xl border border-[#1266D6]/10 flex items-center justify-between gap-2">
-        <span className="text-xs text-slate-500">{fixed ? t('quote.compare.unitPrice') : t('supplierProducts.pricing')}</span>
-        {hasPrice ? (
-          <span className="font-extrabold text-[#06245B] text-base">
-            {fmt.currency(price)}
-            {unitLabel && <span className="font-normal text-xs text-slate-400"> / {unitLabel}</span>}
-          </span>
-        ) : fixed ? (
-          <span className="text-xs text-slate-300">{t('supplierProducts.priceAppearsHere')}</span>
-        ) : (
-          <span className="text-xs font-bold text-amber-700">{t('supplierProducts.priceOnRequest')}</span>
-        )}
-      </div>
-
-      {form.specifications.trim() && (
-        <p className="text-xs text-slate-500 leading-relaxed mb-3 line-clamp-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">{form.specifications}</p>
-      )}
-
-      <div className="pt-3 border-t border-slate-100 text-xs text-slate-400 space-y-0.5">
-        {Number(form.moq) > 0 && (
-          <div>
-            {t('supplierProducts.moq2')}
-            <strong className="text-slate-700">{nf.format(Number(form.moq))} {unitLabel}</strong>
-          </div>
-        )}
-        {Number(form.leadTime) > 0 && (
-          <div className="text-[10px]">{t('supplierProducts.leadTimeLeadtimeDays', { leadTime: form.leadTime })}</div>
-        )}
-      </div>
-    </article>
-  )
+  const placeholder = t('supplierProducts.productNameAppearsHere')
+  // The SAME card component the marketplace uses (preview mode: no links, no buttons), fed with the form values.
+  const product = {
+    categoryId: form.categoryId,
+    categoryNameAr: category?.nameAr,
+    categoryNameEn: category?.nameEn || category?.nameAr,
+    nameAr: form.nameAr.trim() || (isAr ? placeholder : ''),
+    nameEn: form.nameEn.trim() || (isAr ? '' : placeholder),
+    pricingMode: form.pricingMode,
+    unitPrice: fixed && Number(form.unitPrice) > 0 ? Number(form.unitPrice) : null,
+    currency: 'EGP',
+    unit: form.unit,
+    minimumOrderQuantity: Number(form.moq) || 0,
+    deliveryLeadTimeDays: Number(form.leadTime) || 0,
+    imageUrlsJson: form.images?.length ? JSON.stringify(form.images) : null,
+    priceUpdatedAtUtc: fixed && Number(form.unitPrice) > 0 ? new Date().toISOString() : null,
+    supplierCompanyName: supplierName,
+    specValues: form.specValues || {},
+  }
+  const specRows = specRowsOf(product, templates, categories, isAr, 4)
+  return <ProductCard product={product} isAr={isAr} specRows={specRows} preview />
 }
 
 /* -------------------------------------------------------------------------- */
@@ -288,7 +252,6 @@ function Counter({ value, max }) {
 function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr, supplierName, onClose, onSaved }) {
   const { t } = useTranslation()
   const fmt = useFormat()
-  const nf = useMemo(() => ({ format: fmt.number }), [fmt])
 
   const [initial] = useState(() => buildInitial(editing, preset, categories))
 
@@ -300,6 +263,7 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
   const [discardOpen, setDiscardOpen] = useState(false)
   const [descOpen, setDescOpen] = useState(!!(initial.descriptionAr || initial.descriptionEn || initial.sku))
   const [imagesBusy, setImagesBusy] = useState(false)
+  const [mobileTab, setMobileTab] = useState('form') // on small screens the preview is a second tab
   const addAnotherRef = useRef(false)
 
   const queryClient = useQueryClient()
@@ -314,7 +278,6 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
   const unitObj = units.find((u) => u.code === form.unit)
   const unitLabel = unitObj ? (isAr ? unitObj.symbolAr || unitObj.nameAr : unitObj.symbolEn || unitObj.nameEn) || unitObj.code : form.unit
   const category = categories.find((c) => c.id === form.categoryId)
-  const categoryLabel = category ? (isAr ? category.nameAr : category.nameEn || category.nameAr) : ''
 
   // The sector template decides the spec fields; a product of a sector with no template keeps the plain text field.
   const { data: allCategories } = useQuery({ queryKey: ['catalog', 'categories'], queryFn: () => catalogService.getCategories(), staleTime: 60_000 })
@@ -326,6 +289,15 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
   const wordingAr = sectorWordingOf(sectorTemplate, 'ar', t)
   const wordingEn = sectorWordingOf(sectorTemplate, 'en', t)
   const wordingUi = isAr ? wordingAr : wordingEn
+  // Optional name suggestion from the filled template values; only offered while a name is still empty.
+  const suggestedAr = suggestProductName(specFields, form.specValues, true, wordingAr.itemNoun)
+  const suggestedEn = suggestProductName(specFields, form.specValues, false, wordingEn.itemNoun)
+  const canSuggestName = (!form.nameAr.trim() && !!suggestedAr) || (!form.nameEn.trim() && !!suggestedEn)
+  const suggestName = () => setForm((f) => ({
+    ...f,
+    nameAr: f.nameAr.trim() ? f.nameAr : suggestedAr,
+    nameEn: f.nameEn.trim() ? f.nameEn : suggestedEn,
+  }))
   // The company chose its sector at onboarding: show it as a read-only chip; pick a category only when the sector has several.
   const sectorLocked = !editing && !!lockedSector
   const hadValues = Object.keys(editing?.specValues || {}).length > 0
@@ -491,8 +463,24 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
           className="flex-1 overflow-y-auto"
         >
           <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Small screens: the preview is a second tab (on large screens it sits beside the form) */}
+            <div role="tablist" aria-label={t('supplierProducts.formTabs')} className="lg:hidden flex gap-1 p-1 bg-slate-200/60 rounded-xl">
+              {[['form', t('supplierProducts.tabDetails')], ['preview', t('supplierProducts.tabPreview')]].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileTab === key}
+                  onClick={() => setMobileTab(key)}
+                  className={`flex-1 py-2 rounded-lg text-sm font-bold ${mobileTab === key ? 'bg-white text-[#06245B] shadow-sm' : 'text-slate-500'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             {/* Form column */}
-            <div className="lg:col-span-3 space-y-5">
+            <div className={`lg:col-span-3 space-y-5 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
               {formError && (
                 <div role="alert" className="flex items-start gap-2 p-3 text-xs bg-red-50 text-red-700 border border-red-200 rounded-xl">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" />
@@ -529,7 +517,7 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField id="pf-nameAr" label={t('supplierProducts.productNameArabic')} required error={err('nameAr')}>
+                  <FormField id="pf-nameAr" label={t('supplierProducts.productNameArabic')} required error={err('nameAr')} helper={t('supplierProducts.helpName')}>
                     <TextField
                       {...bind('nameAr')}
                       value={form.nameAr}
@@ -552,8 +540,21 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
                   </FormField>
                 </div>
 
+                {canSuggestName && (
+                  <button
+                    type="button"
+                    onClick={suggestName}
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1266D6] hover:text-[#06245B]"
+                    data-testid="suggest-name"
+                  >
+                    <Wand2 size={14} />
+                    {t('supplierProducts.suggestName')}
+                  </button>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField id="pf-unit" label={t('supplierProducts.unitOfMeasure')} required error={err('unit')}>
+                  <FormField id="pf-unit" label={t('supplierProducts.unitOfMeasure')} required error={err('unit')} helper={t('supplierProducts.helpUnit')}>
                     <SelectField
                       {...bind('unit')}
                       value={form.unit}
@@ -591,8 +592,8 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
               <Section number="2" title={t('supplierProducts.pricing')} subtitle={t('supplierProducts.chooseHowBuyersPurchase')}>
                 <div role="radiogroup" aria-label={t('supplierProducts.pricingMode2')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    [PRICING.FIXED, t('supplierProducts.fixedPrice'), t('supplierProducts.buyNowOrNegotiate'), 'border-[#1266D6] bg-blue-50 text-[#06245B] ring-1 ring-[#1266D6]/30'],
-                    [PRICING.NEGOTIABLE, t('supplierProducts.negotiable'), t('supplierProducts.offersOnlyNoInstant'), 'border-amber-500 bg-amber-50 text-amber-900 ring-1 ring-amber-300'],
+                    [PRICING.FIXED, t('supplierProducts.fixedPrice'), t('supplierProducts.pricingFixedHint'), 'border-[#1266D6] bg-blue-50 text-[#06245B] ring-1 ring-[#1266D6]/30'],
+                    [PRICING.NEGOTIABLE, t('supplierProducts.negotiable'), t('supplierProducts.pricingNegotiableHint'), 'border-amber-500 bg-amber-50 text-amber-900 ring-1 ring-amber-300'],
                   ].map(([val, label, sub, activeCls]) => (
                     <button
                       key={val}
@@ -615,7 +616,7 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
                     label={t('quote.compare.unitPrice')}
                     required
                     error={err('unitPrice')}
-                    helper={t('supplierProducts.priceBeforeVatVat')}
+                    helper={t('supplierProducts.helpPrice')}
                   >
                     <NumberField
                       {...bind('unitPrice')}
@@ -634,13 +635,13 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
 
               <Section number="3" title={t('supplierProducts.quantitiesDelivery')}>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <FormField id="pf-moq" label={t('supplierProducts.minimumOrder')} required error={err('moq')}>
+                  <FormField id="pf-moq" label={t('supplierProducts.minimumOrder')} required error={err('moq')} helper={t('supplierProducts.helpMoq')}>
                     <NumberField {...bind('moq')} value={form.moq} onChange={(v) => setField('moq', v)} min={0.01} step={1} decimals={2} suffix={unitLabel || undefined} disabled={isSaving} />
                   </FormField>
-                  <FormField id="pf-stock" label={t('supplierProducts.availableStock')} optional error={err('stock')} helper={t('supplierProducts.leaveEmptyIfNot')}>
+                  <FormField id="pf-stock" label={t('supplierProducts.availableStock')} optional error={err('stock')} helper={t('supplierProducts.helpStock')}>
                     <NumberField {...bind('stock')} value={form.stock} onChange={(v) => setField('stock', v)} min={0} step={1} decimals={2} suffix={unitLabel || undefined} disabled={isSaving} />
                   </FormField>
-                  <FormField id="pf-leadTime" label={t('supplierProducts.leadTime2')} required error={err('leadTime')}>
+                  <FormField id="pf-leadTime" label={t('supplierProducts.leadTime2')} required error={err('leadTime')} helper={t('supplierProducts.helpLeadTime')}>
                     <NumberField {...bind('leadTime')} value={form.leadTime} onChange={(v) => setField('leadTime', v)} min={1} max={365} step={1} decimals={0} suffix={t('myOffers.days')} disabled={isSaving} />
                   </FormField>
                 </div>
@@ -692,7 +693,7 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
                       label={t('supplierProducts.skuLabel')}
                       optional
                       error={err('sku')}
-                      helper={editing ? t('supplierProducts.cannotBeChangedAfter') : t('supplierProducts.yourInternalProductCode')}
+                      helper={editing ? t('supplierProducts.cannotBeChangedAfter') : t('supplierProducts.helpSku')}
                     >
                       <TextField
                         {...bind('sku')}
@@ -705,11 +706,11 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
                       />
                     </FormField>
                     <div className="hidden sm:block" aria-hidden="true" />
-                    <FormField id="pf-descriptionAr" label={t('supplierProducts.descriptionArabic')} optional error={err('descriptionAr')}>
+                    <FormField id="pf-descriptionAr" label={t('supplierProducts.descriptionArabic')} optional error={err('descriptionAr')} helper={t('supplierProducts.helpDescription')}>
                       <TextArea {...bind('descriptionAr')} rows={4} value={form.descriptionAr} onChange={(e) => setField('descriptionAr', e.target.value)} maxLength={2000} disabled={isSaving} />
                       <Counter value={form.descriptionAr} max={2000} />
                     </FormField>
-                    <FormField id="pf-descriptionEn" label={t('supplierProducts.descriptionEnglish')} optional error={err('descriptionEn')}>
+                    <FormField id="pf-descriptionEn" label={t('supplierProducts.descriptionEnglish')} optional error={err('descriptionEn')} helper={t('supplierProducts.helpDescriptionEn')}>
                       <TextArea {...bind('descriptionEn')} dir="ltr" rows={4} value={form.descriptionEn} onChange={(e) => setField('descriptionEn', e.target.value)} maxLength={2000} disabled={isSaving} />
                       <Counter value={form.descriptionEn} max={2000} />
                     </FormField>
@@ -719,13 +720,13 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
             </div>
 
             {/* Live preview */}
-            <aside className="hidden lg:block lg:col-span-2">
+            <aside className={`${mobileTab === 'preview' ? 'block' : 'hidden'} lg:block lg:col-span-2`} data-testid="product-preview">
               <div className="sticky top-0 space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
                   <Eye size={14} />
                   {t('supplierProducts.previewHowBuyersWill')}
                 </div>
-                <ProductPreview form={form} categoryLabel={categoryLabel} unitLabel={unitLabel} supplierName={supplierName} isAr={isAr} nf={nf} />
+                <ProductPreview form={form} category={category} supplierName={supplierName} isAr={isAr} templates={templates} categories={allCategories || categories} />
                 <p className="text-[11px] text-slate-400 leading-relaxed">
                   {t('supplierProducts.thePreviewApproximatesThe')}
                 </p>

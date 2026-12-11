@@ -31,3 +31,21 @@ export function specRowsOf(product, templates, categories, isAr, max = Infinity)
   }
   return rows
 }
+
+/**
+ * A product name built from the filled template values, e.g. "Fabric Cotton 180": the sector's item noun first, then each value
+ * in template order (select values as option labels). Returns '' when no value is filled, so nothing is suggested from the noun alone.
+ */
+export function suggestProductName(fields, values, isAr, itemNoun) {
+  const parts = []
+  for (const f of fields || []) {
+    const raw = values?.[f.key]
+    if (raw === undefined || raw === null || String(raw).trim() === '') continue
+    if (f.type === 'unit') continue
+    const option = (f.options || []).find((o) => o.value === raw)
+    const text = option ? labelOf(option, isAr) : String(raw).trim()
+    if (text) parts.push(text)
+  }
+  if (!parts.length) return ''
+  return [itemNoun, ...parts].filter(Boolean).join(' ').trim()
+}
