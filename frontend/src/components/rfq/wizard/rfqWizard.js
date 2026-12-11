@@ -160,8 +160,8 @@ export function validate(state, template, closed) {
 
 export function materialNameOf(item, template, isAr, t, fallback = '') {
   const parts = []
-  specFieldsOf(template).forEach((f) => {
-    if (!['fabricType', 'material'].includes(f.key)) return
+  // The item name is built from the first two descriptive fields (choice or text) of the sector template.
+  specFieldsOf(template).filter((f) => f.type === 'select' || f.type === 'text').slice(0, 2).forEach((f) => {
     const v = effectiveValue(item, f)
     if (v && v !== UNSURE) parts.push(displayValue(f, item, isAr, t))
   })
@@ -204,7 +204,7 @@ export function buildPayload(state, { template, closed, isAr, t, units, sectorCa
   const items = (closed ? state.items.slice(0, 1) : state.items).map((item) => ({
     categoryId: item.categoryId || sectorCategoryId,
     materialId: item.materialId || undefined,
-    materialName: closed ? state.description.trim().slice(0, 200) : materialNameOf(item, template, isAr, t, fallbackName || t('wiz.fabricFallback')),
+    materialName: closed ? state.description.trim().slice(0, 200) : materialNameOf(item, template, isAr, t, fallbackName || t('wiz.itemFallback')),
     // free description of a closed-sector request (no template to carry it) goes to the optional specifications text
     specifications: closed ? `${state.description.trim()}\n${t('wiz.unitLine', { unit: unitLabel(item, template, isAr, t) })}` : undefined,
     quantity: Number(item.quantity),

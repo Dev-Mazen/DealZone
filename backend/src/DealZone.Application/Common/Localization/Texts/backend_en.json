@@ -206,6 +206,10 @@
   "notif.sectorOpened.supplier.message": "The sector you were waiting for is open on DealZone. Your listed products are now visible in the marketplace, and verified suppliers receive matching RFQs.",
   "notif.sectorOpened.buyer.title": "The {sector} sector is now open",
   "notif.sectorOpened.buyer.message": "The sector you were waiting for is open on DealZone. You can now send a request for quotation and receive offers from verified suppliers.",
+  "notif.sectorOpened.supplier.unverified.title": "The {sector} sector is now open: complete your verification",
+  "notif.sectorOpened.supplier.unverified.message": "The sector you were waiting for is open on DealZone. Complete your company verification so your products appear in the marketplace and you receive matching requests.",
+  "notif.sectorOpened.buyer.unverified.title": "The {sector} sector is now open: complete your verification",
+  "notif.sectorOpened.buyer.unverified.message": "The sector you were waiting for is open on DealZone. Complete your company verification so you can send requests for quotation.",
   "notif.sectorOpened.rfq.title": "{sector} is open: do you still need request {number}?",
   "notif.sectorOpened.rfq.message": "Your request {number} was saved while the sector was closed. Open it and confirm that you still need it, and we will send it to the verified suppliers."
 }

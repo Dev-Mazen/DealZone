@@ -871,15 +871,16 @@ public class CatalogService : ICatalogService
                     p.Material.Code.ToLower().Contains(search))));
         }
 
-        // Spec filters (fabric material, GSM range) read the template values; products with no values never match.
-        if (!string.IsNullOrWhiteSpace(filter.SpecMaterial) || filter.GsmMin.HasValue || filter.GsmMax.HasValue)
+        // Spec filters (any template key) read the stored template values; products with no values never match.
+        var specCriteria = filter.AllSpecCriteria();
+        if (specCriteria.Count > 0)
         {
             var candidates = await query
                 .Where(p => p.SpecValuesJson != null)
                 .Select(p => new { p.Id, p.SpecValuesJson })
                 .ToListAsync(cancellationToken);
             var matchingIds = candidates
-                .Where(c => SpecTemplates.MatchesFilter(c.SpecValuesJson, filter.SpecMaterial, filter.GsmMin, filter.GsmMax))
+                .Where(c => SpecTemplates.MatchesFilter(c.SpecValuesJson, specCriteria))
                 .Select(c => c.Id)
                 .ToList();
             query = query.Where(p => matchingIds.Contains(p.Id));
@@ -1031,6 +1032,8 @@ public class CatalogService : ICatalogService
         {
             throw new NotFoundException($"Active category {categoryId} was not found.");
         }
+
+        await SectorGate.EnsureInCompanySectorAsync(_context, company.SectorId, [category.Id], cancellationToken);
 
         var rootCategoryCode = category.ParentCategory?.Code ?? category.Code;
         var allowedMarketplaceCodes = GetAllowedMarketplaceCodes();

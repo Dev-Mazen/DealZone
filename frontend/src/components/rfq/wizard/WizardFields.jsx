@@ -1,4 +1,5 @@
-import { Check, Grid3x3, Layers, Package, Shirt, Scissors } from 'lucide-react'
+import { Check, Grid3x3, Layers, Package, Scissors } from 'lucide-react'
+import SectorIcon from '../../sector/SectorIcon'
 import { useTranslation } from '../../../hooks/useTranslation'
 import {
   COLOUR_SWATCHES, NUMBER_PRESETS, OTHER, UNSURE, isOtherChosen, unitFieldOf, FALLBACK_UNITS,
@@ -76,14 +77,11 @@ export function FieldShell({ label, required, hint, error, errorId, children }) 
 
 /* ------------------------------ sector cards ------------------------------ */
 
-const SECTOR_ICONS = { TEXTILES: Shirt, METALS: Layers }
-
 export function SectorCards({ sectors, value, onChange }) {
   const { t } = useTranslation()
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label={t('wiz.step1.sector')}>
       {sectors.map((s) => {
-        const Icon = SECTOR_ICONS[s.code] || Package
         const selected = value === s.id
         return (
           <button
@@ -97,7 +95,7 @@ export function SectorCards({ sectors, value, onChange }) {
             }`}
           >
             <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${s.isOpen ? 'bg-[#1266D6] text-white' : 'bg-[#E2E8F0] text-[#64748B]'}`}>
-              <Icon size={22} aria-hidden="true" />
+              <SectorIcon icon={s.icon} size={22} aria-hidden="true" />
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-[#06245B] text-sm sm:text-base">{s.name}</span>

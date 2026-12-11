@@ -590,6 +590,12 @@ public class OfferService : IOfferService
             throw new ConflictException($"Cannot accept offer in '{offer.Status}' status. Only Submitted or UnderReview offers can be accepted.");
         }
 
+        // Sector gate: a NEW deal cannot start in a closed sector. Deals already confirmed are never touched by the gate.
+        var rfqCategoryIds = await _context.RfqItems.Where(i => i.RfqId == rfq.Id).Select(i => i.CategoryId).ToListAsync(cancellationToken);
+        if (rfq.TargetCategoryId.HasValue) rfqCategoryIds.Add(rfq.TargetCategoryId.Value);
+        if (SectorGate.IsRfqInClosedSector(rfqCategoryIds, await SectorGate.ClosedCategoryIdsAsync(_context, cancellationToken)))
+            throw new ConflictException("This sector is closed, so a new deal cannot be started.").WithCode(ErrorCodes.SectorClosed);
+
         if (offer.ValidityDateUtc <= now)
         {
             offer.Status = OfferStatus.Expired;

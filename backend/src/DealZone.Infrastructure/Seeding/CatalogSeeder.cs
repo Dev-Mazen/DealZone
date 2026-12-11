@@ -129,6 +129,8 @@ public static class CatalogSeeder
             // Spec template drafts are seeded once; an admin-edited template is never overwritten.
             category.SpecTemplateJson ??= DealZone.Infrastructure.Services.SpecTemplates.DefaultFor(category.Code);
             category.SpecTemplateJson = DealZone.Infrastructure.Services.SpecTemplates.RelaxLegacy(category.Code, category.SpecTemplateJson);
+            // Adds only the sector wording and the filterable flags; field keys, options and required flags are never changed.
+            category.SpecTemplateJson = DealZone.Infrastructure.Services.SpecTemplates.Enrich(category.Code, category.SpecTemplateJson);
         }
 
         await context.SaveChangesAsync();

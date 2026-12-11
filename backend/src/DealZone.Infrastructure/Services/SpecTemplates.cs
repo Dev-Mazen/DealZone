@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using DealZone.Application.Catalog.DTOs;
 using DealZone.Application.Common.Exceptions;
 using DealZone.Application.Rfqs.DTOs;
 using DealZone.Domain.Exceptions;
@@ -26,14 +27,31 @@ internal static class SpecTemplates
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static IReadOnlyList<SpecField> Parse(string? json)
+    /// <summary>Stored shape since sector wording was added. The older shape is a bare array of fields; both are read.</summary>
+    private sealed record StoredTemplate(SectorWording? Wording, List<SpecField>? Fields);
+
+    private static StoredTemplate? ReadStored(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json)) return [];
-        try { return JsonSerializer.Deserialize<List<SpecField>>(json, Json) ?? []; }
-        catch (JsonException) { return []; }
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            return json.TrimStart().StartsWith('[')
+                ? new StoredTemplate(null, JsonSerializer.Deserialize<List<SpecField>>(json, Json))
+                : JsonSerializer.Deserialize<StoredTemplate>(json, Json);
+        }
+        catch (JsonException) { return null; }
     }
 
+    public static IReadOnlyList<SpecField> Parse(string? json) => ReadStored(json)?.Fields ?? [];
+
+    public static SectorWording? ParseWording(string? json) => ReadStored(json)?.Wording;
+
+    /// <summary>Fields only, in the older bare-array shape.</summary>
     public static string Serialize(IEnumerable<SpecField> fields) => JsonSerializer.Serialize(fields, Json);
+
+    /// <summary>Fields plus optional wording, in the current stored shape.</summary>
+    public static string SerializeTemplate(SectorWording? wording, IEnumerable<SpecField> fields)
+        => JsonSerializer.Serialize(new StoredTemplate(wording, fields.ToList()), Json);
 
     public static Dictionary<string, string>? ParseValues(string? json)
     {
@@ -168,23 +186,26 @@ internal static class SpecTemplates
         return fields.Count == 0 ? null : Validate(fields, values);
     }
 
-    public const string MaterialKey = "material";
-    public const string GsmKey = "gsm";
-
-    /// <summary>The marketplace spec filters: fabric material (exact) and a GSM range. No filter set matches everything.</summary>
-    public static bool MatchesFilter(string? valuesJson, string? material, decimal? gsmMin, decimal? gsmMax)
+    /// <summary>
+    /// The marketplace spec filters on any template key: an exact value (case-insensitive) and/or a number range.
+    /// Every criterion must match; a product without the key never matches it. No criteria matches everything.
+    /// </summary>
+    public static bool MatchesFilter(string? valuesJson, IEnumerable<SpecFilterCriterion> criteria)
     {
         var values = ParseValues(valuesJson);
         if (values is null) return false;
-        if (!string.IsNullOrWhiteSpace(material) &&
-            !(values.TryGetValue(MaterialKey, out var m) && string.Equals(m, material.Trim(), StringComparison.OrdinalIgnoreCase)))
-            return false;
-        if (gsmMin.HasValue || gsmMax.HasValue)
+        foreach (var c in criteria)
         {
-            if (!values.TryGetValue(GsmKey, out var g) ||
-                !decimal.TryParse(g, NumberStyles.Number, CultureInfo.InvariantCulture, out var gsm)) return false;
-            if (gsmMin.HasValue && gsm < gsmMin.Value) return false;
-            if (gsmMax.HasValue && gsm > gsmMax.Value) return false;
+            var hasValue = !string.IsNullOrWhiteSpace(c.Value);
+            if (!hasValue && !c.Min.HasValue && !c.Max.HasValue) continue;
+            if (!values.TryGetValue(c.Key, out var stored)) return false;
+            if (hasValue && !string.Equals(stored, c.Value!.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+            if (c.Min.HasValue || c.Max.HasValue)
+            {
+                if (!decimal.TryParse(stored, NumberStyles.Number, CultureInfo.InvariantCulture, out var n)) return false;
+                if (c.Min.HasValue && n < c.Min.Value) return false;
+                if (c.Max.HasValue && n > c.Max.Value) return false;
+            }
         }
         return true;
     }
@@ -264,7 +285,15 @@ internal static class SpecTemplates
     /// relaxed default; an admin-edited template is returned unchanged.
     /// </summary>
     public static string? RelaxLegacyTextiles(string? storedJson)
-        => storedJson == TextilesDefault(softRequired: true) ? TextilesDefault(softRequired: false) : storedJson;
+        => IsUntouched(storedJson, TextilesDefault(softRequired: true)) ? DefaultFor("TEXTILES") : storedJson;
+
+    /// <summary>
+    /// True when the stored fields are exactly the earlier draft (key, type, required, labels, options),
+    /// whatever the stored shape or the filterable / wording additions.
+    /// </summary>
+    private static bool IsUntouched(string? storedJson, string earlierDraftJson)
+        => storedJson != null &&
+           Serialize(Parse(storedJson).Select(f => f with { Filterable = false })) == Serialize(Parse(earlierDraftJson));
 
     /// <summary>
     /// Metals and Food (round two): a waiting buyer should not be stopped by a long form, so only the main identifier
@@ -294,18 +323,65 @@ internal static class SpecTemplates
     public static string? RelaxLegacy(string sectorCode, string? storedJson) => sectorCode.ToUpperInvariant() switch
     {
         "TEXTILES" => RelaxLegacyTextiles(storedJson),
-        "METALS" => storedJson == MetalsDefault(softRequired: true) ? MetalsDefault(softRequired: false) : storedJson,
-        "FOOD" => storedJson == FoodDefault(softRequired: true) ? FoodDefault(softRequired: false) : storedJson,
+        "METALS" => IsUntouched(storedJson, MetalsDefault(softRequired: true)) ? DefaultFor("METALS") : storedJson,
+        "FOOD" => IsUntouched(storedJson, FoodDefault(softRequired: true)) ? DefaultFor("FOOD") : storedJson,
         _ => storedJson,
     };
 
-    public static string? DefaultFor(string sectorCode) => sectorCode.ToUpperInvariant() switch
+    /// <summary>The seeded template of a sector: fields (some marked filterable) plus the sector wording.</summary>
+    public static string? DefaultFor(string sectorCode)
     {
-        "TEXTILES" => TextilesDefault(softRequired: false),
-        "METALS" => MetalsDefault(softRequired: false),
-        "FOOD" => FoodDefault(softRequired: false),
+        var code = sectorCode.ToUpperInvariant();
+        var fields = code switch
+        {
+            "TEXTILES" => Parse(TextilesDefault(softRequired: false)),
+            "METALS" => Parse(MetalsDefault(softRequired: false)),
+            "FOOD" => Parse(FoodDefault(softRequired: false)),
+            _ => null
+        };
+        if (fields is null) return null;
+        var filterable = FilterableKeysFor(code);
+        return SerializeTemplate(WordingFor(code), fields.Select(f => f with { Filterable = filterable.Contains(f.Key) }));
+    }
+
+    /// <summary>Which seeded fields the marketplace can filter by (select fields become chips, number fields a range).</summary>
+    private static HashSet<string> FilterableKeysFor(string code) => code switch
+    {
+        "TEXTILES" => ["material", "gsm"],
+        "METALS" => ["form", "size"],
+        "FOOD" => ["packaging"],
+        _ => []
+    };
+
+    private static SectorWording? WordingFor(string code) => code switch
+    {
+        "TEXTILES" => new("قماش", "fabric", "قماش جيرسيه قطن", "Cotton jersey fabric",
+            "الخامة، الوزن، العرض، اللون", "Material, weight, width, colour", "shirt"),
+        "METALS" => new("خامة", "material", "حديد تسليح", "Rebar",
+            "الدرجة، الأبعاد، المطابقة للمواصفة", "Grade, dimensions, conformity", "layers"),
+        "FOOD" => new("منتج", "product", "دقيق قمح", "Wheat flour",
+            "المواصفة، التعبئة، مدة الصلاحية", "Specification, packaging, shelf life", "wheat"),
         _ => null
     };
+
+    /// <summary>
+    /// Brings an already stored template up to date without touching what is there: fields keep their key, type,
+    /// options and required flag (stored product and RFQ values depend on them). Only the sector wording and the
+    /// filterable flag are filled in when missing. An unknown sector, or a template that cannot be read, is returned unchanged.
+    /// </summary>
+    public static string? Enrich(string sectorCode, string? storedJson)
+    {
+        var code = sectorCode.ToUpperInvariant();
+        var fields = Parse(storedJson);
+        if (fields.Count == 0) return storedJson;
+        var wording = ParseWording(storedJson) ?? WordingFor(code);
+        var filterable = FilterableKeysFor(code);
+        var enriched = fields.Select(f => f.Filterable || !filterable.Contains(f.Key) ? f : f with { Filterable = true }).ToList();
+        // Nothing to add (e.g. a sector created by the admin with no seeded wording): keep the stored text exactly as it is.
+        if (wording is null && enriched.SequenceEqual(fields)) return storedJson;
+        var result = SerializeTemplate(wording, enriched);
+        return result == storedJson ? storedJson : result;
+    }
 }
 
 /// <summary>Reads templates for the public form (open sectors only) and the admin (all sectors).</summary>
@@ -322,7 +398,7 @@ public class SectorSpecTemplateService : ISectorSpecTemplateService
             .Select(c => new { c.Id, c.Code, c.IsOpen, c.SpecTemplateJson })
             .ToListAsync(cancellationToken);
         return roots
-            .Select(c => new SectorSpecTemplate(c.Id, c.Code, c.IsOpen, SpecTemplates.Parse(c.SpecTemplateJson)))
+            .Select(c => new SectorSpecTemplate(c.Id, c.Code, c.IsOpen, SpecTemplates.Parse(c.SpecTemplateJson), SpecTemplates.ParseWording(c.SpecTemplateJson)))
             .Where(t => t.Fields.Count > 0)
             .ToList();
     }

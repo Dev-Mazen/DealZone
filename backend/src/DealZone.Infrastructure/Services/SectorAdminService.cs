@@ -326,7 +326,14 @@ public class SectorAdminService : ISectorAdminService
                     await SafeNotifyAsync(company.Id, new LocalizedText("notif.sectorOpened.rfq", new Dictionary<string, string>(args) { ["number"] = rfq.RfqNumber }),
                         "Rfq", rfq.Id, $"sector-open-rfq:{rfq.Id}", ct);
                 }
-                if (mine.Count == 0 && !told.Contains(company.Id))
+                var unverified = company.VerificationStatus != CompanyVerificationStatus.Approved;
+                if (unverified && !told.Contains(company.Id))
+                {
+                    // The sector opened but this company cannot trade yet: tell it to finish verification (link: /onboarding/verification).
+                    var key = company.CompanyType == CompanyType.Supplier ? "notif.sectorOpened.supplier.unverified" : "notif.sectorOpened.buyer.unverified";
+                    await SafeNotifyAsync(company.Id, new LocalizedText(key, args), "SectorVerification", sector.Id, $"sector-open:{sector.Id}", ct);
+                }
+                else if (!unverified && mine.Count == 0 && !told.Contains(company.Id))
                 {
                     var key = company.CompanyType == CompanyType.Supplier ? "notif.sectorOpened.supplier" : "notif.sectorOpened.buyer";
                     await SafeNotifyAsync(company.Id, new LocalizedText(key, args), "Sector", sector.Id, $"sector-open:{sector.Id}", ct);

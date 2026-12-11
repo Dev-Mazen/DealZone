@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useSectors } from '../../hooks/useSectors'
 import Logo from '../../components/common/Logo'
 import Footer from '../../components/layout/Footer'
 import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
@@ -76,13 +77,9 @@ export default function AboutPage() {
     },
   ]
 
-  // Sector availability. Only textiles is open now; other sectors open from the
-  // admin panel when their KPI gate is met (no dates are promised).
-  const sectors = [
-    { label: t('about.textiles'), open: true },
-    { label: t('about.metals'), open: false },
-    { label: t('about.foodIndustryInputs'), open: false },
-  ]
+  // Sector availability comes from the sector table: the admin opens a sector and this list follows, with no code change.
+  const { sectors: sectorRows } = useSectors()
+  const sectors = sectorRows.map((sec) => ({ id: sec.id, label: sec.name, open: sec.isOpen }))
 
   return (
     <div className="min-h-screen bg-[#F4F7FB] selection:bg-[#00D9F5]/20 selection:text-[#06245B]">
@@ -381,7 +378,7 @@ export default function AboutPage() {
                 {t('admin.sectors.nav')}
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#06245B] tracking-tight mb-4">
-                {t('about.weServe3Sectors')}
+                {t('about.sectorsHeading')}
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
                 {t('about.rfqsBuiltOnThe')}
@@ -406,7 +403,7 @@ export default function AboutPage() {
               <div className="space-y-3">
                 {sectors.map((sector) => (
                   <div
-                    key={sector.label}
+                    key={sector.id}
                     className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-slate-200/80"
                   >
                     <span className="text-sm font-bold text-[#06245B]">{sector.label}</span>

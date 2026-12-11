@@ -110,6 +110,11 @@ public class RfqService : IRfqService
             }
         }
 
+        await SectorGate.EnsureInCompanySectorAsync(
+            _context, buyerCompany.SectorId,
+            (request.Items ?? []).Select(i => i.CategoryId).Concat(request.TargetCategoryId.HasValue ? [request.TargetCategoryId.Value] : []),
+            cancellationToken);
+
         var rfqNumber = await _rfqNumberGenerator.NextRfqNumberAsync(now, cancellationToken);
 
         // Demand test: remember that this RFQ was submitted while its sector was closed.
@@ -205,6 +210,11 @@ public class RfqService : IRfqService
                 nameof(request.RequiredDeliveryDateUtc),
                 "Required delivery date must be on or after the closing date.").WithCode(ErrorCodes.RfqDeliveryBeforeClosing);
         }
+
+        await SectorGate.EnsureInCompanySectorAsync(
+            _context, buyerCompany.SectorId,
+            (request.Items ?? []).Select(i => i.CategoryId).Concat(request.TargetCategoryId.HasValue ? [request.TargetCategoryId.Value] : []),
+            cancellationToken);
 
         rfq.Title = request.Title.Trim();
         rfq.Description = request.Description?.Trim();

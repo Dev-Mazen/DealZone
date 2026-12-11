@@ -285,9 +285,27 @@ public record CatalogProductFilter(
     string? Q = null,
     string? SpecMaterial = null,
     decimal? GsmMin = null,
-    decimal? GsmMax = null)
+    decimal? GsmMax = null,
+    IReadOnlyList<SpecFilterCriterion>? Spec = null)
 {
     public string? EffectiveSearchTerm => !string.IsNullOrWhiteSpace(SearchTerm) ? SearchTerm : Q;
+
+    /// <summary>
+    /// Every spec criterion: the generic ones (query keys spec.&lt;key&gt;, spec.&lt;key&gt;.min, spec.&lt;key&gt;.max)
+    /// plus the older specMaterial / gsmMin / gsmMax aliases, so existing links keep working.
+    /// </summary>
+    public IReadOnlyList<SpecFilterCriterion> AllSpecCriteria()
+    {
+        var list = new List<SpecFilterCriterion>(Spec ?? []);
+        if (!string.IsNullOrWhiteSpace(SpecMaterial))
+            list.Add(new SpecFilterCriterion("material", SpecMaterial.Trim()));
+        if (GsmMin.HasValue || GsmMax.HasValue)
+            list.Add(new SpecFilterCriterion("gsm", null, GsmMin, GsmMax));
+        return list;
+    }
 }
+
+/// <summary>One marketplace spec criterion on a template key: an exact value (select/text) or a number range.</summary>
+public record SpecFilterCriterion(string Key, string? Value = null, decimal? Min = null, decimal? Max = null);
 
 

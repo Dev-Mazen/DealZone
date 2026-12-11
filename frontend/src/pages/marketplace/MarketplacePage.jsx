@@ -1,4 +1,4 @@
-import SpecFilters, { filterFieldsOf } from '../../components/catalog/SpecFilters'
+import SpecFilters, { filterFieldsOf, migrateLegacySpecParams, specValuesOf } from '../../components/catalog/SpecFilters'
 import { useState, useMemo, useEffect, useCallback, memo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
@@ -268,7 +268,12 @@ export default function MarketplacePage() {
   const categoryId = params.get('cat') || undefined
   const pricingParam = params.get('pricing')
   const pricing = PRICING_FILTERS.includes(pricingParam) ? pricingParam : 'ALL'
-  const specFilter = { material: params.get('material') || '', gsmMin: params.get('gsmMin') || '', gsmMax: params.get('gsmMax') || '' }
+  // Spec filters live in the URL as spec.<key>, spec.<key>.min, spec.<key>.max (older links used material / gsmMin / gsmMax)
+  const specFilter = useMemo(() => {
+    const legacy = migrateLegacySpecParams(params)
+    return specValuesOf(legacy || params)
+  }, [params])
+  const specFilterKey = JSON.stringify(specFilter)
 
   const updateParams = useCallback(
     (patch) => {
@@ -284,16 +289,40 @@ export default function MarketplacePage() {
     [setParams]
   )
 
+  // Choosing another category clears the spec filters (they belong to the previous sector's template)
+  const chooseCategory = useCallback(
+    (id) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          Array.from(next.keys()).filter((k) => k.startsWith('spec.')).forEach((k) => next.delete(k))
+          if (id) next.set('cat', id)
+          else next.delete('cat')
+          return next
+        },
+        { replace: true }
+      )
+    },
+    [setParams]
+  )
+
   const [searchInput, setSearchInput] = useState(params.get('q') || '')
   const debouncedSearch = useDebounced(searchInput.trim())
   useEffect(() => {
     updateParams({ q: debouncedSearch })
   }, [debouncedSearch, updateParams])
 
+  // Older links (material / gsmMin / gsmMax) are rewritten to the generic spec.* names once
+  useEffect(() => {
+    const migrated = migrateLegacySpecParams(params)
+    if (migrated) setParams(migrated, { replace: true })
+  }, [params, setParams])
+  // (declared after the search effect on purpose: both write the URL, and this one must win on the first render)
+
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP)
   useEffect(() => {
     setVisibleCount(PAGE_STEP)
-  }, [categoryId, pricing, debouncedSearch, specFilter.material, specFilter.gsmMin, specFilter.gsmMax])
+  }, [categoryId, pricing, debouncedSearch, specFilterKey])
 
   const [purchasingProduct, setPurchasingProduct] = useState(null)
   const [negotiatingProduct, setNegotiatingProduct] = useState(null)
@@ -320,7 +349,14 @@ export default function MarketplacePage() {
     queryFn: () => catalogService.getSectorTemplates(),
     staleTime: 5 * 60_000,
   })
-  const specFields = useMemo(() => filterFieldsOf(sectorTemplates), [sectorTemplates])
+  // The sector of the chosen category (a sector is a root category); its template drives the filters.
+  const selectedSectorId = useMemo(() => {
+    const byId = new Map((apiCategories || []).map((c) => [c.id, c]))
+    let cur = byId.get(categoryId)
+    for (let i = 0; cur?.parentCategoryId && i < 32; i++) cur = byId.get(cur.parentCategoryId)
+    return cur?.id
+  }, [apiCategories, categoryId])
+  const specFields = useMemo(() => filterFieldsOf(sectorTemplates, selectedSectorId), [sectorTemplates, selectedSectorId])
   const closedSector = (apiCategories || []).find((c) => c.id === categoryId && c.isOpen === false)
   const categories = useMemo(
     () =>
@@ -343,9 +379,7 @@ export default function MarketplacePage() {
       catalogService.getProducts({
         categoryId,
         searchTerm: debouncedSearch || undefined,
-        specMaterial: specFilter.material || undefined,
-        gsmMin: specFilter.gsmMin || undefined,
-        gsmMax: specFilter.gsmMax || undefined,
+        ...specFilter,
         pageNumber: 1,
         pageSize: FETCH_SIZE,
       }),
@@ -380,7 +414,7 @@ export default function MarketplacePage() {
     setSearchInput('')
     setParams({}, { replace: true })
   }
-  const hasActiveFilters = !!(categoryId || debouncedSearch || pricing !== 'ALL' || specFilter.material || specFilter.gsmMin || specFilter.gsmMax)
+  const hasActiveFilters = !!(categoryId || debouncedSearch || pricing !== 'ALL' || Object.keys(specFilter).length > 0)
 
   const categoryOptions = [
     { id: undefined, label: t('marketplace.allCategories') },
@@ -496,7 +530,7 @@ export default function MarketplacePage() {
               <FilterPill
                 key={opt.id ?? 'all'}
                 active={categoryId === opt.id}
-                onClick={() => updateParams({ cat: opt.id })}
+                onClick={() => chooseCategory(opt.id)}
                 activeClass="bg-[#06245B] text-white"
               >
                 {opt.label}{opt.closed && <ComingSoonBadge className="ms-1.5" />}
@@ -519,7 +553,7 @@ export default function MarketplacePage() {
                   <li key={opt.id ?? 'all'}>
                     <button
                       type="button"
-                      onClick={() => updateParams({ cat: opt.id })}
+                      onClick={() => chooseCategory(opt.id)}
                       aria-current={selected ? 'true' : undefined}
                       className={`w-full text-start px-3.5 py-2.5 rounded-2xl transition-colors font-semibold ${
                         selected

@@ -140,6 +140,7 @@ public sealed class EmailOutboxEnqueuer : IEmailOutboxEnqueuer
                 var rfqId = await _context.Offers.AsNoTracking().Where(o => o.Id == id).Select(o => (Guid?)o.RfqId).FirstOrDefaultAsync(ct);
                 return rfqId.HasValue ? $"/rfqs/{rfqId}" : "/notifications";
             case "Sector": return "/dashboard";
+            case "SectorVerification": return "/onboarding/verification";
             default: return "/notifications";
         }
     }
