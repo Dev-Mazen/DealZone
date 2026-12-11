@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Package,
@@ -903,6 +903,15 @@ export default function SupplierProductsPage() {
       specValues: { ...(p.specValues || {}) },
     })
   const closeDrawer = () => setDrawer((d) => ({ ...d, open: false }))
+
+  // Link from the marketplace ("New product"): /catalog/my-products?new=1 opens the create form once.
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return
+    setSearchParams((prev) => { const n = new URLSearchParams(prev); n.delete('new'); return n }, { replace: true })
+    openCreate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
 
   const handleSaved = ({ editing, addAnother, form }) => {
     toast.success(editing ? t('supplierProducts.productUpdated') : t('supplierProducts.productPublishedToThe'))
