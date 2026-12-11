@@ -24,7 +24,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
             // Backfill with the same rule as SectorGate: a submitted (non-draft, non-deleted) RFQ that has categories
             // and none of them in an open sector was a closed-sector request. Rows are only flagged, never changed otherwise.
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
 ;WITH Tree AS (
     SELECT Id, Id AS RootId FROM MaterialCategories WHERE ParentCategoryId IS NULL
     UNION ALL

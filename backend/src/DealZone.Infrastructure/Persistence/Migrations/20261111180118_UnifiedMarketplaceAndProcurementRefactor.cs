@@ -244,7 +244,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                 table: "ProductNegotiations",
                 column: "SupplierCompanyId");
 
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 UPDATE cp
                 SET cp.CategoryId = m.CategoryId
                 FROM CatalogProducts cp

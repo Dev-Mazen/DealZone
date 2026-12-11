@@ -50,7 +50,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                 defaultValue: 0.14m);
 
             // Data repair for existing dev data before altering MaterialId to NOT NULL:
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 DECLARE @DefaultMaterialId uniqueidentifier = (SELECT TOP 1 Id FROM Materials WHERE Code = 'STEEL-REBAR-B500D');
                 IF @DefaultMaterialId IS NULL
                     SET @DefaultMaterialId = (SELECT TOP 1 Id FROM Materials);
@@ -79,7 +79,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
                 defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
 
             // Data repair: Populate UnitId with ton unit before adding foreign key constraint
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 DECLARE @DefaultUnitId uniqueidentifier = (SELECT TOP 1 Id FROM UnitsOfMeasure WHERE Code = 'ton');
                 IF @DefaultUnitId IS NULL
                     SET @DefaultUnitId = (SELECT TOP 1 Id FROM UnitsOfMeasure);

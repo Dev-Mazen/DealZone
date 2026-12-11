@@ -11,7 +11,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
                 IF OBJECT_ID(N'[FK_Deals_Bids_BidId]', 'F') IS NOT NULL ALTER TABLE [Deals] DROP CONSTRAINT [FK_Deals_Bids_BidId];
                 IF OBJECT_ID(N'[FK_Deals_Tenders_TenderId]', 'F') IS NOT NULL ALTER TABLE [Deals] DROP CONSTRAINT [FK_Deals_Tenders_TenderId];
                 IF OBJECT_ID(N'[FK_Tenders_Bids_AwardedBidId]', 'F') IS NOT NULL ALTER TABLE [Tenders] DROP CONSTRAINT [FK_Tenders_Bids_AwardedBidId];

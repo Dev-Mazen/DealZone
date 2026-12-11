@@ -111,8 +111,8 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             // Map the old free-text values to the new codes. The text columns are kept unchanged.
             // Same matching as GovernorateMatcher: code / English / Arabic / old spellings, ignoring case,
             // spaces, dashes and hamza/taa-marbuta/alef-maqsura variants. Unmatched values stay NULL (never guessed).
-            migrationBuilder.Sql(MapSql("Companies", "Governorate", "GovernorateCode"));
-            migrationBuilder.Sql(MapSql("Rfqs", "DeliveryGovernorate", "DeliveryGovernorateCode"));
+            migrationBuilder.SqlDeferred(MapSql("Companies", "Governorate", "GovernorateCode"));
+            migrationBuilder.SqlDeferred(MapSql("Rfqs", "DeliveryGovernorate", "DeliveryGovernorateCode"));
         }
 
         /// <inheritdoc />

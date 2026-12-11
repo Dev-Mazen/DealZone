@@ -31,6 +31,7 @@ Do the steps in order. Never paste a secret value into this file, a commit or a 
    ```
 
    It covers all 50 migrations and applies only the ones not yet recorded in `__EFMigrationsHistory`.
+   EF writes the file with a UTF-8 BOM. If you paste it into a web query tool, remove the first invisible character, or you get "Incorrect syntax near ''" on line 1. In SSMS, open the file instead of pasting. With sqlcmd, pass `-I` (QUOTED_IDENTIFIER ON).
 3. Data migrations inside it:
    - **`NormalizeStoredMobiles`**: on an **existing** database, it needs Youssef's approval and a backup first (`docs/reports/PHONE_NORMALIZATION_P02.md`). On a new, empty database it does nothing.
    - `UnifyOrderStatuses`: see `docs/DECISIONS_P1A.md`.

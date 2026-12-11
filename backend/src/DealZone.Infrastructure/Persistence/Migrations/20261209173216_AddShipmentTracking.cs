@@ -151,7 +151,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             // Old status (ShipmentStatus) -> normalized TrackingStatus. Old columns and data stay untouched.
             // 0 Pending, 1 Assigned -> Preparing(0); 2 PickedUp, 3 InTransit -> InTransit(2); 4 OutForDelivery -> 1;
             // 5 Delivered -> 4; 6 Failed -> 5; 7 Cancelled (no clear counterpart) -> Legacy(99).
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
 UPDATE [Shipments] SET
     [TrackingStatus] = CASE [Status]
         WHEN 0 THEN 0 WHEN 1 THEN 0

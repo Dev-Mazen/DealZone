@@ -140,7 +140,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             // Derived from existing state, not a guess: every company approved before this migration was approved
             // under the documents rule (commercial register + tax card), so it is level 1 (Documents).
             // Old decision rows keep Level = NULL (unknown at the time), they are not rewritten.
-            migrationBuilder.Sql("UPDATE [Companies] SET [VerificationLevel] = 1 WHERE [VerificationStatus] = 2;");
+            migrationBuilder.SqlDeferred("UPDATE [Companies] SET [VerificationLevel] = 1 WHERE [VerificationStatus] = 2;");
         }
 
         /// <inheritdoc />

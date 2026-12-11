@@ -19,7 +19,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
 
             // Target: only textiles is open now. Close every other root sector (admin can reopen them).
             // Rows, products and RFQs are untouched; only their visibility changes.
-            migrationBuilder.Sql(
+            migrationBuilder.SqlDeferred(
                 "UPDATE MaterialCategories SET IsOpen = 0 WHERE ParentCategoryId IS NULL AND Code <> 'TEXTILES'");
         }
 

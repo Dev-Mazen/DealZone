@@ -50,7 +50,7 @@ namespace DealZone.Infrastructure.Persistence.Migrations
             // Old: 0 AwaitingConfirmation, 1 Confirmed, 2 InProgress, 3 Disputed, 4 Completed, 5 Cancelled.
             // InProgress has no clear counterpart (no deposit receipt record existed), so it becomes Legacy (99).
             // The original value is kept in LegacyStatusCode so Down() restores it exactly.
-            migrationBuilder.Sql(@"
+            migrationBuilder.SqlDeferred(@"
 UPDATE Deals SET LegacyStatusCode = Status WHERE Status BETWEEN 0 AND 5;
 UPDATE Deals SET Status = CASE Status
     WHEN 0 THEN 30 WHEN 1 THEN 30 WHEN 2 THEN 99 WHEN 3 THEN 80 WHEN 4 THEN 60 WHEN 5 THEN 90 END
