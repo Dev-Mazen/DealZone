@@ -20,4 +20,12 @@ describe.each([['ar', 'الصورة هتتضاف قريباً'], ['en', 'Photo c
     render(<SiteImage />)
     expect(screen.getByRole('img', { name: placeholder })).toBeInTheDocument()
   })
+
+  it.each(['mockup-quotes', 'mockup-po', 'mockup-flow'])('renders the %s mockup with translated text', (name) => {
+    render(<SiteImage name={name} alt="m" />)
+    expect(screen.getByRole('img', { name: 'm' })).toBeInTheDocument()
+    expect(screen.getByTestId(name)).toBeInTheDocument()
+    // no raw i18n key may leak into the page
+    expect(document.body.textContent).not.toMatch(/mockup\./)
+  })
 })

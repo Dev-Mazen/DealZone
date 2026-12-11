@@ -609,6 +609,18 @@
   100% { background-position: 200% 0; }
 }
 
+@keyframes dzFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+
+.animate-dz-float { animation: dzFloat 6s ease-in-out infinite; }
+.animate-dz-float-slow { animation: dzFloat 8s ease-in-out infinite reverse; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dz-float, .animate-dz-float-slow { animation: none; }
+}
+
 .animate-fade-in    { animation: fadeIn 0.3s ease both; }
 .animate-slide-in   { animation: slideInRight 0.3s ease both; }
 

@@ -20,21 +20,19 @@
 | `industrial-5.jpeg` | Warehouse shelving and metal ingots (judged: warehouse imagery) |
 | `industrial-7.jpeg` | Was only used in the removed gallery strip |
 
-## Kept for now (converted to WebP), but better replaced
+## AI-generated placeholders in use (replace with real photos when available)
 
-| File | Where | Note |
+Generated on 2026-12-11, no text, logos or faces. WebP, 1248-1280px, 100-130 KB. Keys are in `SITE_IMAGES`.
+
+| File | Key | Where |
 |---|---|---|
-| `about-why-choose-us.webp` | Landing ("Why DealZone"), About hero | Metal machining workshop: replace with a textile workshop |
-| `rfqs-competitive-pricing.webp` | Landing step 1, About (buyers card) | Office with a laptop: OK; an RFQ/quote card screenshot would fit better |
+| `fabric-inspection.webp` | `workshop` | Landing "Why DealZone", About hero |
+| `gallery-fabrics.webp` | `fabrics` | Landing gallery |
+| `gallery-yarns.webp` | `yarns` | Landing gallery |
+| `gallery-workshops.webp` | `workshops` | Landing gallery |
+| `supplier-swatches.webp` | `suppliers` | About, suppliers card |
+| `rfqs-competitive-pricing.webp` | `rfq` | Landing step 1, About buyers card (office with a laptop: an RFQ/quote screenshot would fit better) |
 
-## Placeholders waiting for a photo
+Landing steps 2 and 3 and the About "how it works" image use coded mockups (`components/public/MockupCards.jsx`, AR/EN, labelled "illustrative example", sample figures only).
 
-| Place | Suggested photo |
-|---|---|
-| Landing, "how it works" step 2 (quotes) | Quote comparison card on a phone |
-| Landing, "how it works" step 3 (purchase order) | Purchase order PDF / both parties confirming |
-| Landing gallery: Fabrics | Fabric rolls |
-| Landing gallery: Yarns | Yarn cones |
-| Landing gallery: Workshops | A garment workshop in Egypt |
-| About, "how it works" image | RFQ → quotes → PO cards |
-| About, suppliers card | A supplier's fabric stock (not a warehouse) |
+The old `about-why-choose-us.webp` (metal machining workshop) was deleted.
