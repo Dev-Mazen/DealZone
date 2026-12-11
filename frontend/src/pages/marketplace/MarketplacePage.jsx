@@ -1,6 +1,6 @@
 import SpecFilters, { filterFieldsOf, migrateLegacySpecParams, specValuesOf } from '../../components/catalog/SpecFilters'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useInfiniteQuery, keepPreviousData } from '@tanstack/react-query'
 import { useFormat } from '../../hooks/useFormat'
 import {
@@ -16,16 +16,12 @@ import {
 import { catalogService } from '../../shared/api/services/catalogService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
-import { useAuthStore } from '../../store/authStore'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import EmptyState from '../../components/ui/EmptyState'
-import { useRequireVerified } from '../../hooks/useRequireVerified'
-import DirectPurchaseModal from '../../components/catalog/DirectPurchaseModal'
+import { useProductActions } from '../../hooks/useProductActions'
 import ProductCard, { getPricing } from '../../components/catalog/ProductCard'
 import { specRowsOf } from '../../components/catalog/productSpecs'
-import NegotiationOfferModal from '../../components/negotiations/NegotiationOfferModal'
-import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import ClosedSectorPanel, { ComingSoonBadge } from '../../components/sector/ClosedSectorPanel'
 
 export { getPricing }
@@ -121,9 +117,7 @@ function HowOrderingWorks({ className = '' }) {
 export default function MarketplacePage() {
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const navigate = useNavigate()
-  const user = useAuthStore((s) => s.user)
-  const { isBuyer, isSupplier, isSystemAdmin } = usePermissions()
+  const { isBuyer, isSupplier } = usePermissions()
 
   // الفلاتر في الرابط (Refresh / رجوع / مشاركة الرابط)
   const [params, setParams] = useSearchParams()
@@ -184,19 +178,9 @@ export default function MarketplacePage() {
 
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const [purchasingProduct, setPurchasingProduct] = useState(null)
-  const [negotiatingProduct, setNegotiatingProduct] = useState(null)
-
   const fmt = useFormat()
 
-  const { requireVerified } = useRequireVerified()
-  const handleBuy = useCallback((product) => { if (requireVerified()) setPurchasingProduct(product) }, [requireVerified])
-  const handleNegotiate = useCallback((product) => { if (requireVerified()) setNegotiatingProduct(product) }, [requireVerified])
-
-  // Buy / negotiate actions only when their feature flags are ON (the API enforces the same).
-  const { isEnabled } = useFeatureFlags()
-  const canBuy = isEnabled(FEATURES.DIRECT_PURCHASE)
-  const canNegotiate = isEnabled(FEATURES.PRODUCT_NEGOTIATION)
+  const { actionState, ownCompanyId, onBuy, onNegotiate, modals } = useProductActions()
 
   // القطاعات
   const { data: apiCategories } = useQuery({
@@ -251,16 +235,6 @@ export default function MarketplacePage() {
 
   const products = useMemo(() => (productsData?.pages || []).flatMap((pg) => pg.items || []), [productsData])
   const totalCount = productsData?.pages?.[0]?.totalCount ?? products.length
-
-  const actionState = !user
-    ? 'guest'
-    : isSystemAdmin
-      ? 'admin'
-      : isSupplier
-        ? 'supplier'
-        : isBuyer
-          ? 'buyer' // unverified buyers see the buttons too; clicking opens the verification prompt
-          : 'none'
 
   // Clear everything except the sort order
   const resetFilters = () => {
@@ -533,10 +507,10 @@ export default function MarketplacePage() {
                     product={product}
                     isAr={isAr}
                     actionState={actionState}
-                    ownCompanyId={user?.company?.id}
+                    ownCompanyId={ownCompanyId}
                     specRows={specRowsOf(product, sectorTemplates, apiCategories, isAr, SPEC_CHIPS_ON_CARD)}
-                    onNegotiate={canNegotiate ? handleNegotiate : undefined}
-                    onBuy={canBuy ? handleBuy : undefined}
+                    onNegotiate={onNegotiate}
+                    onBuy={onBuy}
                   />
                 ))}
               </div>
@@ -554,25 +528,7 @@ export default function MarketplacePage() {
         </section>
       </div>
 
-      <DirectPurchaseModal
-        isOpen={!!purchasingProduct}
-        onClose={() => setPurchasingProduct(null)}
-        product={purchasingProduct}
-        onSuccess={(dealId) => {
-          setPurchasingProduct(null)
-          navigate(dealId ? `/deals/${dealId}` : '/deals')
-        }}
-      />
-
-      <NegotiationOfferModal
-        isOpen={!!negotiatingProduct}
-        onClose={() => setNegotiatingProduct(null)}
-        product={negotiatingProduct}
-        onSuccess={(negId) => {
-          setNegotiatingProduct(null)
-          navigate(`/negotiations/${negId}`)
-        }}
-      />
+      {modals}
     </div>
   )
 }
