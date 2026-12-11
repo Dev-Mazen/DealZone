@@ -15,7 +15,12 @@ namespace DealZone.Infrastructure.Seeding;
 /// </summary>
 public static class CatalogSeeder
 {
-    public static async Task SeedAsync(IServiceProvider serviceProvider)
+    /// <param name="includeSamples">
+    /// false (Production): only the reference data the site needs to work, which is units of measure and the
+    /// three sectors with their spec templates. true (Development): also archives legacy categories and adds
+    /// sample materials and products. Sample products carry invented prices, so they must never reach production.
+    /// </param>
+    public static async Task SeedAsync(IServiceProvider serviceProvider, bool includeSamples = true)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<DealZoneDbContext>();
@@ -134,6 +139,12 @@ public static class CatalogSeeder
         }
 
         await context.SaveChangesAsync();
+
+        if (!includeSamples)
+        {
+            logger.LogInformation("CatalogSeeder: reference data (units, sectors, spec templates) ensured.");
+            return;
+        }
 
         // 3. Handle legacy unsupported categories safely (preserve referential integrity)
         var rebarCategory = await context.MaterialCategories.FirstOrDefaultAsync(c => c.Code == "REBAR");

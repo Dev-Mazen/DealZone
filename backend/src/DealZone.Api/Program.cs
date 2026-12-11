@@ -25,11 +25,13 @@ builder.Services.AddApiServices(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
-// Seed admin user, baseline catalog, and controlled demo data in Development
+// Every environment: promote AdminSettings:SeedAdminEmail (an already registered user) and ensure the
+// reference data (units, the three sectors, spec templates). Idempotent.
+// Development only: sample materials/products and demo data (invented values).
+await AdminUserSeeder.SeedAsync(app.Services);
+await CatalogSeeder.SeedAsync(app.Services, includeSamples: app.Environment.IsDevelopment());
 if (app.Environment.IsDevelopment())
 {
-    await AdminUserSeeder.SeedAsync(app.Services);
-    await CatalogSeeder.SeedAsync(app.Services);
     await DemoDataSeeder.SeedAsync(app.Services);
 }
 
