@@ -101,6 +101,21 @@ public class ProductSpecTests
     }
 
     [Fact]
+    public async Task Update_WithIsActiveTrue_RestoresAnArchivedProduct()
+    {
+        var cat = Catalog();
+        var created = await cat.CreateProductAsync(Req("قطن", Spec("cotton", "150"), _textiles.Id, _unit.Id));
+        await cat.DeleteProductAsync(created.Id);
+        Assert.DoesNotContain(created.Id, (await cat.GetProductsAsync(new CatalogProductFilter())).Items.Select(p => p.Id));
+
+        var restored = await cat.UpdateProductAsync(created.Id,
+            new("قطن", null, null, null, null, 1, 10m, "EGP", "m", 100m, 1m, 7, null, true, _unit.Id, null));
+
+        Assert.True(restored.IsActive);
+        Assert.Contains(created.Id, (await cat.GetProductsAsync(new CatalogProductFilter())).Items.Select(p => p.Id));
+    }
+
+    [Fact]
     public async Task Marketplace_FiltersByMaterial_AndGsmRange_AndSkipsProductsWithoutValues()
     {
         var cat = Catalog();

@@ -1194,6 +1194,8 @@ public class CatalogService : ICatalogService
             product.SpecValuesJson = await SpecTemplates.ValidateForProductAsync(_context, product.CategoryId, request.SpecValues, cancellationToken);
         product.ImageUrlsJson = await NormalizeImageUrlsAsync(request.ImageUrlsJson, product.SupplierCompanyId, cancellationToken);
         product.IsActive = request.IsActive;
+        // Restore: re-activating an archived product also un-archives it (archiving sets both flags).
+        if (request.IsActive) product.IsArchived = false;
 
         await _context.SaveChangesAsync(cancellationToken);
 
