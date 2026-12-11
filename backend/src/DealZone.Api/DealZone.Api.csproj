@@ -20,6 +20,27 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
   </ItemGroup>
 
+  <!-- Web Deploy: never delete uploaded files (receipts, verification documents, photos) or logs
+       on the server when publishing with "remove additional files". FileStorage:RootPath is
+       relative to the site folder unless set to an absolute path. -->
+  <ItemGroup>
+    <MsDeploySkipRules Include="KeepPrivateStorageDir">
+      <SkipAction>Delete</SkipAction>
+      <ObjectName>dirPath</ObjectName>
+      <AbsolutePath>private-storage</AbsolutePath>
+    </MsDeploySkipRules>
+    <MsDeploySkipRules Include="KeepPrivateStorageFiles">
+      <SkipAction>Delete</SkipAction>
+      <ObjectName>filePath</ObjectName>
+      <AbsolutePath>private-storage\\.*</AbsolutePath>
+    </MsDeploySkipRules>
+    <MsDeploySkipRules Include="KeepLogs">
+      <SkipAction>Delete</SkipAction>
+      <ObjectName>dirPath</ObjectName>
+      <AbsolutePath>logs</AbsolutePath>
+    </MsDeploySkipRules>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\DealZone.Application\DealZone.Application.csproj" />
     <ProjectReference Include="..\DealZone.Infrastructure\DealZone.Infrastructure.csproj" />
