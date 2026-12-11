@@ -27,9 +27,9 @@ Generated on 2026-12-11, no text, logos or faces. WebP, 1248-1280px, 100-130 KB.
 | File | Key | Where |
 |---|---|---|
 | `fabric-inspection.webp` | `workshop` | Landing "Why DealZone", About hero |
-| `gallery-fabrics.webp` | `fabrics` | Landing gallery |
+| `gallery-fabrics.webp` | `fabrics` | Landing gallery, sign-up page brand panel |
 | `gallery-yarns.webp` | `yarns` | Landing gallery |
-| `gallery-workshops.webp` | `workshops` | Landing gallery |
+| `gallery-workshops.webp` | `workshops` | Landing gallery, About "how it works" (behind the flow steps in `MockupCards.jsx`) |
 | `supplier-swatches.webp` | `suppliers` | About, suppliers card |
 | `rfqs-competitive-pricing.webp` | `rfq` | Landing step 1, About buyers card (office with a laptop: an RFQ/quote screenshot would fit better) |
 
