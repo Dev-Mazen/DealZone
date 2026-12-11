@@ -7,6 +7,11 @@ import { useUIStore } from '../../store/uiStore'
 import RegisterPage from './RegisterPage'
 
 vi.mock('../../shared/api/services/authService', () => ({ authService: { register: vi.fn() } }))
+const flagState = vi.hoisted(() => ({ legalPages: false }))
+vi.mock('../../hooks/useFeatureFlags', async (orig) => ({
+  ...(await orig()),
+  useFeatureFlags: () => ({ flags: flagState, isLoading: false, isEnabled: (n) => flagState[n] === true }),
+}))
 vi.mock('../../hooks/useToast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 
 async function fill(user) {
@@ -48,5 +53,28 @@ describe.each([
     await user.click(document.querySelector('button[type="submit"]'))
     await waitFor(() => expect(authService.register).toHaveBeenCalled())
     expect(authService.register.mock.calls[0][0].accountIntent).toBe('buyer')
+  })
+})
+
+describe.each([
+  ['en', /By creating an account you agree to the/, 'Terms of use', 'Privacy policy'],
+  ['ar', /لما تعمل حساب، إنت موافق على/, 'شروط الاستخدام', 'سياسة الخصوصية'],
+])('RegisterPage legal links behind the LegalPages flag (%s)', (lang, agree, terms, privacy) => {
+  beforeEach(() => useUIStore.setState({ language: lang }))
+
+  it('hides the agreement line while the flag is OFF', () => {
+    flagState.legalPages = false
+    render(<MemoryRouter><RegisterPage /></MemoryRouter>)
+    expect(screen.queryByText(agree)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: terms })).not.toBeInTheDocument()
+  })
+
+  it('shows the agreement line with both links when the flag is ON', () => {
+    flagState.legalPages = true
+    render(<MemoryRouter><RegisterPage /></MemoryRouter>)
+    expect(screen.getByText(agree)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: terms })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: privacy })).toHaveAttribute('href', '/privacy')
+    flagState.legalPages = false
   })
 })

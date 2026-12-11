@@ -7,6 +7,7 @@ import { Mail, Lock, User, Phone, Factory, Building2, Eye, EyeOff, ShieldCheck, 
 import { authService } from '../../shared/api/services/authService'
 import { useToast } from '../../hooks/useToast'
 import { useTranslation } from '../../hooks/useTranslation'
+import { useFeatureFlags, FEATURES } from '../../hooks/useFeatureFlags'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import Alert from '../../components/ui/Alert'
@@ -33,6 +34,7 @@ const trustPoints = [
 export default function RegisterPage() {
   const navigate = useNavigate()
   const { t, language } = useTranslation()
+  const showLegal = useFeatureFlags().isEnabled(FEATURES.LEGAL_PAGES)
   const isAr = language === 'ar'
   const toast = useToast()
   const [isLoading, setIsLoading] = useState(false)
@@ -291,12 +293,14 @@ export default function RegisterPage() {
                 {t('register.createAccount')}
               </Button>
 
+              {showLegal && (
               <p className="text-xs text-center text-[#64748B] leading-5">
                 {t('register.agreePrefix')}{' '}
                 <Link to="/terms" target="_blank" className="text-[#1266D6] font-semibold hover:underline">{t('legal.terms.title')}</Link>{' '}
                 {t('register.agreeAnd')}{' '}
                 <Link to="/privacy" target="_blank" className="text-[#1266D6] font-semibold hover:underline">{t('legal.privacy.title')}</Link>
               </p>
+              )}
             </form>
 
             <div className="mt-8 pt-6 border-t border-slate-100 text-center text-sm text-[#64748B]">

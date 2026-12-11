@@ -18,7 +18,7 @@ Do the steps in order. Never paste a secret value into this file, a commit or a 
    - Generate a new JWT key of 64+ random characters.
 2. Pick the domains:
    - API, for example `dealzone-api.runasp.net` or a custom subdomain.
-   - Site, for example `dealzone.vercel.app` or a custom domain.
+   - Site: `https://deal-zone-one.vercel.app` (already set in `appsettings.Production.json`).
    Both are needed below.
 
 ## 1. Database (MonsterASP MSSQL)
@@ -73,8 +73,8 @@ Edit `web.config` **on the server** (MonsterASP File Manager or FTP). **Never pu
   <environmentVariable name="ASPNETCORE_ENVIRONMENT" value="Production" />
   <environmentVariable name="ConnectionStrings__DefaultConnection" value="CHANGE_ME" />
   <environmentVariable name="JwtSettings__SecretKey" value="CHANGE_ME_64_RANDOM_CHARS" />
-  <environmentVariable name="CorsSettings__AllowedOrigins__0" value="https://CHANGE_ME.vercel.app" />
-  <environmentVariable name="SmtpSettings__FrontendBaseUrl" value="https://CHANGE_ME.vercel.app" />
+  <environmentVariable name="CorsSettings__AllowedOrigins__0" value="https://deal-zone-one.vercel.app" />
+  <environmentVariable name="SmtpSettings__FrontendBaseUrl" value="https://deal-zone-one.vercel.app" />
   <environmentVariable name="SmtpSettings__Password" value="CHANGE_ME_GMAIL_APP_PASSWORD" />
   <environmentVariable name="AdminSettings__SeedAdminEmail" value="CHANGE_ME" />
 </environmentVariables>
@@ -176,7 +176,7 @@ The monitor also tells us when the API is down.
 
 ## 6. Privacy policy and terms (`/privacy`, `/terms`)
 
-The pages exist in Arabic and English and are linked from the footer and the registration form. **The text is a draft written from what the code actually collects and does. A lawyer must review it before launch.** Replace the remaining placeholders in `frontend/src/hooks/useTranslation.js` (search for `[`):
+The pages exist in Arabic and English. They are **OFF** behind the `LegalPages` flag: the routes, the footer links and the registration line are hidden. To turn them on after approval, add `<environmentVariable name="Features__LegalPages" value="true" />` to the server `web.config`. **The text is a draft written from what the code actually collects and does. A lawyer must review it before launch.** Replace the remaining placeholders in `frontend/src/hooks/useTranslation.js` (search for `[`):
 
 - `legal.lastUpdated`: the approval date.
 - `legal.privacy.who.body`: the legal company name and address.

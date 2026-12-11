@@ -151,8 +151,8 @@ function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
-                <Route path="/privacy" element={<LegalPage page="privacy" />} />
-                <Route path="/terms" element={<LegalPage page="terms" />} />
+                <Route path="/privacy" element={<FeatureRoute feature={FEATURES.LEGAL_PAGES}><LegalPage page="privacy" /></FeatureRoute>} />
+                <Route path="/terms" element={<FeatureRoute feature={FEATURES.LEGAL_PAGES}><LegalPage page="terms" /></FeatureRoute>} />
                 <Route path="/sectors/:code" element={<SectorPage />} />
                 <Route path="/marketplace" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><MarketplacePage /></FeatureRoute>} />
                 <Route path="/marketplace/:id" element={<FeatureRoute feature={FEATURES.PRODUCT_CATALOG}><ProductDetailPage /></FeatureRoute>} />

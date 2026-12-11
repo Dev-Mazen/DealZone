@@ -29,7 +29,9 @@ export const OFFICIAL_SOCIAL_LINKS = [
 export default function Footer({ className = '' }) {
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
-  const showCatalog = useFeatureFlags().isEnabled(FEATURES.PRODUCT_CATALOG)
+  const { isEnabled } = useFeatureFlags()
+  const showCatalog = isEnabled(FEATURES.PRODUCT_CATALOG)
+  const showLegal = isEnabled(FEATURES.LEGAL_PAGES)
 
   return (
     <footer className={`bg-[#041638] text-slate-400 py-12 border-t border-white/10 text-sm ${className}`}>
@@ -52,8 +54,12 @@ export default function Footer({ className = '' }) {
             )}
             <Link to="/login" className="hover:text-white transition-colors">{t('footer.signIn')}</Link>
             <Link to="/register" className="hover:text-[#00D9F5] transition-colors font-medium">{t('footer.register')}</Link>
-            <Link to="/privacy" className="hover:text-white transition-colors">{t('footer.privacy')}</Link>
-            <Link to="/terms" className="hover:text-white transition-colors">{t('footer.terms')}</Link>
+            {showLegal && (
+              <>
+                <Link to="/privacy" className="hover:text-white transition-colors">{t('footer.privacy')}</Link>
+                <Link to="/terms" className="hover:text-white transition-colors">{t('footer.terms')}</Link>
+              </>
+            )}
           </nav>
 
           {/* Official Social Media Links */}

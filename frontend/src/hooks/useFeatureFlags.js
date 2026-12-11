@@ -8,6 +8,7 @@ export const FEATURES = {
   PRODUCT_NEGOTIATION: 'productNegotiation',
   OFF_SCOPE_SUPPLIER_SECTORS: 'offScopeSupplierSectors',
   ADMIN_SHIPPING_PARTNERS: 'adminShippingPartners',
+  LEGAL_PAGES: 'legalPages',
 }
 
 /**

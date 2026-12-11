@@ -127,6 +127,7 @@ public class FeatureFlagFilterTests
         Assert.False(all[FeatureFlagNames.ProductNegotiation]);
         Assert.False(all[FeatureFlagNames.OffScopeSupplierSectors]);
         Assert.False(all[FeatureFlagNames.AdminShippingPartners]);
+        Assert.False(all[FeatureFlagNames.LegalPages]);
     }
 
     // ── Wiring: which endpoints are gated ────────────────────────────────

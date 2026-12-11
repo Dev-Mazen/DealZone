@@ -32,6 +32,9 @@ public static class FeatureFlagNames
     /// </summary>
     public const string AdminShippingPartners = "AdminShippingPartners";
 
+    /// <summary>Public privacy policy and terms pages (/privacy, /terms) and their links. OFF until the texts are approved.</summary>
+    public const string LegalPages = "LegalPages";
+
     public static readonly IReadOnlyList<string> All =
     [
         ProductCatalog,
@@ -41,6 +44,7 @@ public static class FeatureFlagNames
         Commission,
         EmailNotifications,
         AdminShippingPartners,
+        LegalPages,
     ];
 
     /// <summary>A flag is only ON when every flag it depends on is also ON.</summary>
