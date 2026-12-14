@@ -44,6 +44,7 @@ export default function AdminVerificationDetailPage() {
   const queryClient = useQueryClient()
 
   const [modalAction, setModalAction] = useState(null) // 'approve' | 'reject' | 'changes'
+  const [modalTrack, setModalTrack] = useState(null) // 'Documents' | 'FieldVisit'
   const [reason, setReason] = useState('')
   const [downloadingDocId, setDownloadingDocId] = useState(null)
 
@@ -74,7 +75,7 @@ export default function AdminVerificationDetailPage() {
   })
 
   const rejectMutation = useMutation({
-    mutationFn: (r) => adminService.rejectCompany(companyId, r),
+    mutationFn: (r) => adminService.rejectCompany(companyId, r, modalTrack),
     onSuccess: () => {
       toast.success(t('adminVerificationDetail.companyVerificationRejected'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] })
@@ -89,7 +90,7 @@ export default function AdminVerificationDetailPage() {
   })
 
   const requestChangesMutation = useMutation({
-    mutationFn: (r) => adminService.requestCompanyChanges(companyId, r),
+    mutationFn: (r) => adminService.requestCompanyChanges(companyId, r, modalTrack),
     onSuccess: () => {
       toast.success(t('adminVerificationDetail.changesRequestedFromCompany'))
       queryClient.invalidateQueries({ queryKey: ['admin', 'verification'] })
@@ -141,10 +142,43 @@ export default function AdminVerificationDetailPage() {
   const isMutating =
     approveMutation.isPending || rejectMutation.isPending || requestChangesMutation.isPending
 
-  const canDecide = detail.verificationStatus === 'UnderReview'
-  // The API refuses approval while any file is missing; mirror that here.
-  const needsFieldVisit = detail?.verificationRoute === 'FieldVisit'
+  // The two methods are shown and decided independently; only the selected ones appear.
+  const method = detail.verificationMethod && detail.verificationMethod !== 'None' ? detail.verificationMethod : (detail.verificationRoute === 'FieldVisit' ? 'FieldVisit' : 'Documents')
+  const hasDocs = method === 'Documents' || method === 'Both'
+  const hasVisit = method === 'FieldVisit' || method === 'Both'
+  const docsStatus = detail.documentsStatus || detail.verificationStatus
+  const visitStatus = detail.fieldVisitStatus || detail.verificationStatus
   const hasMissingFiles = (detail.documents || []).some((d) => d.fileMissing)
+  const needsBaseDocs = (detail.missingBaseDocuments || []).length > 0
+  const canDecideDocs = hasDocs && docsStatus === 'UnderReview'
+  const canDecideVisit = hasVisit && visitStatus === 'UnderReview'
+  const openModal = (action, track) => {
+    setReason('')
+    setModalTrack(track)
+    setModalAction(action)
+  }
+  const decisionButtons = (track, canApprove) => (
+    <div className="flex items-center gap-2 flex-wrap">
+      <Button variant="danger" size="sm" icon={<X size={15} />} onClick={() => openModal('reject', track)}>
+        {t('adminVerificationDetail.reject')}
+      </Button>
+      <Button variant="outline" size="sm" icon={<AlertTriangle size={15} />} onClick={() => openModal('changes', track)}>
+        {t('adminVerificationDetail.requestChanges2')}
+      </Button>
+      {canApprove && (
+        <Button
+          variant="primary"
+          size="sm"
+          icon={<Check size={15} />}
+          onClick={() => openModal('approve', track)}
+          disabled={hasMissingFiles || needsBaseDocs}
+          title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : needsBaseDocs ? t('verification.fieldVisitRequired') : undefined}
+        >
+          {t('adminVerificationDetail.approveCompany2')}
+        </Button>
+      )}
+    </div>
+  )
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto animate-fade-in pb-12">
@@ -157,43 +191,6 @@ export default function AdminVerificationDetailPage() {
           <ArrowLeft size={16} />
           {t('adminVerificationDetail.backToVerificationQueue')}
         </button>
-
-        {canDecide && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="danger"
-              size="sm"
-              icon={<X size={15} />}
-              onClick={() => {
-                setReason('')
-                setModalAction('reject')
-              }}
-            >
-              {t('adminVerificationDetail.reject')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<AlertTriangle size={15} />}
-              onClick={() => {
-                setReason('')
-                setModalAction('changes')
-              }}
-            >
-              {t('adminVerificationDetail.requestChanges2')}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<Check size={15} />}
-              onClick={() => setModalAction('approve')}
-              disabled={hasMissingFiles || needsFieldVisit}
-              title={hasMissingFiles ? t('admin.approveBlockedMissingFile') : needsFieldVisit ? t('verification.fieldVisitRequired') : undefined}
-            >
-              {t('adminVerificationDetail.approveCompany2')}
-            </Button>
-          </div>
-        )}
       </div>
 
       {hasMissingFiles && (
@@ -231,13 +228,20 @@ export default function AdminVerificationDetailPage() {
             {detail.rejectionReason}
           </div>
         )}
-        {/* P2 A-11: the route decides how this request is approved (documents, or a field visit). */}
-        {detail.verificationStatus !== 'Approved' && detail.verificationRoute && (
-          <div data-testid="verification-route" className="mt-3 flex items-start gap-2 flex-wrap text-sm">
-            <Badge variant={needsFieldVisit ? 'warning' : 'info'}>{t(`verification.route.${detail.verificationRoute}`)}</Badge>
-            {needsFieldVisit && <span className="text-[#64748B]">{t('verification.fieldVisitRequired')}</span>}
-          </div>
-        )}
+        {/* The method(s) the company chose, each with its own status. */}
+        <div data-testid="verification-route" className="mt-3 flex items-center gap-2 flex-wrap text-sm">
+          <Badge variant="info">{t(`verification.method.${method}`)}</Badge>
+          {hasDocs && (
+            <Badge variant={statusVariants[docsStatus] ?? 'gray'} size="sm">
+              {t('verification.track.Documents')}: {label('verification.status', docsStatus)}
+            </Badge>
+          )}
+          {hasVisit && (
+            <Badge variant={statusVariants[visitStatus] ?? 'gray'} size="sm">
+              {t('verification.track.FieldVisit')}: {label('verification.status', visitStatus)}
+            </Badge>
+          )}
+        </div>
         {detail.verificationStatus === 'Approved' && detail.verificationLevel && detail.verificationLevel !== 'None' && (
           <div className="mt-3">
             <VerificationLevelBadge level={detail.verificationLevel} showDetail />
@@ -246,10 +250,16 @@ export default function AdminVerificationDetailPage() {
       </Card>
 
       {/* Level 2: field visit for suppliers (no commercial register needed) */}
-      <FieldVisitPanel companyId={companyId} profileYears={detail.yearsActive} />
+      {hasVisit && (
+        <div className="space-y-3" data-testid="field-visit-section">
+          {canDecideVisit && <div className="flex justify-end">{decisionButtons('FieldVisit', false)}</div>}
+          <FieldVisitPanel companyId={companyId} profileYears={detail.yearsActive} />
+        </div>
+      )}
 
       {/* Uploaded Verification Documents */}
-      <Card>
+      {hasDocs && (
+      <Card data-testid="documents-section">
         <CardHeader
           title={
             t('adminVerificationDetail.uploadedVerificationDocumentsCount', { count: detail.documents?.length || 0 })
@@ -257,6 +267,7 @@ export default function AdminVerificationDetailPage() {
           subtitle={
             t('adminVerificationDetail.reviewSubmittedCommercialRegister')
           }
+          action={canDecideDocs ? decisionButtons('Documents', true) : undefined}
         />
 
         {!detail.documents || detail.documents.length === 0 ? (
@@ -318,6 +329,7 @@ export default function AdminVerificationDetailPage() {
           </div>
         )}
       </Card>
+      )}
 
       {/* Decision History */}
       {detail.decisionHistory && detail.decisionHistory.length > 0 && (

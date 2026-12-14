@@ -40,7 +40,7 @@ public abstract class OrderFlowTestBase
     {
         var c = new Company
         {
-            Id = Guid.NewGuid(), LegalName = name, TradeName = name, CompanyType = type,
+            Id = Guid.NewGuid(), LegalName = name, TradeName = name, IndustrySector = "Textiles", CompanyType = type,
             Governorate = "Cairo", City = "Nasr City", VerificationStatus = CompanyVerificationStatus.Approved,
             PrimaryContactUserId = userId,
         };

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Upload, FileText, Trash2, CheckCircle, AlertTriangle, Clock } from 'lucide-react'
+import { Upload, FileText, Trash2, CheckCircle, AlertTriangle, Clock, MapPin, Layers } from 'lucide-react'
 import { companyService } from '../../shared/api/services/companyService'
 import { useAuthStore } from '../../store/authStore'
 import { useToast } from '../../hooks/useToast'
@@ -10,6 +10,7 @@ import { formatFileSize, formatDateTime, verificationStatusVariant } from '../..
 import Card, { CardHeader } from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
+import { usePermissions } from '../../hooks/usePermissions'
 import { PageSpinner } from '../../components/ui/Spinner'
 
 const docTypes = [
@@ -29,22 +30,34 @@ export default function VerificationPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [uploadingDocType, setUploadingDocType] = useState(null)
+  const [chosenMethod, setChosenMethod] = useState(null)
+  const { hasCompany, isSystemAdmin } = usePermissions()
+  const profileComplete = !!user?.company && user.company.isProfileComplete !== false
 
-  const { data: status, isLoading } = useQuery({
+  // Verification opens only after the company's basic information is complete (the API enforces it too).
+  const { data: status, isLoading, error: statusError } = useQuery({
     queryKey: ['company', 'verification'],
     queryFn: () => companyService.getVerificationStatus(),
+    enabled: hasCompany && profileComplete && !isSystemAdmin,
+    retry: false,
   })
   const uploadedTypes = (status?.documents || []).map((d) => d.documentType)
   const missingBase = status?.missingBaseDocuments
     ?? ['CommercialRegister', 'TaxCard'].filter((x) => !uploadedTypes.includes(x))
   // The API decides the route; the fallback mirrors VerificationRules.RouteFor.
-  const routeIsFieldVisit = (status?.verificationRoute ?? (missingBase.length > 0 ? 'FieldVisit' : 'Documents')) === 'FieldVisit'
+  const storedMethod = status?.verificationMethod && status.verificationMethod !== 'None' ? status.verificationMethod : null
+  const method = chosenMethod || storedMethod || (missingBase.length > 0 ? 'FieldVisit' : 'Documents')
+  const showDocs = method === 'Documents' || method === 'Both'
+  // Documents stay visible until the company explicitly picks a field visit only.
+  const showDocList = (chosenMethod || storedMethod) !== 'FieldVisit'
+  const showVisit = method === 'FieldVisit' || method === 'Both'
+  const routeIsFieldVisit = method === 'FieldVisit'
   const level = status?.verificationLevel || 'None'
 
   const submitMutation = useMutation({
-    mutationFn: () => companyService.submitForReview(),
-    onSuccess: () => {
-      toast.success(t(routeIsFieldVisit ? 'verification.submitted.FieldVisit' : 'verification.submitted.Documents'))
+    mutationFn: (m) => companyService.submitForReview(m || method),
+    onSuccess: (_d, variables) => {
+      toast.success(t(`verification.submitted.${variables || method}`))
       queryClient.invalidateQueries({ queryKey: ['company', 'verification'] })
     },
     onError: (err) => {
@@ -63,9 +76,18 @@ export default function VerificationPage() {
     },
   })
 
+  const needsProfile = !isSystemAdmin && (!hasCompany || !profileComplete || statusError?.problem?.code === 'company.profileRequired')
+  useEffect(() => {
+    if (needsProfile) toast.error(t('verification.profileRequired'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsProfile])
+
   if (user?.isSystemAdmin) {
     return <Navigate to="/admin/verification" replace />
   }
+  // No company yet, or its basic information is incomplete: finish that first.
+  if (!hasCompany) return <Navigate to="/onboarding/company" replace />
+  if (needsProfile) return <Navigate to="/settings/company" replace />
 
   const handleUpload = async (docType, file) => {
     setUploadingDocType(docType)
@@ -166,7 +188,7 @@ export default function VerificationPage() {
           </div>
         )}
 
-        {routeIsFieldVisit && companyStatus !== 'Approved' && companyStatus !== 'Rejected' && (
+        {showVisit && companyStatus !== 'Approved' && companyStatus !== 'Rejected' && (
           <div data-testid="field-visit-notice" className="mb-6 p-4 rounded-2xl bg-[#EAF4FF] border border-[#1266D6]/30 text-[#06245B] flex items-start gap-3">
             <Clock size={20} className="text-[#1266D6] shrink-0 mt-0.5" />
             <div>
@@ -176,7 +198,50 @@ export default function VerificationPage() {
           </div>
         )}
 
+        {/* Method chooser: documents, a field visit, or both */}
+        {canUploadOrEdit && (
+          <div className="mb-6" data-testid="method-chooser">
+            <h4 className="font-bold text-sm text-[#06245B] mb-2">{t('verification.method.title')}</h4>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {[
+                { id: 'Documents', icon: FileText },
+                { id: 'FieldVisit', icon: MapPin },
+                { id: 'Both', icon: Layers },
+              ].map(({ id, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setChosenMethod(id)}
+                  aria-pressed={method === id}
+                  className={`text-start p-3 rounded-2xl border transition-all ${method === id ? 'border-[#1266D6] bg-[#EAF4FF]' : 'border-slate-200 hover:border-[#1266D6]/40'}`}
+                >
+                  <Icon size={18} className="text-[#1266D6] mb-1" />
+                  <p className="font-bold text-sm text-[#06245B]">{t(`verification.method.${id}`)}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">{t(`verification.method.${id}.desc`)}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!canUploadOrEdit && storedMethod && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs" data-testid="method-summary">
+            <Badge variant="info" size="xs">{t(`verification.method.${storedMethod}`)}</Badge>
+            {(storedMethod === 'Documents' || storedMethod === 'Both') && (
+              <Badge variant={verificationStatusVariant(status?.documentsStatus)} size="xs">
+                {t('verification.track.Documents')}: {t(`verification.status.${status?.documentsStatus || 'Pending'}`)}
+              </Badge>
+            )}
+            {(storedMethod === 'FieldVisit' || storedMethod === 'Both') && (
+              <Badge variant={verificationStatusVariant(status?.fieldVisitStatus)} size="xs">
+                {t('verification.track.FieldVisit')}: {t(`verification.status.${status?.fieldVisitStatus || 'Pending'}`)}
+              </Badge>
+            )}
+          </div>
+        )}
+
         {/* Verification Documents List */}
+        {showDocList && (
         <div className="space-y-4 mb-6">
           {docTypes.map((docType) => {
             // Match against both enum string and human label
@@ -287,23 +352,28 @@ export default function VerificationPage() {
             )
           })}
         </div>
+        )}
 
         {/* Submit / Resubmit Actions */}
         {canUploadOrEdit && (
           <div className="border-t pt-5 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-slate-500 text-center sm:text-start">
-              {routeIsFieldVisit ? (
+              {showVisit && (
                 <span className="text-[#1266D6] font-semibold block">{t('verification.fieldVisitNotice.title')}</span>
-              ) : (
-                <span className="text-emerald-700 font-semibold">✓ {t('verification.bothDocsReady')}</span>
               )}
+              {showDocs && (missingBase.length === 0 ? (
+                <span className="text-emerald-700 font-semibold">✓ {t('verification.bothDocsReady')}</span>
+              ) : (
+                <span className="text-amber-700 font-semibold block">{t('verification.method.docsNeeded')}</span>
+              ))}
             </div>
 
             <Button
               variant="primary"
               size="md"
-              onClick={() => submitMutation.mutate()}
+              onClick={() => submitMutation.mutate(undefined)}
               loading={submitMutation.isPending}
+              disabled={showDocs && missingBase.length > 0}
               className="w-full sm:w-auto font-bold"
             >
               {companyStatus === 'ChangesRequired'
@@ -326,7 +396,7 @@ export default function VerificationPage() {
           <Button
             variant="outline"
             size="md"
-            onClick={() => submitMutation.mutate()}
+            onClick={() => submitMutation.mutate('FieldVisit')}
             loading={submitMutation.isPending}
             className="w-full sm:w-auto font-bold"
           >

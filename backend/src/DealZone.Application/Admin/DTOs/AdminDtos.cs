@@ -13,7 +13,10 @@ public record PendingCompanyDto(
     int DocumentCount,
     DateTimeOffset CreatedAtUtc,
     string VerificationRoute = "Documents",
-    string? CompanyType = null);
+    string? CompanyType = null,
+    string VerificationMethod = "None",
+    string DocumentsStatus = "Pending",
+    string FieldVisitStatus = "Pending");
 
 public record CompanyVerificationDetailDto(
     Guid CompanyId,
@@ -27,7 +30,10 @@ public record CompanyVerificationDetailDto(
     string VerificationLevel = "None",
     string VerificationRoute = "Documents",
     IReadOnlyList<string>? MissingBaseDocuments = null,
-    int? YearsActive = null);
+    int? YearsActive = null,
+    string VerificationMethod = "None",
+    string DocumentsStatus = "Pending",
+    string FieldVisitStatus = "Pending");
 
 public record VerificationDecisionDto(
     Guid Id,
@@ -39,7 +45,8 @@ public record VerificationDecisionDto(
     Guid? ReviewedByUserId = null,
     string? Level = null);
 
-public record RejectCompanyRequest(string Reason);
+/// <summary>Track: "Documents" or "FieldVisit" decides one method only; null decides every selected method.</summary>
+public record RejectCompanyRequest(string Reason, string? Track = null);
 
-public record RequestChangesRequest(string Reason);
+public record RequestChangesRequest(string Reason, string? Track = null);
 

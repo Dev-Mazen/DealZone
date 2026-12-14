@@ -35,6 +35,14 @@ public class Company : AuditableEntity, ISoftDelete, IConcurrencyToken
     /// <summary>Badge level (item 14). Changed only by the verification services, each change logged in <see cref="VerificationDecisions"/>.</summary>
     public VerificationLevel VerificationLevel { get; set; } = VerificationLevel.None;
 
+    /// <summary>
+    /// Which verification method(s) the company chose (documents, field visit, both). The two statuses below are
+    /// independent; <see cref="VerificationStatus"/> is the overall result computed from the selected ones.
+    /// </summary>
+    public VerificationMethod VerificationMethod { get; set; } = VerificationMethod.None;
+    public CompanyVerificationStatus DocumentsVerificationStatus { get; set; } = CompanyVerificationStatus.Pending;
+    public CompanyVerificationStatus FieldVisitVerificationStatus { get; set; } = CompanyVerificationStatus.Pending;
+
     // Supplier profile (item 14): shown before confirmation.
     /// <summary>Minimum order, free text such as "500 m" or "1 ton".</summary>
     public string? MinimumOrder { get; set; }

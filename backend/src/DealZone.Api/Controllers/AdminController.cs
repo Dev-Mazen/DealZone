@@ -70,7 +70,7 @@ public class AdminController : ApiControllerBase
         CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
-        await _adminService.RejectCompanyAsync(companyId, request.Reason, cancellationToken);
+        await _adminService.RejectCompanyAsync(companyId, request.Reason, request.Track, cancellationToken);
         return NoContent();
     }
 
@@ -85,7 +85,7 @@ public class AdminController : ApiControllerBase
         CancellationToken cancellationToken)
     {
         await validator.ValidateAndThrowDomainAsync(request, cancellationToken);
-        await _adminService.RequestChangesAsync(companyId, request.Reason, cancellationToken);
+        await _adminService.RequestChangesAsync(companyId, request.Reason, request.Track, cancellationToken);
         return NoContent();
     }
 

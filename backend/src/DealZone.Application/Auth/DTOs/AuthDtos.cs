@@ -60,7 +60,8 @@ public record UserCompanyDto(
     string Role,
     string CompanyType = "Buyer",
     Guid? SectorId = null,
-    bool NotifyOnSectorOpen = false);
+    bool NotifyOnSectorOpen = false,
+    bool IsProfileComplete = true);
 
 public record UserProfileResponse(
     Guid Id,

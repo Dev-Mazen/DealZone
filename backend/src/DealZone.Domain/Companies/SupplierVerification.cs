@@ -26,6 +26,33 @@ public enum VerificationRoute
     FieldVisit = 2,
 }
 
+/// <summary>
+/// The verification method(s) a company chose: documents, a field visit, or both. Flags, so a new method is a new bit.
+/// <see cref="None"/> = not chosen yet (or an older company, resolved by <see cref="VerificationRules.EnsureMethod"/>).
+/// </summary>
+[Flags]
+public enum VerificationMethod
+{
+    None = 0,
+    Documents = 1,
+    FieldVisit = 2,
+    Both = Documents | FieldVisit,
+}
+
+/// <summary>The basic company information a company must have before it can open verification.</summary>
+public static class CompanyProfileRules
+{
+    public static bool IsComplete(Company c) =>
+        !string.IsNullOrWhiteSpace(c.TradeName)
+        && (c.SectorId.HasValue || !string.IsNullOrWhiteSpace(c.IndustrySector))
+        && !string.IsNullOrWhiteSpace(c.City)
+        && !string.IsNullOrWhiteSpace(c.Governorate)
+        && c.ContactDetails is { } d
+        && !string.IsNullOrWhiteSpace(d.CorporateEmail)
+        && !string.IsNullOrWhiteSpace(d.CorporatePhone)
+        && !string.IsNullOrWhiteSpace(d.AddressLine1);
+}
+
 /// <summary>The single rule for the verification path (P2 A-11). The CR and the tax card are both optional.</summary>
 public static class VerificationRules
 {
@@ -53,6 +80,59 @@ public static class VerificationRules
         if (!set.Contains(VerificationDocumentType.CommercialRegister)) missing.Add(VerificationDocumentType.CommercialRegister);
         if (!set.Contains(VerificationDocumentType.TaxCard)) missing.Add(VerificationDocumentType.TaxCard);
         return missing;
+    }
+
+    public static bool Includes(VerificationMethod method, VerificationMethod part) => (method & part) == part;
+
+    /// <summary>
+    /// Older companies have no stored method: derive it once from what they already have (the documents route, plus the
+    /// badge level when it was earned by the other path) and copy the overall status to the matching track.
+    /// Same rule as the AddVerificationMethods migration.
+    /// </summary>
+    public static void EnsureMethod(Company c, IEnumerable<VerificationDocumentType> uploaded)
+    {
+        if (c.VerificationMethod != VerificationMethod.None) return;
+        var both = HasBothBaseDocuments(uploaded);
+        var method = both ? VerificationMethod.Documents : VerificationMethod.FieldVisit;
+        if (c.VerificationStatus == CompanyVerificationStatus.Approved)
+        {
+            if (c.VerificationLevel == VerificationLevel.FieldVerified)
+                method = both ? VerificationMethod.Both : VerificationMethod.FieldVisit;
+            else
+                method = VerificationMethod.Documents;
+        }
+        c.VerificationMethod = method;
+        if (c.VerificationStatus == CompanyVerificationStatus.Approved)
+        {
+            if (Includes(method, VerificationMethod.Documents)) c.DocumentsVerificationStatus = CompanyVerificationStatus.Approved;
+            if (Includes(method, VerificationMethod.FieldVisit)) c.FieldVisitVerificationStatus = CompanyVerificationStatus.Approved;
+        }
+        else if (method == VerificationMethod.Documents) c.DocumentsVerificationStatus = c.VerificationStatus;
+        else c.FieldVisitVerificationStatus = c.VerificationStatus;
+    }
+
+    /// <summary>
+    /// The overall status and badge level follow the selected methods only. Approved needs every selected method
+    /// approved; otherwise a method under review wins, then changes required, then rejected. The two method statuses
+    /// stay independent: this only reads them.
+    /// </summary>
+    public static void Recompute(Company c)
+    {
+        var tracks = new List<CompanyVerificationStatus>();
+        if (Includes(c.VerificationMethod, VerificationMethod.Documents)) tracks.Add(c.DocumentsVerificationStatus);
+        if (Includes(c.VerificationMethod, VerificationMethod.FieldVisit)) tracks.Add(c.FieldVisitVerificationStatus);
+        if (tracks.Count == 0) return;
+
+        c.VerificationStatus =
+            tracks.All(t => t == CompanyVerificationStatus.Approved) ? CompanyVerificationStatus.Approved
+            : tracks.Contains(CompanyVerificationStatus.UnderReview) ? CompanyVerificationStatus.UnderReview
+            : tracks.Contains(CompanyVerificationStatus.ChangesRequired) ? CompanyVerificationStatus.ChangesRequired
+            : tracks.Contains(CompanyVerificationStatus.Rejected) ? CompanyVerificationStatus.Rejected
+            : CompanyVerificationStatus.Pending;
+
+        c.VerificationLevel = c.VerificationStatus != CompanyVerificationStatus.Approved ? VerificationLevel.None
+            : Includes(c.VerificationMethod, VerificationMethod.FieldVisit) ? VerificationLevel.FieldVerified
+            : VerificationLevel.Documents;
     }
 
     /// <summary>A base document is one of the two that decide the route.</summary>

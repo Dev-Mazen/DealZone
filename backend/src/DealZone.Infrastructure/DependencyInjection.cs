@@ -120,6 +120,11 @@ public static class DependencyInjection
                 policy.Requirements.Add(new CompanyRoleRequirement(CompanyActionRoleMap.SupplierSales.ToArray()));
             });
 
+            // Verification: company Owner/Admin. A user with no company passes, so the service returns the
+            // "company.profileRequired" error (409) rather than a 403.
+            opts.AddPolicy("VerificationManager", policy =>
+                policy.Requirements.Add(new CompanyRoleRequirement(true, CompanyActionRoleMap.Verification.ToArray())));
+
             opts.AddPolicy("CompanyAdmin", policy =>
             {
                 policy.Requirements.Add(new CompanyRoleRequirement(CompanyActionRoleMap.CompanyManagement.ToArray()));

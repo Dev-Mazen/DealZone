@@ -127,22 +127,31 @@ public class FieldVerificationService : IFieldVerificationService
         visit.CompletedAtUtc = now;
         visit.CompletedByUserId = adminId;
 
-        company.VerificationStatus = CompanyVerificationStatus.Approved;
-        company.VerifiedAtUtc = now;
-        company.VerifiedByUserId = adminId;
-        company.RejectionReason = null;
-        company.VerificationLevel = VerificationLevel.FieldVerified;
+        // Only the field-visit method is approved here; the overall status follows the selected methods
+        // (a company that also chose documents stays under review until those are approved too).
+        VerificationRules.EnsureMethod(company, company.VerificationDocuments.Select(d => d.DocumentType));
+        company.VerificationMethod |= VerificationMethod.FieldVisit;
+        company.FieldVisitVerificationStatus = CompanyVerificationStatus.Approved;
+        VerificationRules.Recompute(company);
+        var fullyApproved = company.VerificationStatus == CompanyVerificationStatus.Approved;
+        if (fullyApproved)
+        {
+            company.VerifiedAtUtc = now;
+            company.VerifiedByUserId = adminId;
+            company.RejectionReason = null;
+        }
         _context.VerificationDecisions.Add(new VerificationDecision
         {
             CompanyId = company.Id, ReviewedByUserId = adminId, Decision = CompanyVerificationStatus.Approved,
-            Reason = "field-visit", DecidedAtUtc = now, Level = VerificationLevel.FieldVerified,
+            Reason = "field-visit", DecidedAtUtc = now, Level = company.VerificationLevel,
         });
 
         await _context.SaveChangesAsync(cancellationToken);
-        await _notifications.CreateLocalizedNotificationsForCompanyMembersAsync(
-            company.Id, null, NotificationType.CompanyVerificationApproved,
-            new LocalizedText("notif.verification.fieldVerified"), "Company", company.Id,
-            $"field_verified_{visit.Id}", cancellationToken);
+        if (fullyApproved)
+            await _notifications.CreateLocalizedNotificationsForCompanyMembersAsync(
+                company.Id, null, NotificationType.CompanyVerificationApproved,
+                new LocalizedText("notif.verification.fieldVerified"), "Company", company.Id,
+                $"field_verified_{visit.Id}", cancellationToken);
         _logger.LogInformation("Admin {AdminId} field-verified supplier {CompanyId} (visit {VisitId}).", adminId, companyId, visit.Id);
         return Map(visit, company);
     }
@@ -252,7 +261,7 @@ public class FieldVerificationService : IFieldVerificationService
     }
 
     private async Task<Company> LoadCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken)
+        await _context.Companies.Include(c => c.VerificationDocuments).FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken)
         ?? throw new NotFoundException($"Company {companyId} not found.");
 
     private Guid RequireAdmin()

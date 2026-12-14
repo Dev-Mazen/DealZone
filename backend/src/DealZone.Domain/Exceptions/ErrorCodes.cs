@@ -62,6 +62,11 @@ public static class ErrorCodes
     public const string VerificationDocumentRequired = "verification.documentRequired";
     /// <summary>P2 A-11: a supplier without both base documents is approved by a field visit, not on documents.</summary>
     public const string VerificationFieldVisitRequired = "verification.fieldVisitRequired";
+    /// <summary>Verification was opened before the company's basic information was completed.</summary>
+    public const string CompanyProfileRequired = "company.profileRequired";
+    public const string VerificationMethodInvalid = "verification.methodInvalid";
+    public const string VerificationTrackInvalid = "verification.trackInvalid";
+    public const string VerificationNothingToDecide = "verification.nothingToDecide";
     public const string FieldVisitSupplierOnly = "fieldVisit.supplierOnly";
     public const string FieldVisitIncomplete = "fieldVisit.incomplete";
     public const string FieldVisitOwnerIdNoData = "fieldVisit.ownerIdNoData";

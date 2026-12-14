@@ -21,8 +21,19 @@ public class CompanyRoleRequirement : IAuthorizationRequirement
 {
     public IReadOnlyList<CompanyRole> AllowedRoles { get; }
 
-    public CompanyRoleRequirement(params CompanyRole[] allowedRoles)
+    /// <summary>
+    /// When true, a user with no company yet passes this check, so the service can answer with the specific
+    /// "complete your company profile first" error instead of a bare 403.
+    /// </summary>
+    public bool AllowWhenNoCompany { get; }
+
+    public CompanyRoleRequirement(params CompanyRole[] allowedRoles) : this(false, allowedRoles)
     {
+    }
+
+    public CompanyRoleRequirement(bool allowWhenNoCompany, params CompanyRole[] allowedRoles)
+    {
+        AllowWhenNoCompany = allowWhenNoCompany;
         AllowedRoles = allowedRoles;
     }
 }

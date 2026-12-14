@@ -17,7 +17,13 @@ public record VerificationStatusResponse(
     IReadOnlyList<VerificationDocumentDto> Documents,
     string VerificationRoute = "Documents",
     string VerificationLevel = "None",
-    IReadOnlyList<string>? MissingBaseDocuments = null);
+    IReadOnlyList<string>? MissingBaseDocuments = null,
+    string VerificationMethod = "None",
+    string DocumentsStatus = "Pending",
+    string FieldVisitStatus = "Pending");
+
+/// <summary>Method: "Documents", "FieldVisit" or "Both". Null keeps the older rule (derived from the uploaded documents).</summary>
+public record SubmitVerificationRequest(string? Method);
 
 public record VerificationDocumentDto(
     Guid Id,

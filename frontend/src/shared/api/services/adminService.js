@@ -11,11 +11,11 @@ export const adminService = {
   approveCompany: (companyId) =>
     api.post(`/admin/verification/${companyId}/approve`).then((r) => r.data),
 
-  rejectCompany: (companyId, reason) =>
-    api.post(`/admin/verification/${companyId}/reject`, { reason }).then((r) => r.data),
+  rejectCompany: (companyId, reason, track) =>
+    api.post(`/admin/verification/${companyId}/reject`, { reason, track: track || null }).then((r) => r.data),
 
-  requestCompanyChanges: (companyId, reason) =>
-    api.post(`/admin/verification/${companyId}/request-changes`, { reason }).then((r) => r.data),
+  requestCompanyChanges: (companyId, reason, track) =>
+    api.post(`/admin/verification/${companyId}/request-changes`, { reason, track: track || null }).then((r) => r.data),
 
   getDocumentDownloadUrl: (companyId, documentId) =>
     `/admin/verification/${companyId}/documents/${documentId}/download`,

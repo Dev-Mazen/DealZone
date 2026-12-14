@@ -307,11 +307,108 @@ public class SupplierVerificationLevelTests : OrderFlowTestBase
     public async Task Buyer_WithNoDocuments_CanSubmit_ForAFieldVisit()
     {
         Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus = CompanyVerificationStatus.Pending;
+        Db.CompanyContactDetails.Add(new CompanyContactDetails
+        {
+            CompanyId = Buyer.Id, CorporateEmail = "b@test.local", CorporatePhone = "+201000000001", AddressLine1 = "Nasr City",
+        });
         Db.SaveChanges();
         ActAsBuyer();
         await Verification().SubmitForReviewAsync();
         Db.ChangeTracker.Clear();
         Assert.Equal(CompanyVerificationStatus.UnderReview, Db.Companies.Single(c => c.Id == Buyer.Id).VerificationStatus);
+    }
+
+    // ── Chosen verification methods: documents, field visit, or both (independent statuses) ──
+
+    [Fact]
+    public async Task Method_DocumentsOnly_ApprovalOfDocumentsApprovesTheCompany()
+    {
+        AddDoc(VerificationDocumentType.CommercialRegister);
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync(new("Documents"));
+        AsAdmin();
+        await Admin().ApproveCompanyAsync(Supplier.Id);
+        Db.ChangeTracker.Clear();
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(VerificationMethod.Documents, c.VerificationMethod);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.DocumentsVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.Pending, c.FieldVisitVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.VerificationStatus);
+        Assert.Equal(VerificationLevel.Documents, c.VerificationLevel);
+    }
+
+    [Fact]
+    public async Task Method_FieldVisitOnly_NeedsNoDocuments_AndDocumentsApprovalIsRefused()
+    {
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync(new("FieldVisit"));
+        AsAdmin();
+        await Assert.ThrowsAsync<ConflictException>(() => Admin().ApproveCompanyAsync(Supplier.Id));
+        await RecordAllSixAsync();
+        await Visits().CompleteAsync(Supplier.Id);
+        Db.ChangeTracker.Clear();
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.FieldVisitVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.Pending, c.DocumentsVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.VerificationStatus);
+        Assert.Equal(VerificationLevel.FieldVerified, c.VerificationLevel);
+    }
+
+    [Fact]
+    public async Task Method_Both_StatusesAreIndependent_AndOverallNeedsBoth()
+    {
+        AddDoc(VerificationDocumentType.CommercialRegister);
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        ActAsSupplier();
+        await Verification().SubmitForReviewAsync(new("Both"));
+        AsAdmin();
+
+        await Admin().ApproveCompanyAsync(Supplier.Id);
+        Db.ChangeTracker.Clear();
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.DocumentsVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.UnderReview, c.FieldVisitVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.UnderReview, c.VerificationStatus);
+
+        await Admin().RequestChangesAsync(Supplier.Id, "Need a clearer shop address", "FieldVisit");
+        Db.ChangeTracker.Clear();
+        c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.DocumentsVerificationStatus);
+        Assert.Equal(CompanyVerificationStatus.ChangesRequired, c.FieldVisitVerificationStatus);
+
+        await RecordAllSixAsync();
+        await Visits().CompleteAsync(Supplier.Id);
+        Db.ChangeTracker.Clear();
+        c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        Assert.Equal(CompanyVerificationStatus.Approved, c.VerificationStatus);
+        Assert.Equal(VerificationLevel.FieldVerified, c.VerificationLevel);
+    }
+
+    [Fact]
+    public async Task Method_Documents_RequiresBothBaseDocuments_AndAnInvalidMethodIsRefused()
+    {
+        AddDoc(VerificationDocumentType.TaxCard);
+        Db.SaveChanges();
+        ActAsSupplier();
+        await Assert.ThrowsAsync<ValidationException>(() => Verification().SubmitForReviewAsync(new("Documents")));
+        await Assert.ThrowsAsync<ValidationException>(() => Verification().SubmitForReviewAsync(new("Both")));
+        await Assert.ThrowsAsync<ValidationException>(() => Verification().SubmitForReviewAsync(new("Nonsense")));
+    }
+
+    [Fact]
+    public async Task Verification_BeforeCompanyInfoIsComplete_ReturnsProfileRequired()
+    {
+        var c = Db.Companies.Single(x => x.Id == Supplier.Id);
+        c.City = "";
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+        ActAsSupplier();
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => Verification().GetVerificationStatusAsync());
+        Assert.Equal(ErrorCodes.CompanyProfileRequired, ex.Data[ErrorCodes.DataKey]);
+        await Assert.ThrowsAsync<ConflictException>(() => Verification().SubmitForReviewAsync(new("FieldVisit")));
     }
 
     [Fact]

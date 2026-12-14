@@ -16,6 +16,6 @@ public interface IVerificationService
 
     Task DeleteDocumentAsync(Guid documentId, CancellationToken cancellationToken = default);
 
-    Task SubmitForReviewAsync(CancellationToken cancellationToken = default);
+    Task SubmitForReviewAsync(SubmitVerificationRequest? request = null, CancellationToken cancellationToken = default);
 }
 

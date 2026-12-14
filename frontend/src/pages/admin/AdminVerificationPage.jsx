@@ -110,10 +110,20 @@ export default function AdminVerificationPage() {
                     >
                       {label('verification.status', company.verificationStatus)}
                     </Badge>
-                    {/* P2 A-11: documents review or field-visit candidate. */}
+                    {/* The method(s) the company chose, each with its own status. */}
                     {company.verificationRoute && (
-                      <Badge variant={company.verificationRoute === 'FieldVisit' ? 'warning' : 'info'} size="xs">
+                      <Badge variant={company.verificationRoute === 'Documents' ? 'info' : 'warning'} size="xs">
                         {tx(`verification.route.${company.verificationRoute}`)}
+                      </Badge>
+                    )}
+                    {(company.verificationRoute === 'Documents' || company.verificationRoute === 'Both') && (
+                      <Badge variant={statusVariantMap[company.documentsStatus] ?? 'gray'} size="xs">
+                        {tx('verification.track.Documents')}: {label('verification.status', company.documentsStatus)}
+                      </Badge>
+                    )}
+                    {(company.verificationRoute === 'FieldVisit' || company.verificationRoute === 'Both') && (
+                      <Badge variant={statusVariantMap[company.fieldVisitStatus] ?? 'gray'} size="xs">
+                        {tx('verification.track.FieldVisit')}: {label('verification.status', company.fieldVisitStatus)}
                       </Badge>
                     )}
                     <span className="text-xs text-[#64748B] flex items-center gap-1">

@@ -1,3 +1,4 @@
+using DealZone.Application.Common.Exceptions;
 using System.Text;
 using DealZone.Application.Common.Privacy;
 using DealZone.Domain.Rfqs;
@@ -67,6 +68,7 @@ public class AdminService : IAdminService
             {
                 c.Id, c.LegalName, c.TradeName, c.IndustrySector, c.Governorate, c.City,
                 c.VerificationStatus, c.CompanyType, c.CreatedAtUtc,
+                c.VerificationMethod, c.DocumentsVerificationStatus, c.FieldVisitVerificationStatus,
                 DocCount = c.VerificationDocuments.Count,
                 Types = c.VerificationDocuments.Select(d => d.DocumentType).ToList(),
             })
@@ -83,8 +85,11 @@ public class AdminService : IAdminService
                 c.VerificationStatus.ToString(),
                 c.DocCount,
                 c.CreatedAtUtc,
-                VerificationRules.RouteFor(c.CompanyType, c.Types).ToString(),
-                c.CompanyType.ToString()))
+                RouteName(c.VerificationMethod, c.CompanyType, c.Types),
+                c.CompanyType.ToString(),
+                c.VerificationMethod.ToString(),
+                c.DocumentsVerificationStatus.ToString(),
+                c.FieldVisitVerificationStatus.ToString()))
             .ToList();
     }
 
@@ -139,26 +144,33 @@ public class AdminService : IAdminService
             decisions,
             company.CompanyType.ToString(),
             company.VerificationLevel.ToString(),
-            VerificationRules.RouteFor(company.CompanyType, company.VerificationDocuments.Select(d => d.DocumentType)).ToString(),
+            RouteName(company.VerificationMethod, company.CompanyType, company.VerificationDocuments.Select(d => d.DocumentType)),
             VerificationRules.MissingBaseDocuments(company.VerificationDocuments.Select(d => d.DocumentType)).Select(t => t.ToString()).ToList(),
-            SupplierProfileRules.YearsActive(company.EstablishedYear, _dateTimeProvider.UtcNow));
+            SupplierProfileRules.YearsActive(company.EstablishedYear, _dateTimeProvider.UtcNow),
+            EffectiveMethod(company).ToString(),
+            company.DocumentsVerificationStatus.ToString(),
+            company.FieldVisitVerificationStatus.ToString());
     }
 
     // -------------------------------------------------------------------------
     // Decisions
     // -------------------------------------------------------------------------
 
+    /// <summary>Approves the documents method. A field visit is approved by completing the visit.</summary>
     public async Task ApproveCompanyAsync(Guid companyId, CancellationToken cancellationToken = default)
     {
         var adminId = RequireAdminId();
         var company = await GetCompanyWithDocumentsAsync(companyId, cancellationToken);
+        var types = company.VerificationDocuments.Select(d => d.DocumentType).ToList();
+        VerificationRules.EnsureMethod(company, types);
 
-        if (company.VerificationStatus == CompanyVerificationStatus.Approved)
+        if (company.VerificationStatus == CompanyVerificationStatus.Approved
+            || company.DocumentsVerificationStatus == CompanyVerificationStatus.Approved)
             throw new ConflictException("Company is already verified and approved.");
 
-        // Approval on documents needs both base documents (buyer or supplier); otherwise a field visit (level 2).
-        var types = company.VerificationDocuments.Select(d => d.DocumentType).ToList();
-        if (VerificationRules.RouteFor(company.CompanyType, types) != VerificationRoute.Documents)
+        // Documents are approved only for a company that chose them, with both base documents.
+        if (!VerificationRules.Includes(company.VerificationMethod, VerificationMethod.Documents)
+            || !VerificationRules.HasBothBaseDocuments(types))
             throw new ConflictException("Cannot approve on documents: the commercial register and the tax card are both needed. Complete a field visit instead.").WithCode(ErrorCodes.VerificationFieldVisitRequired);
 
         // Every uploaded document must physically exist; never approve on a missing file.
@@ -174,20 +186,30 @@ public class AdminService : IAdminService
                 $"Cannot approve: the file for {string.Join(", ", missing)} is missing from storage. Ask the company to upload it again.").WithCode(ErrorCodes.VerificationFileMissing);
 
         var now = _dateTimeProvider.UtcNow;
-        company.VerificationStatus = CompanyVerificationStatus.Approved;
-        company.VerifiedAtUtc = now;
-        company.VerifiedByUserId = adminId;
-        company.RejectionReason = null;
-        // A field-verified supplier keeps level 2; otherwise documents give level 1.
-        if (company.VerificationLevel != VerificationLevel.FieldVerified)
-            company.VerificationLevel = VerificationLevel.Documents;
-
+        company.DocumentsVerificationStatus = CompanyVerificationStatus.Approved;
         foreach (var doc in company.VerificationDocuments)
             doc.Status = VerificationDocumentStatus.Approved;
 
-        AppendDecision(company, adminId, CompanyVerificationStatus.Approved, reason: null, now);
+        VerificationRules.Recompute(company);
+        var fullyApproved = company.VerificationStatus == CompanyVerificationStatus.Approved;
+        if (fullyApproved)
+        {
+            company.VerifiedAtUtc = now;
+            company.VerifiedByUserId = adminId;
+            company.RejectionReason = null;
+        }
+
+        // Partial approval (documents done, visit still open) is logged with the method; the badge level only appears
+        // once every selected method is approved.
+        AppendDecision(company, adminId, CompanyVerificationStatus.Approved, reason: fullyApproved ? null : "documents", now);
 
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (!fullyApproved)
+        {
+            _logger.LogInformation("Admin {AdminId} approved documents of company {CompanyId}; field visit still open.", adminId, companyId);
+            return;
+        }
 
         // Notify company members
         await _notificationService.CreateNotificationsForCompanyMembersAsync(
@@ -210,22 +232,31 @@ public class AdminService : IAdminService
     public async Task RejectCompanyAsync(
         Guid companyId,
         string reason,
+        string? track = null,
         CancellationToken cancellationToken = default)
     {
         var adminId = RequireAdminId();
         var company = await GetCompanyWithDocumentsAsync(companyId, cancellationToken);
-
-        if (company.VerificationStatus == CompanyVerificationStatus.Rejected)
-            throw new ConflictException("Company is already rejected.");
+        var targets = ResolveTargets(company, track);
 
         var now = _dateTimeProvider.UtcNow;
-        company.VerificationStatus = CompanyVerificationStatus.Rejected;
+        foreach (var t in targets)
+        {
+            if (t == VerificationMethod.Documents)
+            {
+                company.DocumentsVerificationStatus = CompanyVerificationStatus.Rejected;
+                foreach (var doc in company.VerificationDocuments)
+                    doc.Status = VerificationDocumentStatus.Rejected;
+            }
+            else
+            {
+                company.FieldVisitVerificationStatus = CompanyVerificationStatus.Rejected;
+            }
+        }
+
+        VerificationRules.Recompute(company);
         company.RejectionReason = reason;
         company.VerifiedByUserId = adminId;
-        company.VerificationLevel = VerificationLevel.None;
-
-        foreach (var doc in company.VerificationDocuments)
-            doc.Status = VerificationDocumentStatus.Rejected;
 
         AppendDecision(company, adminId, CompanyVerificationStatus.Rejected, reason, now);
 
@@ -250,16 +281,23 @@ public class AdminService : IAdminService
     public async Task RequestChangesAsync(
         Guid companyId,
         string reason,
+        string? track = null,
         CancellationToken cancellationToken = default)
     {
         var adminId = RequireAdminId();
         var company = await GetCompanyWithDocumentsAsync(companyId, cancellationToken);
-
         if (company.VerificationStatus == CompanyVerificationStatus.Approved)
             throw new ConflictException("Company is already approved. Cannot request changes.");
+        var targets = ResolveTargets(company, track, allowRejected: true);
 
         var now = _dateTimeProvider.UtcNow;
-        company.VerificationStatus = CompanyVerificationStatus.ChangesRequired;
+        foreach (var t in targets)
+        {
+            if (t == VerificationMethod.Documents) company.DocumentsVerificationStatus = CompanyVerificationStatus.ChangesRequired;
+            else company.FieldVisitVerificationStatus = CompanyVerificationStatus.ChangesRequired;
+        }
+
+        VerificationRules.Recompute(company);
         company.RejectionReason = reason;
 
         AppendDecision(company, adminId, CompanyVerificationStatus.ChangesRequired, reason, now);
@@ -281,6 +319,56 @@ public class AdminService : IAdminService
 
         _logger.LogInformation(
             "Admin {AdminId} requested changes for company {CompanyId}.", adminId, companyId);
+    }
+
+    /// <summary>
+    /// The methods a decision applies to: the requested one (or every selected one), never an approved method,
+    /// and only a method the company actually chose.
+    /// </summary>
+    private static List<VerificationMethod> ResolveTargets(Company company, string? track, bool allowRejected = false)
+    {
+        VerificationRules.EnsureMethod(company, company.VerificationDocuments.Select(d => d.DocumentType));
+
+        var requested = VerificationMethod.Both;
+        if (!string.IsNullOrWhiteSpace(track))
+        {
+            if (!Enum.TryParse(track.Trim(), ignoreCase: true, out requested)
+                || requested is not (VerificationMethod.Documents or VerificationMethod.FieldVisit))
+                throw new ValidationException("Track", "Choose the documents or the field visit.", ErrorCodes.VerificationTrackInvalid);
+        }
+
+        var targets = new List<VerificationMethod>();
+        if (VerificationRules.Includes(requested, VerificationMethod.Documents)
+            && VerificationRules.Includes(company.VerificationMethod, VerificationMethod.Documents)
+            && Open(company.DocumentsVerificationStatus, allowRejected))
+            targets.Add(VerificationMethod.Documents);
+        if (VerificationRules.Includes(requested, VerificationMethod.FieldVisit)
+            && VerificationRules.Includes(company.VerificationMethod, VerificationMethod.FieldVisit)
+            && Open(company.FieldVisitVerificationStatus, allowRejected))
+            targets.Add(VerificationMethod.FieldVisit);
+
+        if (targets.Count == 0)
+            throw new ConflictException("There is nothing left to decide for this verification method.").WithCode(ErrorCodes.VerificationNothingToDecide);
+        return targets;
+    }
+
+    private static bool Open(CompanyVerificationStatus s, bool allowRejected) =>
+        s != CompanyVerificationStatus.Approved && (allowRejected || s != CompanyVerificationStatus.Rejected);
+
+    /// <summary>Method for display: the stored one, or the one an older company would get.</summary>
+    private static VerificationMethod EffectiveMethod(Company company)
+    {
+        if (company.VerificationMethod != VerificationMethod.None) return company.VerificationMethod;
+        return VerificationRules.RouteFor(company.CompanyType, company.VerificationDocuments.Select(d => d.DocumentType)) == VerificationRoute.Documents
+            ? VerificationMethod.Documents
+            : VerificationMethod.FieldVisit;
+    }
+
+    private static string RouteName(VerificationMethod stored, CompanyType type, IEnumerable<VerificationDocumentType> uploaded)
+    {
+        if (stored == VerificationMethod.Both) return "Both";
+        if (stored != VerificationMethod.None) return stored.ToString();
+        return VerificationRules.RouteFor(type, uploaded).ToString();
     }
 
     // -------------------------------------------------------------------------

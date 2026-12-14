@@ -60,6 +60,7 @@ public class VerificationService : IVerificationService
         var userId = RequireUserId();
 
         var company = await GetCompanyAsync(companyId, cancellationToken);
+        RequireCompleteProfile(company);
 
         // Validate document type
         if (!Enum.IsDefined(typeof(VerificationDocumentType), documentType))
@@ -142,8 +143,10 @@ public class VerificationService : IVerificationService
         var company = await _context.Companies
             .AsNoTracking()
             .Include(c => c.VerificationDocuments)
+            .Include(c => c.ContactDetails)
             .FirstOrDefaultAsync(c => c.Id == companyId, cancellationToken)
             ?? throw new NotFoundException($"Company {companyId} not found.");
+        RequireCompleteProfile(company);
 
         var docs = company.VerificationDocuments
             .Select(d => new VerificationDocumentDto(
@@ -163,7 +166,10 @@ public class VerificationService : IVerificationService
             docs,
             VerificationRules.RouteFor(company.CompanyType, types).ToString(),
             company.VerificationLevel.ToString(),
-            VerificationRules.MissingBaseDocuments(types).Select(t => t.ToString()).ToList());
+            VerificationRules.MissingBaseDocuments(types).Select(t => t.ToString()).ToList(),
+            company.VerificationMethod.ToString(),
+            company.DocumentsVerificationStatus.ToString(),
+            company.FieldVisitVerificationStatus.ToString());
     }
 
     // -------------------------------------------------------------------------
@@ -203,10 +209,11 @@ public class VerificationService : IVerificationService
     // Submit for review
     // -------------------------------------------------------------------------
 
-    public async Task SubmitForReviewAsync(CancellationToken cancellationToken = default)
+    public async Task SubmitForReviewAsync(SubmitVerificationRequest? request = null, CancellationToken cancellationToken = default)
     {
         var companyId = await RequireCompanyIdAsync(cancellationToken);
         var company = await GetCompanyAsync(companyId, cancellationToken);
+        RequireCompleteProfile(company);
 
         if (company.VerificationStatus is not (CompanyVerificationStatus.Pending or CompanyVerificationStatus.ChangesRequired))
         {
@@ -214,10 +221,38 @@ public class VerificationService : IVerificationService
                 $"Cannot submit for review. Current status: {company.VerificationStatus}.");
         }
 
-        // The commercial register and the tax card are both optional, for buyers and suppliers alike. A company
-        // with both follows the documents review (level 1); with one or none, the request enters the admin queue
-        // as a field-visit candidate (level 2).
-        company.VerificationStatus = CompanyVerificationStatus.UnderReview;
+        var types = await _context.VerificationDocuments
+            .Where(d => d.CompanyId == companyId)
+            .Select(d => d.DocumentType)
+            .ToListAsync(cancellationToken);
+
+        // The method is chosen by the company. Without one (older clients) the old rule applies:
+        // both base documents → documents review, otherwise a field visit.
+        VerificationMethod method;
+        if (string.IsNullOrWhiteSpace(request?.Method))
+        {
+            method = VerificationRules.HasBothBaseDocuments(types) ? VerificationMethod.Documents : VerificationMethod.FieldVisit;
+        }
+        else if (!Enum.TryParse(request.Method.Trim(), ignoreCase: true, out method)
+                 || method is VerificationMethod.None || !Enum.IsDefined(method))
+        {
+            throw new ValidationException("Method", "Choose documents, a field visit, or both.", ErrorCodes.VerificationMethodInvalid);
+        }
+
+        // Documents (alone or with a visit) are reviewed on the commercial register + the tax card.
+        if (VerificationRules.Includes(method, VerificationMethod.Documents) && !VerificationRules.HasBothBaseDocuments(types))
+        {
+            throw new ValidationException("Documents",
+                "Upload the commercial register and the tax card to be verified on documents, or choose a field visit.",
+                ErrorCodes.VerificationDocumentRequired);
+        }
+
+        // Each selected method moves to review independently; an approved one keeps its result.
+        // A method that is not selected is reset unless it was already approved (and is then ignored).
+        company.VerificationMethod = method;
+        company.DocumentsVerificationStatus = Next(company.DocumentsVerificationStatus, VerificationRules.Includes(method, VerificationMethod.Documents));
+        company.FieldVisitVerificationStatus = Next(company.FieldVisitVerificationStatus, VerificationRules.Includes(method, VerificationMethod.FieldVisit));
+        VerificationRules.Recompute(company);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _notificationService.CreateLocalizedNotificationsForCompanyMembersAsync(
@@ -230,7 +265,16 @@ public class VerificationService : IVerificationService
             $"verification_submitted_{companyId}_{_dateTimeProvider.UtcNow.Ticks}",
             cancellationToken);
 
-        _logger.LogInformation("Company {CompanyId} submitted verification for review.", companyId);
+        _logger.LogInformation("Company {CompanyId} submitted verification for review ({Method}).", companyId, method);
+    }
+
+    private static CompanyVerificationStatus Next(CompanyVerificationStatus current, bool selected)
+    {
+        if (current == CompanyVerificationStatus.Approved) return current;
+        if (!selected) return CompanyVerificationStatus.Pending;
+        return current is CompanyVerificationStatus.Pending or CompanyVerificationStatus.ChangesRequired
+            ? CompanyVerificationStatus.UnderReview
+            : current;
     }
 
     // -------------------------------------------------------------------------
@@ -247,16 +291,25 @@ public class VerificationService : IVerificationService
             .FirstOrDefaultAsync(m => m.UserId == userId && m.IsActive, cancellationToken);
 
         if (member is null)
-            throw new UnauthorizedException("No company associated with this user.");
+            throw new ConflictException("Complete your company information before verification.")
+                .WithCode(ErrorCodes.CompanyProfileRequired);
 
         return member.CompanyId;
+    }
+
+    /// <summary>Verification opens only after the company's basic information is complete.</summary>
+    private static void RequireCompleteProfile(Company company)
+    {
+        if (!CompanyProfileRules.IsComplete(company))
+            throw new ConflictException("Complete your company information before verification.")
+                .WithCode(ErrorCodes.CompanyProfileRequired);
     }
 
     private Guid RequireUserId() =>
         _currentUser.Id ?? throw new UnauthorizedException("User not authenticated.");
 
     private async Task<Company> GetCompanyAsync(Guid companyId, CancellationToken ct) =>
-        await _context.Companies.FirstOrDefaultAsync(c => c.Id == companyId, ct)
+        await _context.Companies.Include(c => c.ContactDetails).FirstOrDefaultAsync(c => c.Id == companyId, ct)
         ?? throw new NotFoundException($"Company {companyId} not found.");
 
     private static void GuardUploadAllowed(Company company, VerificationDocumentType docType, bool alreadyUploaded)

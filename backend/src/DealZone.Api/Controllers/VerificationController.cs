@@ -29,7 +29,7 @@ public class VerificationController : ApiControllerBase
     /// Upload a verification document. Accepted types: PDF, JPEG, PNG (max 10 MB).
     /// DocumentType values: 1=CommercialRegister, 2=TaxCard, 3=IndustrialRegister, 4=QualityCertificate, 5=Other
     /// </summary>
-    [Authorize(Policy = "CompanyAdmin")]
+    [Authorize(Policy = "VerificationManager")]
     [HttpPost("verification-documents")]
     [HttpPost("verification/documents")]
     [EnableRateLimiting(RateLimitPolicies.Upload)]
@@ -70,7 +70,7 @@ public class VerificationController : ApiControllerBase
     /// <summary>
     /// Delete a verification document. Only allowed when status is Pending or ChangesRequired.
     /// </summary>
-    [Authorize(Policy = "CompanyAdmin")]
+    [Authorize(Policy = "VerificationManager")]
     [HttpDelete("verification-documents/{documentId:guid}")]
     [HttpDelete("verification/documents/{documentId:guid}")]
     public async Task<IActionResult> DeleteDocument(Guid documentId, CancellationToken cancellationToken)
@@ -80,15 +80,17 @@ public class VerificationController : ApiControllerBase
     }
 
     /// <summary>
-    /// Submit uploaded documents for admin review.
-    /// No document is mandatory: with both a commercial register and a tax card the request goes to the documents
-    /// review; otherwise it is queued for a field visit. Same rule for buyers and suppliers.
+    /// Submit the verification request. Body: { "method": "Documents" | "FieldVisit" | "Both" }.
+    /// Documents and Both need the commercial register and the tax card; FieldVisit needs no document.
+    /// Without a body the old rule applies (both documents → documents review, otherwise a field visit).
     /// </summary>
-    [Authorize(Policy = "CompanyAdmin")]
+    [Authorize(Policy = "VerificationManager")]
     [HttpPost("verification/submit")]
-    public async Task<IActionResult> SubmitForReview(CancellationToken cancellationToken)
+    public async Task<IActionResult> SubmitForReview(
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] SubmitVerificationRequest? request,
+        CancellationToken cancellationToken)
     {
-        await _verificationService.SubmitForReviewAsync(cancellationToken);
+        await _verificationService.SubmitForReviewAsync(request, cancellationToken);
         return NoContent();
     }
 }

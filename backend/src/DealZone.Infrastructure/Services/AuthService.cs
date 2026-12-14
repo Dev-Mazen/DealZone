@@ -536,7 +536,7 @@ public class AuthService : IAuthService
         }
 
         var membership = await _context.CompanyMembers
-            .Include(m => m.Company)
+            .Include(m => m.Company).ThenInclude(c => c.ContactDetails)
             .FirstOrDefaultAsync(m => m.UserId == user.Id && m.IsActive, cancellationToken);
 
         UserCompanyDto? companyDto = null;
@@ -554,7 +554,8 @@ public class AuthService : IAuthService
                 membership.Role.ToString(),
                 membership.Company.CompanyType.ToString(),
                 membership.Company.SectorId,
-                membership.Company.NotifyOnSectorOpen);
+                membership.Company.NotifyOnSectorOpen,
+                DealZone.Domain.Companies.CompanyProfileRules.IsComplete(membership.Company));
         }
 
         return new UserProfileResponse(

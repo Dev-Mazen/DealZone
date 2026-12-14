@@ -13,9 +13,9 @@ public interface IAdminService
 
     Task ApproveCompanyAsync(Guid companyId, CancellationToken cancellationToken = default);
 
-    Task RejectCompanyAsync(Guid companyId, string reason, CancellationToken cancellationToken = default);
+    Task RejectCompanyAsync(Guid companyId, string reason, string? track = null, CancellationToken cancellationToken = default);
 
-    Task RequestChangesAsync(Guid companyId, string reason, CancellationToken cancellationToken = default);
+    Task RequestChangesAsync(Guid companyId, string reason, string? track = null, CancellationToken cancellationToken = default);
 
     Task<(Stream stream, string contentType, string fileName)> GetDocumentStreamAsync(
         Guid companyId,

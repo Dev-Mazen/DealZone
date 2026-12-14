@@ -58,6 +58,18 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .HasConversion<int>()
             .HasDefaultValue(VerificationLevel.None);
 
+        builder.Property(c => c.VerificationMethod)
+            .HasConversion<int>()
+            .HasDefaultValue(VerificationMethod.None);
+
+        builder.Property(c => c.DocumentsVerificationStatus)
+            .HasConversion<int>()
+            .HasDefaultValue(CompanyVerificationStatus.Pending);
+
+        builder.Property(c => c.FieldVisitVerificationStatus)
+            .HasConversion<int>()
+            .HasDefaultValue(CompanyVerificationStatus.Pending);
+
         builder.Property(c => c.MinimumOrder)
             .HasMaxLength(60);
 

@@ -80,6 +80,12 @@ public class CompanyRoleAuthorizationHandler : AuthorizationHandler<CompanyRoleR
 
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, CompanyRoleRequirement requirement)
     {
+        if (_companyContext.IsAuthenticated && requirement.AllowWhenNoCompany && !_companyContext.CompanyId.HasValue)
+        {
+            context.Succeed(requirement);
+            return Task.CompletedTask;
+        }
+
         if (_companyContext.IsAuthenticated &&
             _companyContext.MemberRole.HasValue &&
             requirement.AllowedRoles.Contains(_companyContext.MemberRole.Value))

@@ -30,8 +30,9 @@ export const companyService = {
   deleteVerificationDocument: (documentId) =>
     api.delete(`/companies/me/verification-documents/${documentId}`).then((r) => r.data),
 
-  submitForReview: () =>
-    api.post('/companies/me/verification/submit').then((r) => r.data),
+  // method: 'Documents' | 'FieldVisit' | 'Both'
+  submitForReview: (method) =>
+    api.post('/companies/me/verification/submit', method ? { method } : {}).then((r) => r.data),
 
   getCompanyReviews: (companyId, params) =>
     api.get(`/companies/${companyId}/reviews`, { params }).then((r) => r.data),
