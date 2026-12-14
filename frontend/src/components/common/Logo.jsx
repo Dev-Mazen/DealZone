@@ -20,12 +20,12 @@ export default function Logo({
   const { language, t: tx } = useTranslation()
   const isAr = language === 'ar'
 
-  // Enlarged display sizes across all variants for prominent brand visibility and legibility
+  // The mark is sized to the height of the name + tagline block next to it, so neither one dominates.
   const sizeMap = {
-    sm: { img: 'h-10 w-auto max-w-[56px]', text: 'text-lg', sub: 'text-[10px]', tag: 'text-xs' },
-    md: { img: 'h-12 w-auto max-w-[68px]', text: 'text-xl sm:text-2xl', sub: 'text-xs', tag: 'text-xs' },
-    lg: { img: 'h-16 sm:h-20 w-auto max-w-[100px]', text: 'text-2xl sm:text-3xl', sub: 'text-xs sm:text-sm', tag: 'text-sm' },
-    xl: { img: 'h-24 sm:h-28 w-auto max-w-[140px]', text: 'text-3xl sm:text-4xl', sub: 'text-sm sm:text-base', tag: 'text-base' },
+    sm: { img: 'h-10 w-auto max-w-[56px]', box: 'p-2 rounded-2xl', gap: 'gap-3', text: 'text-lg', sub: 'text-[10px]', tag: 'text-xs' },
+    md: { img: 'h-12 w-auto max-w-[68px]', box: 'p-2 rounded-2xl', gap: 'gap-3', text: 'text-xl sm:text-2xl', sub: 'text-xs', tag: 'text-xs' },
+    lg: { img: 'h-12 sm:h-[52px] w-auto max-w-[72px]', box: 'p-1.5 rounded-xl', gap: 'gap-2.5', text: 'text-2xl sm:text-[28px]', sub: 'text-[11px] sm:text-xs', tag: 'text-sm' },
+    xl: { img: 'h-14 sm:h-16 w-auto max-w-[96px]', box: 'p-2 rounded-2xl', gap: 'gap-3', text: 'text-3xl sm:text-4xl', sub: 'text-xs sm:text-sm', tag: 'text-base' },
   }
 
   const currentSize = sizeMap[size] || sizeMap.md
@@ -44,7 +44,7 @@ export default function Logo({
   }
 
   const content = (
-    <div className={`inline-flex items-center gap-3 select-none group ${className}`}>
+    <div className={`inline-flex items-center ${currentSize.gap} select-none group ${className}`}>
       {/* Official DealZone Logo Mark:
           - On dark backgrounds (isWhite / footer / dark heroes): Rendered cleanly with NO box or border.
           - On light backgrounds: Rendered inside a dark navy executive box so the white emblem elements pop with high contrast.
@@ -60,7 +60,7 @@ export default function Logo({
         </div>
       ) : (
         <div
-          className={`${currentSize.img} shrink-0 flex items-center justify-center p-2 rounded-2xl bg-gradient-to-b from-[#06245B] to-[#041638] shadow-[0_4px_12px_rgba(6,36,91,0.25)] border border-[#06245B] transition-all duration-200 group-hover:scale-105 group-hover:shadow-[0_6px_16px_rgba(6,36,91,0.35)]`}
+          className={`${currentSize.img} shrink-0 flex items-center justify-center ${currentSize.box} bg-gradient-to-b from-[#06245B] to-[#041638] shadow-[0_4px_12px_rgba(6,36,91,0.25)] border border-[#06245B] transition-all duration-200 group-hover:scale-105 group-hover:shadow-[0_6px_16px_rgba(6,36,91,0.35)]`}
         >
           <img
             src={logoTransparent}

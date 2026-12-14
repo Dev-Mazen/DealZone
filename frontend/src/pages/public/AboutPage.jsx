@@ -123,14 +123,14 @@ export default function AboutPage() {
               variant="primary"
               size="lg"
               className="w-full sm:w-auto font-bold shadow-lg shadow-cyan-500/20"
-              iconEnd={<ArrowRight size={20} />}
+              iconEnd={<ArrowRight size={20} className="rtl:rotate-180" />}
             >
               {t('about.joinOurIndustrialNetwork')}
             </Button>
             {showCatalog && (
               <Button
                 as={Link}
-                to="/catalog"
+                to="/marketplace"
                 variant="outline-white"
                 size="lg"
                 className="w-full sm:w-auto text-base"
@@ -140,6 +140,16 @@ export default function AboutPage() {
             )}
           </div>
         </div>
+
+        {/* soft wave into the next section (same as the landing hero) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 60"
+          preserveAspectRatio="none"
+          className="absolute bottom-0 left-0 z-10 h-8 w-full text-white sm:h-12"
+        >
+          <path fill="currentColor" d="M0 60V28C240 0 480 0 720 22s480 30 720 6v32z" />
+        </svg>
       </section>
 
       {/* ============================================================
@@ -226,7 +236,7 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             {/* Image side */}
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/3] order-2 lg:order-1">
+            <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-[4/5] sm:aspect-[4/3] order-2 lg:order-1">
               <SiteImage name="mockup-flow" alt={t('how.heading')} className="w-full h-full" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#06245B]/70 via-transparent to-transparent" />
               <div className="absolute bottom-6 left-6 right-6">
@@ -429,17 +439,21 @@ export default function AboutPage() {
       {/* ============================================================
           BOTTOM CALL TO ACTION
           ============================================================ */}
-      <section className="py-20 bg-gradient-to-br from-[#06245B] via-[#0A3078] to-[#1266D6] text-white relative overflow-hidden">
+      <section className="py-20 sm:py-24 bg-gradient-to-br from-[#041A44] via-[#06245B] to-[#1266D6] text-white relative overflow-hidden">
+        {/* Same background language as the landing hero: cyan/blue glows over a faint grid */}
+        <div aria-hidden="true" className="absolute -top-32 -end-32 h-96 w-96 rounded-full bg-[#00D9F5]/20 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-40 -start-24 h-96 w-96 rounded-full bg-[#1266D6]/40 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-5"
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)',
-            backgroundSize: '24px 24px',
+              'linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
           }}
         />
         <div className="max-w-4xl mx-auto text-center px-4 relative z-10">
-          <Logo size="xl" variant="white" link={false} className="justify-center mb-6" />
+          <Logo size="xl" variant="white" link={false} className="justify-center mb-8" />
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-6 tracking-tight">
             {t('about.readyToElevateYour')}
           </h2>
@@ -453,14 +467,14 @@ export default function AboutPage() {
               variant="primary"
               size="lg"
               className="w-full sm:w-auto text-base font-bold shadow-xl shadow-cyan-500/25"
-              iconEnd={<ArrowRight size={20} />}
+              iconEnd={<ArrowRight size={20} className="rtl:rotate-180" />}
             >
               {t('about.registerYourCompanyNow')}
             </Button>
             {showCatalog && (
               <Button
                 as={Link}
-                to="/catalog"
+                to="/marketplace"
                 variant="outline-white"
                 size="lg"
                 className="w-full sm:w-auto text-base"

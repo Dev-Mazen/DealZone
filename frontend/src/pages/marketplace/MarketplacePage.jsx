@@ -279,8 +279,8 @@ export default function MarketplacePage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8 mb-6">
+          <div className="min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1266D6] text-xs font-bold mb-2">
               <Layers size={14} />
               <span>{t('marketplace.industrialMarketplace')}</span>
@@ -293,7 +293,7 @@ export default function MarketplacePage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap shrink-0">
             {isSupplier && (
               <>
                 <Button as={Link} to="/catalog/my-products" variant="outline" size="md" icon={<Package size={18} />}>

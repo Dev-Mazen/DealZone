@@ -121,11 +121,28 @@ const FLOW = [
   { id: 'po', icon: FileText },
 ]
 
+// Workshop photo behind the flow steps (same placeholder photo set as SITE_IMAGES; see docs/IMAGES_TODO.md).
+const FLOW_PHOTO = { src: '/images/gallery-workshops.webp', width: 1280, height: 853 }
+
 export function FlowMockup() {
   const { t } = useTranslation()
   return (
-    <div className={`${FRAME} bg-gradient-to-br from-[#06245B] to-[#1266D6]`} data-testid="mockup-flow">
-      <ol className="w-full max-w-sm space-y-2.5 pb-16">
+    <div
+      className="relative w-full h-full overflow-hidden bg-[#06245B] flex items-center justify-center p-3"
+      data-testid="mockup-flow"
+    >
+      <img
+        src={FLOW_PHOTO.src}
+        width={FLOW_PHOTO.width}
+        height={FLOW_PHOTO.height}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover"
+      />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#06245B]/75 via-[#06245B]/45 to-[#1266D6]/55" aria-hidden="true" />
+      <ol className="relative w-full max-w-sm space-y-2.5 pb-16">
         {FLOW.map(({ id, icon: Icon }, i) => (
           <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-lg">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF4FF] text-[#1266D6]">
