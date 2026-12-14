@@ -12,6 +12,7 @@ import Button from '../../components/ui/Button'
 import Badge from '../../components/ui/Badge'
 import { usePermissions } from '../../hooks/usePermissions'
 import { PageSpinner } from '../../components/ui/Spinner'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const docTypes = [
   // P2 A-11: both base documents are optional; together they give the documents route (level 1).
@@ -114,7 +115,8 @@ export default function VerificationPage() {
   const canAddMissingBase = (companyStatus === 'UnderReview' || (companyStatus === 'Approved' && level === 'FieldVerified'))
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div data-demo-scope className="max-w-3xl mx-auto space-y-6">
+      <DemoFillButton />
       <Card>
         <CardHeader
           title={t('verification.companyVerificationLegalDocuments')}

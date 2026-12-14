@@ -34,6 +34,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import CompanyMembersTab from './CompanyMembersTab'
 import SupplierProfileFacts from '../../components/company/SupplierProfileFacts'
 import CompanyPhotosCard from '../../components/company/CompanyPhotosCard'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const profileSchema = z.object({
   tradeName: z.string().min(1, 'Trade name is required'),
@@ -268,6 +269,7 @@ export default function CompanySettingsPage() {
 
             {editMode ? (
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <DemoFillButton />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label={t('companySettings.tradeName2')}

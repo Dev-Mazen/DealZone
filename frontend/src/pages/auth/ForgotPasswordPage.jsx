@@ -6,6 +6,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import Button from '../../components/ui/Button'
 import Logo from '../../components/common/Logo'
 import Input from '../../components/ui/Input'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 export default function ForgotPasswordPage() {
   const { language, t } = useTranslation()
@@ -69,6 +70,7 @@ export default function ForgotPasswordPage() {
               </p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                <DemoFillButton />
                 <Input
                   type="email"
                   label={t('confirmEmail.emailAddress')}

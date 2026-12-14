@@ -9,6 +9,7 @@ import { formatDate } from '../../utils/format'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import { disputeStatusVariant } from '../../utils/format'
+import DemoFillButton from '../common/DemoAutofill'
 
 const ACCEPT = 'image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf'
 const ALLOWED_EXT = /\.(jpe?g|png|pdf)$/i
@@ -130,6 +131,7 @@ export default function DisputeCard({ dealId, dispute }) {
           onSubmit={(e) => { e.preventDefault(); replyMutation.mutate() }}
           className="space-y-2"
         >
+          <DemoFillButton />
           <label className="text-xs font-semibold text-[#475569] block" htmlFor={`reply-${dispute.id}`}>{t('dispute.reply.title')}</label>
           <textarea
             id={`reply-${dispute.id}`}
@@ -149,6 +151,7 @@ export default function DisputeCard({ dealId, dispute }) {
 
       {d?.canAddEvidence && (
         <form onSubmit={submitEvidence} className="space-y-2">
+          <DemoFillButton />
           <label className="text-xs font-semibold text-[#475569] block" htmlFor={`ev-file-${dispute.id}`}>{t('dispute.evidence.file')}</label>
           <input
             id={`ev-file-${dispute.id}`}

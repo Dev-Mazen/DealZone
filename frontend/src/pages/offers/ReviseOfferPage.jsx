@@ -26,6 +26,7 @@ import QuoteTermsSummary from '../../components/offers/QuoteTermsSummary'
 import { buildQuoteSchema, quoteTermsPayload, validityEndOf, validityDaysFrom } from '../../shared/validation/quoteSchema'
 import { DEFAULT_PRESET, presetOf } from '../../utils/paymentPlan'
 import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const LEAD_TIME_CHOICES = [3, 7, 14, 30]
 const VALIDITY_CHOICES = [7, 14, 30]
@@ -195,6 +196,7 @@ function ReviseForm({ offerId, offer, rfq, units }) {
       </Card>
 
       <form onSubmit={handleSubmit((data) => reviseMutation.mutate(data))} className="space-y-6" noValidate>
+        <DemoFillButton />
         <Card>
           <CardHeader title={t('quote.revise.pricing')} subtitle={t('quote.revise.pricingHint')} />
           {offer.rfqId && <RfqPhotos rfqId={offer.rfqId} />}

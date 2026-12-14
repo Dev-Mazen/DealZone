@@ -11,6 +11,7 @@ import Button from '../ui/Button'
 import Badge from '../ui/Badge'
 import Input from '../ui/Input'
 import Modal from '../ui/Modal'
+import DemoFillButton from '../common/DemoAutofill'
 
 const STATUS_VARIANT = {
   Preparing: 'navy', OutForDelivery: 'info', InTransit: 'info', Delayed: 'warning',
@@ -226,6 +227,7 @@ export default function ShipmentTrackingCard({ dealId, onChanged, onConfirmRecei
                   }}
                   noValidate
                 >
+                  <DemoFillButton className="w-full" />
                   <div className="grow min-w-[12rem]">
                     <Input label={t('shipTrack.liveLink')} dir="ltr" type="url" value={link}
                       onChange={(e) => setLink(e.target.value)} hint={t('shipTrack.liveLink.hint')} />
@@ -242,6 +244,7 @@ export default function ShipmentTrackingCard({ dealId, onChanged, onConfirmRecei
 
       <Modal isOpen={Boolean(outFor)} onClose={() => !updateMutation.isPending && setOutFor(null)} title={t('shipTrack.outDetails')}>
         <form onSubmit={submitOut} className="space-y-3" noValidate dir={isRtl ? 'rtl' : 'ltr'}>
+          <DemoFillButton />
           <Input label={t('shipTrack.driverName')} value={out.driverName} maxLength={100}
             onChange={(e) => setOut((o) => ({ ...o, driverName: e.target.value }))} />
           <Input label={t('shipTrack.driverPhone')} dir="ltr" inputMode="tel" value={out.driverPhone} maxLength={20}

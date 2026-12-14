@@ -5,6 +5,7 @@ import { authService } from '../../shared/api/services/authService'
 import { useTranslation } from '../../hooks/useTranslation'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const normalizeDigits = (str) => {
   if (!str) return ''
@@ -282,6 +283,7 @@ export default function ConfirmEmailPage() {
               )}
 
               <form onSubmit={(e) => { e.preventDefault(); submitCode() }} className="space-y-4">
+                <DemoFillButton />
                 <Input
                   type="email"
                   label={t('confirmEmail.emailAddress')}

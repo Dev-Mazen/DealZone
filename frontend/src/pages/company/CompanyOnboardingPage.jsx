@@ -29,6 +29,7 @@ import { readSectorIntent, clearSectorIntent } from '../../components/sector/sec
 import { SectorCards } from '../../components/rfq/wizard/WizardFields'
 import SupplierQuickProfile from '../../components/company/SupplierQuickProfile'
 import { supplierProfilePayload } from '../../utils/supplierProfile'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const getCompanySchema = (isAr, t) =>
   z.object({
@@ -277,6 +278,7 @@ export default function CompanyOnboardingPage() {
           ============================================================ */}
       <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          <DemoFillButton />
           {/* Section 1: Business Identity */}
           <div>
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">

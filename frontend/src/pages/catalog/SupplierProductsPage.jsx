@@ -52,6 +52,7 @@ import {
   SelectField,
   NumberField,
 } from '../../components/ui/FormControls'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const PRICING = { FIXED: 1, NEGOTIABLE: 2 }
 const isFixedMode = (p) => p.pricingMode === PRICING.FIXED || p.pricingMode === 'Fixed'
@@ -465,6 +466,7 @@ function ProductDrawer({ editing, preset, categories, lockedSector, units, isAr,
           noValidate
           className="flex-1 overflow-y-auto"
         >
+          <DemoFillButton />
           <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
             {/* Small screens: the preview is a second tab (on large screens it sits beside the form) */}
             <div role="tablist" aria-label={t('supplierProducts.formTabs')} className="lg:hidden flex gap-1 p-1 bg-slate-200/60 rounded-xl">
