@@ -11,6 +11,7 @@ import Badge from '../../components/ui/Badge'
 import { PageSpinner } from '../../components/ui/Spinner'
 import EmptyState from '../../components/ui/EmptyState'
 import { useToast } from '../../hooks/useToast'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 export default function AdminShippingPage() {
   const { language, t } = useTranslation()
@@ -197,6 +198,7 @@ export default function AdminShippingPage() {
           }}
           className="space-y-4"
         >
+          <DemoFillButton />
           <Input
             label={t('adminShipping.providerName')}
             placeholder={t('adminShipping.providerNamePlaceholder')}

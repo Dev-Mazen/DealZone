@@ -13,7 +13,6 @@ import ScrollToTop from './components/common/ScrollToTop'
 import RouteMeta from './components/common/RouteMeta'
 import PlatformBootstrap from './components/common/PlatformBootstrap'
 import FeatureRoute from './components/common/FeatureRoute'
-import DemoAutofill from './components/common/DemoAutofill'
 import { FEATURES } from './hooks/useFeatureFlags'
 
 // Lazy-loaded pages
@@ -253,7 +252,6 @@ function App() {
         </ErrorBoundary>
 
         <ToastContainer />
-        <DemoAutofill />
         </VerificationPromptProvider>
       </BrowserRouter>
     </QueryClientProvider>

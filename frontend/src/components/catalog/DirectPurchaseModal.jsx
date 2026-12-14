@@ -12,6 +12,7 @@ import Button from '../ui/Button'
 import Alert from '../ui/Alert'
 import { NumberField } from '../ui/FormControls'
 import { negotiationNoteError, NEGOTIATION_NOTE_MAX } from '../../shared/validation/negotiationNote'
+import DemoFillButton from '../common/DemoAutofill'
 
 const inputClass =
   'w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/20 text-slate-800 text-sm transition-all disabled:bg-slate-50'
@@ -175,6 +176,7 @@ export default function DirectPurchaseModal({ isOpen, onClose, product, material
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
+          <DemoFillButton className="px-5 sm:px-6 pt-4" />
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {/* Material summary */}
             <div className="p-4 rounded-2xl bg-[#EAF4FF]/70 border border-[#1266D6]/20 flex items-start justify-between gap-3">

@@ -14,6 +14,7 @@ import Alert from '../../components/ui/Alert'
 import Logo from '../../components/common/Logo'
 import { SITE_IMAGES } from '../../components/public/SiteImage'
 import { getRegisterSchema } from '../../shared/validation/formSchemas'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 // Schema is dynamically generated using getRegisterSchema(isAr)
 
@@ -195,6 +196,7 @@ export default function RegisterPage() {
             )}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <DemoFillButton />
               <Input
                 {...register('fullName')}
                 label={t('profile.fullName')}

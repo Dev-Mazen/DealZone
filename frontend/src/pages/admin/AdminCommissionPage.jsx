@@ -5,6 +5,7 @@ import { adminService } from '../../shared/api/services/adminService'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency, formatDateTime } from '../../utils/format'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const toNumberOrNull = (v) => {
   const s = String(v ?? '').trim()
@@ -149,6 +150,7 @@ export default function AdminCommissionPage() {
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); mutation.mutate() }} className="space-y-4">
+            <DemoFillButton />
             <section className="bg-white rounded-xl border border-slate-200 p-4 grid gap-4 sm:grid-cols-2">
               <h3 className="sm:col-span-2 text-sm font-bold text-[#06245B]">{t('admin.commission.sectionCommission')}</h3>
               {switchRow('commissionEnabled', t('admin.commission.enable'), t('admin.commission.enableHint'))}

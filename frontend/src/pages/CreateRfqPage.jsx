@@ -32,6 +32,7 @@ import { photoService } from '../shared/api/services/photoService'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
 import { PageSpinner } from '../components/ui/Spinner'
+import DemoFillButton from '../components/common/DemoAutofill'
 
 const textareaClass =
   'w-full px-3 py-2.5 rounded-xl border border-[rgba(6,36,91,0.15)] text-base focus:outline-none focus:border-[#1266D6] focus:ring-2 focus:ring-[#1266D6]/15 resize-none text-[#1E293B] placeholder:text-[#94A3B8]'
@@ -605,7 +606,7 @@ function RfqWizard({ start, prefilled, templates, units }) {
   const Issue = serverIssue?.kind === 'network' ? WifiOff : AlertCircle
 
   return (
-    <div ref={topRef} className="scroll-mt-20 max-w-2xl mx-auto space-y-5" style={{ paddingBottom: bar.height + 24 }}>
+    <div ref={topRef} data-demo-scope className="scroll-mt-20 max-w-2xl mx-auto space-y-5" style={{ paddingBottom: bar.height + 24 }}>
       <div className="flex items-start gap-1">
         <button
           type="button"
@@ -627,6 +628,8 @@ function RfqWizard({ start, prefilled, templates, units }) {
           )}
         </div>
       </div>
+
+      <DemoFillButton />
 
       {draft && !state.sectorId && (
         <div role="status" className="rounded-xl border border-[#1266D6]/30 bg-[#EAF4FF] p-4 space-y-3" data-testid="draft-banner">

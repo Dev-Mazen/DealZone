@@ -27,6 +27,7 @@ import { photoService } from '../../shared/api/services/photoService'
 import { buildQuoteSchema, quoteTermsPayload, validityEndOf } from '../../shared/validation/quoteSchema'
 import { DEFAULT_PRESET } from '../../utils/paymentPlan'
 import { quoteItemDefaults, quoteItemPayload } from '../../shared/validation/quoteItems'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const LEAD_TIME_CHOICES = [3, 7, 14, 30]
 const VALIDITY_CHOICES = [7, 14, 30]
@@ -177,6 +178,7 @@ function OfferForm({ rfqId, rfq, units }) {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+        <DemoFillButton />
         <Card>
           <CardHeader title={t('quote.pricing.title')} subtitle={t('quote.items.subtitle')} />
           <RfqPhotos rfqId={rfqId} />

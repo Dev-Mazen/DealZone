@@ -13,6 +13,7 @@ import Badge from '../ui/Badge'
 import Input from '../ui/Input'
 import Select from '../ui/Select'
 import Modal from '../ui/Modal'
+import DemoFillButton from '../common/DemoAutofill'
 
 export const PAYMENT_METHODS = ['InstaPay', 'BankTransfer', 'Cheque', 'Cash', 'Other']
 const ACCEPT = 'image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf'
@@ -192,6 +193,7 @@ export default function PaymentReceiptsCard({ dealId, onChanged }) {
 
         {p.canUploadReceipt && (
           <form onSubmit={submit} className="space-y-3 p-3 rounded-lg bg-[#EAF4FF]" noValidate>
+            <DemoFillButton />
             <h3 className="text-sm font-semibold text-[#06245B]">
               {t(p.nextReceiptKind === 'Balance' ? 'payments.upload.balance' : 'payments.upload.deposit')}
             </h3>

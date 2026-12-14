@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Modal, { ConfirmModal } from '../../components/ui/Modal'
 import ClosedSectorDemand from './ClosedSectorDemand'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const nameOf = (n, isAr) => (isAr ? n.nameAr || n.nameEn : n.nameEn || n.nameAr)
 const iconBtn = 'inline-flex items-center gap-1 px-2 h-8 rounded-lg border border-slate-200 text-xs text-[#06245B] hover:bg-[#EAF4FF] disabled:opacity-50'
@@ -358,6 +359,7 @@ export default function AdminCatalogTree() {
       >
         {nameForm && (
           <form onSubmit={submitName} className="space-y-4">
+            <DemoFillButton />
             <Input label={t('adminCatalog.nameEnglish')} value={nameForm.nameEn} onChange={(e) => setNameForm({ ...nameForm, nameEn: e.target.value })} required />
             <Input label={t('adminCatalog.nameArabic')} value={nameForm.nameAr} onChange={(e) => setNameForm({ ...nameForm, nameAr: e.target.value })} dir="rtl" required />
             {nameForm.mode === 'sector' && <p className="text-xs text-[#64748B]">{t('adminTree.addSectorHint')}</p>}

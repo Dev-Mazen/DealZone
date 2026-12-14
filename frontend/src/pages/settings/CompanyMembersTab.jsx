@@ -335,6 +335,7 @@ export default function CompanyMembersTab() {
           size="md"
         >
           <form onSubmit={handleAddSubmit} className="space-y-4">
+            <DemoFillButton />
             <p className="text-xs text-slate-500">
               {t('companyMembers.theUserMustAlready')}
             </p>
@@ -409,6 +410,7 @@ export default function CompanyMembersTab() {
           size="md"
         >
           <form onSubmit={handleRoleChangeSubmit} className="space-y-4">
+            <DemoFillButton />
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 {t('companyMembers.selectNewRole')}
@@ -495,3 +497,4 @@ export default function CompanyMembersTab() {
   )
 }
 import Avatar from '../../components/ui/Avatar'
+import DemoFillButton from '../../components/common/DemoAutofill'

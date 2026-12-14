@@ -1,37 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Wand2 } from 'lucide-react'
 import { useTranslation, getTranslation } from '../../hooks/useTranslation'
 
 /**
- * Demo-only floating button that fills every empty field of the visible form
- * (the open modal first, otherwise the page) with sample data.
+ * Prototype-demo button placed inside a form. One click fills every empty field of
+ * that form (inputs, selects, chip/card pickers) with sample data. It never submits
+ * and never overwrites what the user typed.
  *
- * Enabled when: running `vite dev`, OR VITE_DEMO_AUTOFILL=true at build time,
- * OR the page was opened once with `?demo=1` (stored in localStorage; `?demo=0` turns it off).
- * It only types into fields in the browser; it never submits anything.
+ * Scope = the closest [data-demo-scope], <form> or dialog around the button,
+ * otherwise the page's <main>.
+ *
+ * On by default (prototype stage). Turn it off with VITE_DEMO_AUTOFILL=false at build
+ * time, or per browser by opening any page with ?demo=0 (?demo=1 turns it back on).
  */
 const STORAGE_KEY = 'dz_demo_autofill'
 
 function isDemoEnabled() {
   try {
     const param = new URLSearchParams(window.location.search).get('demo')
-    if (param === '1') localStorage.setItem(STORAGE_KEY, '1')
-    if (param === '0') localStorage.removeItem(STORAGE_KEY)
-    if (localStorage.getItem(STORAGE_KEY) === '1') return true
+    if (param === '1') localStorage.removeItem(STORAGE_KEY)
+    if (param === '0') localStorage.setItem(STORAGE_KEY, '0')
+    if (localStorage.getItem(STORAGE_KEY) === '0') return false
   } catch {
     /* storage unavailable */
   }
-  return import.meta.env.DEV || import.meta.env.VITE_DEMO_AUTOFILL === 'true'
+  return import.meta.env.VITE_DEMO_AUTOFILL !== 'false'
 }
 
 const SKIP_TYPES = new Set(['hidden', 'file', 'submit', 'button', 'reset', 'image', 'search', 'range', 'color'])
 
 const isVisible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
 
-function getScope() {
-  const dialogs = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"]')].filter(isVisible)
-  if (dialogs.length) return dialogs[dialogs.length - 1]
-  return document.querySelector('main') || document.body
+function getScope(anchor) {
+  return (
+    anchor?.closest('[data-demo-scope], form, [role="dialog"]') ||
+    anchor?.closest('main') ||
+    document.querySelector('main') ||
+    document.body
+  )
 }
 
 function describe(el) {
@@ -213,36 +219,20 @@ function pickChoices(scope) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export default function DemoAutofill() {
+export default function DemoFillButton({ className = '' }) {
   const { t, language } = useTranslation()
   const [enabled] = useState(isDemoEnabled)
   const [busy, setBusy] = useState(false)
-  const [hasFields, setHasFields] = useState(false)
+  const ref = useRef(null)
 
-  // Show the button only when the page actually has a fillable field.
-  useEffect(() => {
-    if (!enabled) return undefined
-    const check = () => {
-      const scope = getScope()
-      setHasFields(
-        [...scope.querySelectorAll('input, textarea, select')].some(
-          (el) => !el.disabled && !el.readOnly && isVisible(el) && !SKIP_TYPES.has((el.type || '').toLowerCase()),
-        ),
-      )
-    }
-    check()
-    const id = setInterval(check, 800)
-    return () => clearInterval(id)
-  }, [enabled])
-
-  if (!enabled || !hasFields) return null
+  if (!enabled) return null
 
   const handleFill = async () => {
     setBusy(true)
     const ctx = { stamp: Date.now().toString(36) }
     // Several passes: choosing a sector/category often reveals more fields.
     for (let i = 0; i < 4; i++) {
-      const changed = fillPass(getScope(), language, ctx)
+      const changed = fillPass(getScope(ref.current), language, ctx)
       if (!changed && i > 0) break
       await wait(450)
     }
@@ -250,15 +240,15 @@ export default function DemoAutofill() {
   }
 
   return (
-    <div data-demo-autofill className="fixed bottom-24 end-4 z-[1080] print:hidden">
+    <div ref={ref} data-demo-autofill className={`flex justify-end print:hidden ${className}`}>
       <button
         type="button"
         onClick={handleFill}
         disabled={busy}
         title={t('demoFill.hint')}
-        className="flex items-center gap-2 h-11 px-4 rounded-full bg-[#06245B] text-white text-sm font-bold shadow-lg ring-2 ring-[#00D9F5] hover:bg-[#1266D6] disabled:opacity-70 transition-colors"
+        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-dashed border-[#1266D6] bg-[#EAF4FF] text-[#1266D6] text-xs font-bold hover:bg-[#1266D6] hover:text-white disabled:opacity-70 transition-colors"
       >
-        <Wand2 size={18} aria-hidden="true" />
+        <Wand2 size={14} aria-hidden="true" />
         {busy ? t('demoFill.filling') : t('demoFill.button')}
       </button>
     </div>

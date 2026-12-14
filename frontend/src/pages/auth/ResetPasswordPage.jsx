@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button'
 import Logo from '../../components/common/Logo'
 import Input from '../../components/ui/Input'
 import { getResetPasswordSchema } from '../../shared/validation/formSchemas'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 // Schema dynamically loaded via getResetPasswordSchema(isAr)
 
@@ -104,6 +105,7 @@ export default function ResetPasswordPage() {
               </p>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <DemoFillButton />
                 <Input
                   type={showPw ? 'text' : 'password'}
                   label={t('resetPassword.newPassword')}

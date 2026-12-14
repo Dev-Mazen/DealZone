@@ -25,6 +25,7 @@ import Avatar from '../../components/ui/Avatar'
 import { useQueryClient } from '@tanstack/react-query'
 import { verificationStatusVariant } from '../../utils/format'
 import { normalizeEgyptianMobile } from '../../shared/validation/formSchemas'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 export default function ProfilePage() {
   const label = useEnumLabel()
@@ -238,6 +239,7 @@ export default function ProfilePage() {
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-4">
+            <DemoFillButton />
             <div className="flex flex-wrap items-center gap-3">
               <Avatar src={removeAvatar ? null : preview || user.avatarUrl} name={fullName} size="lg" />
               <div className="min-w-0 space-y-1">

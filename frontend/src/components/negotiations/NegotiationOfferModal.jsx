@@ -12,6 +12,7 @@ import { useToast } from '../../hooks/useToast'
 import Button from '../ui/Button'
 import Alert from '../ui/Alert'
 import { NumberField } from '../ui/FormControls'
+import DemoFillButton from '../common/DemoAutofill'
 
 export default function NegotiationOfferModal({
   isOpen,
@@ -146,6 +147,7 @@ export default function NegotiationOfferModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <DemoFillButton className="px-5 sm:px-6 pt-4" />
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
             {/* Product summary card */}
             <div className="p-3.5 bg-[#EAF4FF]/60 rounded-2xl border border-[#1266D6]/20 flex items-center justify-between">

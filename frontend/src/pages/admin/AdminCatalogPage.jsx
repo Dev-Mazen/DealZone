@@ -13,6 +13,7 @@ import { PageSpinner } from '../../components/ui/Spinner'
 import { useToast } from '../../hooks/useToast'
 import { formatCurrency } from '../../utils/format'
 import AdminCatalogTree from './AdminCatalogTree'
+import DemoFillButton from '../../components/common/DemoAutofill'
 
 const TABS = ['structure', 'units', 'products']
 // Round two D: the old Sectors and Categories tabs are one tree now; their links keep working.
@@ -229,6 +230,7 @@ export default function AdminCatalogPage() {
           }}
           className="space-y-4"
         >
+          <DemoFillButton />
           <Input
             label={tx('adminCatalog.nameEn')}
             value={newUnit.nameEn}

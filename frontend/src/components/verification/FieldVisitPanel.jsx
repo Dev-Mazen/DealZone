@@ -8,6 +8,7 @@ import { formatDateTime } from '../../utils/format'
 import Card, { CardHeader } from '../ui/Card'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import DemoFillButton from '../common/DemoAutofill'
 
 /** The 6 checklist points, in visit order. Names match the API (FieldVisitPoint). */
 export const FIELD_VISIT_POINTS = ['ShopPhotoGps', 'OwnerIdentity', 'YearsActive', 'CustomerReferences', 'Sample', 'Invoices']
@@ -97,7 +98,8 @@ export default function FieldVisitPanel({ companyId, profileYears }) {
   const missing = visit?.missingPoints ?? FIELD_VISIT_POINTS
 
   return (
-    <Card data-testid="field-visit-panel">
+    <Card data-testid="field-visit-panel" data-demo-scope>
+      <DemoFillButton className="mb-2" />
       <CardHeader
         title={t('fieldVisit.title')}
         subtitle={t('fieldVisit.subtitle')}
