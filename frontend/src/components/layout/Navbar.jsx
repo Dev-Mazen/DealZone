@@ -160,9 +160,9 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
             : 'bg-white border-b border-[rgba(6,36,91,0.06)]'
           }`}
       >
-        <div className="h-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="h-full max-w-[1440px] mx-auto px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
           {/* Start: زرار القائمة + اللوجو */}
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 overflow-hidden">
             <button
               ref={menuButtonRef}
               onClick={hasSidebar ? onMenuClick : () => setDrawerOpen(true)}
@@ -310,15 +310,16 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
                 </div>
               </>
             ) : (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate('/login')}
-                  className="hidden sm:inline-flex"
-                >
-                  {t('nav.login')}
-                </Button>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <div className="hidden sm:block">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate('/login')}
+                  >
+                    {t('nav.login')}
+                  </Button>
+                </div>
                 <Button
                   variant="primary"
                   size="sm"

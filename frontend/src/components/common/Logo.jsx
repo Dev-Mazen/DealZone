@@ -23,7 +23,7 @@ export default function Logo({
   // The mark is sized to the height of the name + tagline block next to it, so neither one dominates.
   const sizeMap = {
     sm: { img: 'h-10 w-auto max-w-[56px]', box: 'p-2 rounded-2xl', gap: 'gap-3', text: 'text-lg', sub: 'text-[10px]', tag: 'text-xs' },
-    md: { img: 'h-9 sm:h-12 w-auto max-w-[44px] sm:max-w-[68px]', box: 'p-1.5 sm:p-2 rounded-xl sm:rounded-2xl', gap: 'gap-2 sm:gap-3', text: 'text-base sm:text-2xl', sub: 'hidden sm:block text-xs', tag: 'text-xs' },
+    md: { img: 'h-8 sm:h-12 w-auto max-w-[40px] sm:max-w-[68px]', box: 'p-1 sm:p-2 rounded-xl sm:rounded-2xl', gap: 'gap-1.5 sm:gap-3', text: 'text-sm sm:text-2xl whitespace-nowrap', sub: 'hidden sm:block text-xs', tag: 'text-xs' },
     lg: { img: 'h-12 sm:h-[52px] w-auto max-w-[72px]', box: 'p-1.5 rounded-xl', gap: 'gap-2.5', text: 'text-2xl sm:text-[28px]', sub: 'text-[11px] sm:text-xs', tag: 'text-sm' },
     xl: { img: 'h-14 sm:h-16 w-auto max-w-[96px]', box: 'p-2 rounded-2xl', gap: 'gap-3', text: 'text-3xl sm:text-4xl', sub: 'text-xs sm:text-sm', tag: 'text-base' },
   }
@@ -44,7 +44,7 @@ export default function Logo({
   }
 
   const content = (
-    <div className={`inline-flex items-center ${currentSize.gap} select-none group ${className}`}>
+    <div className={`inline-flex items-center ${currentSize.gap} min-w-0 max-w-full select-none group ${className}`}>
       {/* Official DealZone Logo Mark:
           - On dark backgrounds (isWhite / footer / dark heroes): Rendered cleanly with NO box or border.
           - On light backgrounds: Rendered inside a dark navy executive box so the white emblem elements pop with high contrast.
@@ -72,7 +72,7 @@ export default function Logo({
       )}
 
       {showText && (
-        <div className="flex flex-col text-start">
+        <div className="hidden min-[340px]:flex flex-col text-start min-w-0">
           {isAr ? (
             /* Arabic Brand Rendering: ديل زون (Only Arabic text, no English duplicate) */
             <>
