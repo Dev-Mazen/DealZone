@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation } from 'react-router-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
 import { useUIStore } from '../../store/uiStore'
 import { useAuthStore } from '../../store/authStore'
 import Avatar from '../ui/Avatar'
@@ -9,13 +9,32 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { usePermissions } from '../../hooks/usePermissions'
 import { getNavSections, getRoleKey, getRoleLabel, getActiveItemKey } from './navConfig'
 import { notificationService } from '../../shared/api/services/notificationService'
+import { authService } from '../../shared/api/services/authService'
+import { tokenStore } from '../../shared/api/axios'
 import { useFeatureFlags } from '../../hooks/useFeatureFlags'
 
 export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } }) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
   const { language, t } = useTranslation()
   const isAr = language === 'ar'
   const user = useAuthStore((s) => s.user)
+  const clearAuth = useAuthStore((s) => s.clearAuth)
+
+  const handleLogout = async () => {
+    try {
+      const rt = tokenStore.getRefresh()
+      if (rt) await authService.logout(rt)
+    } catch {
+      // ignore network error on logout
+    } finally {
+      onMobileClose()
+      qc.clear()
+      clearAuth()
+      navigate('/')
+    }
+  }
 
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
@@ -164,12 +183,24 @@ export default function Sidebar({ mobileOpen = false, onMobileClose = () => { } 
             ))}
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 border-t border-slate-100 space-y-1.5">
             {user && <Link to="/profile" title={user.fullName}
-              className={`mb-2 flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[#EAF4FF] ${collapsed ? 'md:justify-center' : ''}`}>
+              className={`flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[#EAF4FF] ${collapsed ? 'md:justify-center' : ''}`}>
               <Avatar src={user.avatarUrl} name={user.fullName} size="sm" />
               <span className={`truncate text-sm font-semibold text-[#06245B] ${collapsed ? 'md:sr-only' : ''}`}>{user.fullName}</span>
             </Link>}
+            {user && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={collapsed ? t('nav.logout') : undefined}
+                aria-label={t('nav.logout')}
+                className={`flex items-center gap-3 w-full px-3 py-2 rounded-xl text-sm font-semibold text-[#EF4444] hover:bg-red-50 transition-colors ${collapsed ? 'md:justify-center' : ''}`}
+              >
+                <LogOut size={18} className="shrink-0" />
+                <span className={collapsed ? 'md:hidden' : ''}>{t('nav.logout')}</span>
+              </button>
+            )}
             <button
               onClick={toggleSidebar}
               className="hidden md:flex items-center justify-center w-full h-10 rounded-xl border border-[rgba(6,36,91,0.1)] hover:bg-[#EAF4FF] text-[#64748B] hover:text-[#06245B] transition-colors"

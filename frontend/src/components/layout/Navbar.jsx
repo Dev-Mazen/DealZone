@@ -160,13 +160,13 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
             : 'bg-white border-b border-[rgba(6,36,91,0.06)]'
           }`}
       >
-        <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <div className="h-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
           {/* Start: زرار القائمة + اللوجو */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <button
               ref={menuButtonRef}
               onClick={hasSidebar ? onMenuClick : () => setDrawerOpen(true)}
-              className={`${hasSidebar ? 'md:hidden' : 'lg:hidden'} p-2 rounded-xl text-[#06245B] hover:bg-[#EAF4FF] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1266D6]`}
+              className={`${hasSidebar ? 'md:hidden' : 'lg:hidden'} p-1.5 sm:p-2 rounded-xl text-[#06245B] hover:bg-[#EAF4FF] transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1266D6]`}
               aria-label={hasSidebar && mobileOpen ? t('nav.closeMenu') : t('nav.openMenu')}
               aria-expanded={hasSidebar ? mobileOpen : drawerOpen}
               aria-controls={hasSidebar ? 'app-sidebar' : 'public-mobile-nav'}
@@ -198,10 +198,10 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
           {hasSidebar && <div className="flex-1" />}
 
           {/* End: اللغة، الإشعارات، المستخدم */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               onClick={toggleLanguage}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 hover:border-[#1266D6] bg-slate-50 hover:bg-[#EAF4FF] text-xs font-bold text-[#06245B] transition-colors"
+              className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl border border-slate-200 hover:border-[#1266D6] bg-slate-50 hover:bg-[#EAF4FF] text-xs font-bold text-[#06245B] transition-colors"
               aria-label={isAr ? t('nav.switchToEnglish') : t('nav.switchToArabic')}
               title={isAr ? t('nav.langEnglish') : t('nav.langArabic')}
             >
@@ -213,7 +213,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
               <>
                 <Link
                   to="/notifications"
-                  className="relative p-2.5 rounded-xl hover:bg-[#EAF4FF] text-[#06245B] transition-colors"
+                  className="relative p-1.5 sm:p-2.5 rounded-xl hover:bg-[#EAF4FF] text-[#06245B] transition-colors"
                   aria-label={
                     unreadCount > 0
                       ? `${t('nav.notifications')} (${unreadCount})`
@@ -233,7 +233,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
                     onClick={() => setUserMenuOpen((o) => !o)}
                     aria-haspopup="menu"
                     aria-expanded={userMenuOpen}
-                    className="flex items-center gap-2 ps-2 pe-3 py-1.5 rounded-xl border border-slate-200/80 hover:border-[#1266D6] hover:bg-[#EAF4FF]/50 transition-colors text-start"
+                    className="flex items-center gap-1.5 sm:gap-2 ps-1.5 pe-2 sm:ps-2 sm:pe-3 py-1 sm:py-1.5 rounded-xl border border-slate-200/80 hover:border-[#1266D6] hover:bg-[#EAF4FF]/50 transition-colors text-start"
                   >
                     <Avatar src={user?.avatarUrl} name={user?.fullName} size="sm" />
                     <div className="hidden sm:flex flex-col">
@@ -323,7 +323,7 @@ export default function Navbar({ onMenuClick, mobileOpen = false }) {
                   variant="primary"
                   size="sm"
                   onClick={() => navigate('/register')}
-                  className="font-bold"
+                  className="font-bold !px-2.5 sm:!px-3 text-xs sm:text-sm whitespace-nowrap"
                 >
                   {t('nav.register')}
                 </Button>
